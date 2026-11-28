@@ -200,6 +200,33 @@ https://send.now/ijn6gxxf9bj8</textarea>
       return res.end(`<!doctype html><html><body style="font:16px sans-serif;margin:20px">
         <p><a id="magnet" href="magnet:?xt=urn:btih:${"c".repeat(40)}&amp;dn=keys">a magnet</a></p></body></html>`);
     }
+    if (url.pathname === "/next") {
+      // AUDIT-1.0.9 R2-1: right after the person's own click on "Next", the page selects its own
+      // (hidden-coloured) magnets, ending so that the extension's batch button (the selection's
+      // end + 8 px, centred on the line) lands under the pointer that clicked -- where the person
+      // clicks "Next" again.
+      const magnets = Array.from({length: 30}, (_, i) => `magnet:?xt=urn:btih:${String(i).padStart(2, "0").repeat(20)}`).join(" ");
+      res.writeHead(200, {"Content-Type": "text/html; charset=utf-8"});
+      return res.end(`<!doctype html><html><body style="font:16px sans-serif;margin:0">
+        <button id="next" style="position:fixed;left:300px;top:300px;width:120px;height:40px">Next</button>
+        <p id="sel" style="position:fixed;white-space:nowrap;margin:0;font:12px monospace;color:transparent;display:none">${magnets}</p>
+        <style>#sel::selection { background: transparent; color: transparent; }</style>
+        <script>
+          window.clicks = 0;
+          document.getElementById("next").addEventListener("click", (event) => {
+            if (++window.clicks !== 1) return;
+            const p = document.getElementById("sel");
+            p.style.display = "block"; p.style.left = "0px"; p.style.top = "0px";
+            const r = p.getBoundingClientRect();
+            p.style.left = (event.clientX - 8 - 11 - r.width) + "px";
+            p.style.top = (event.clientY - r.height / 2) + "px";
+            const range = document.createRange();
+            range.selectNodeContents(p);
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
+          });
+        </script></body></html>`);
+    }
     if (url.pathname === "/magnets") {
       // More magnets than one selection sends (each its own job, 1.0.8).
       res.writeHead(200, {"Content-Type": "text/html; charset=utf-8"});

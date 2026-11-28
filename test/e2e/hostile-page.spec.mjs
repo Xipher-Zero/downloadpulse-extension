@@ -206,6 +206,39 @@ test("the background sends nothing for a button not offered now: hover off, or t
   await expect.poll(() => dp.state.jobs.length).toBe(1);
 });
 
+test("R2-1: a page's own selection after the person's click puts the button under the still pointer; their next click sends nothing", async () => {
+  await connect();
+  const page = await open("/next");
+  await page.mouse.move(360, 320, {steps: 3});
+  await page.mouse.click(360, 320);                           // the person clicks "Next"
+  await expect.poll(async () => (await shownLayers(page)).length).toBe(1);
+  const [batch] = await shownLayers(page);
+  // The page placed it under the pointer, which hasn't moved.
+  expect(360 >= batch.left && 360 <= batch.left + batch.width && 320 >= batch.top && 320 <= batch.top + batch.height).toBe(true);
+  await page.waitForTimeout(700);
+  await page.mouse.click(360, 320);                           // ... and clicks "Next" again, where they are
+  // A hand that trembles on the spot is not one that came onto the button either.
+  await page.mouse.move(362, 321);
+  await page.mouse.click(362, 321);
+  await page.waitForTimeout(1500);
+  expect(dp.state.jobs).toEqual([]);
+});
+
+test("R2-1: the same button sends once the person's pointer comes onto it", async () => {
+  await connect();
+  const page = await open("/next");
+  await page.mouse.move(360, 320, {steps: 3});
+  await page.mouse.click(360, 320);
+  await expect.poll(async () => (await shownLayers(page)).length).toBe(1);
+  const [batch] = await shownLayers(page);
+  const at = {x: batch.left + batch.width / 2, y: batch.top + batch.height / 2};
+  await page.mouse.move(at.x + 60, at.y, {steps: 2});          // off it ...
+  await page.mouse.move(at.x, at.y, {steps: 3});               // ... and onto it
+  await page.waitForTimeout(400);
+  await page.mouse.click(at.x, at.y);
+  await expect.poll(() => dp.state.jobs.length, {timeout: 15_000}).toBe(30);
+});
+
 test("one selection sends at most 100 magnets, and a tab's pages no more than 300 in a minute", async () => {
   test.setTimeout(180_000);
   await connect();
@@ -221,6 +254,9 @@ test("one selection sends at most 100 magnets, and a tab's pages no more than 30
     await page.keyboard.press("Shift");
     await expect.poll(async () => (await shownLayers(page)).length).toBe(1);
     const [batch] = await shownLayers(page);
+    // The person's pointer comes onto it (1.0.9: a press counts only after that), from beside it.
+    await page.mouse.move(batch.left - 40, batch.top + batch.height / 2);
+    await page.mouse.move(batch.left + batch.width / 2, batch.top + batch.height / 2, {steps: 3});
     await page.waitForTimeout(400);
     await page.mouse.click(batch.left + batch.width / 2, batch.top + batch.height / 2);
     await expect.poll(() => dp.state.submits, {timeout: 40_000}).toBe(submits);

@@ -31,8 +31,9 @@ import {listen as listenForDownloads, settleHeld} from "./capture";
 type Request =
   | {type: "connect-local"} | {type: "pair-local"; origin: string} | {type: "connect-remote"; address: string; insecure?: boolean}
   | {type: "cancel"} | {type: "dp-open"; server?: string}
-  | {type: "dp-state"} | {type: "dp-send"; url: string; server?: unknown} | {type: "dp-send-video"; url?: string; server?: unknown}
-  | {type: "dp-send-selection"; text: string; server?: unknown} | {type: "dp-has-video"}
+  | {type: "dp-state"} | {type: "dp-send"; url: string; server?: unknown; confirm?: unknown}
+  | {type: "dp-send-video"; url?: string; server?: unknown; confirm?: unknown}
+  | {type: "dp-send-selection"; text: string; server?: unknown; confirm?: unknown} | {type: "dp-has-video"}
   | {type: "dp-popup-open"} | {type: "dp-quick-add"; text: string; server?: string}
   | {type: "dp-control"; id: string; kind: "pause" | "resume"; server: string} | {type: "dp-withdraw"; id: string; server: string}
   | {type: "dp-disconnect"; server: string; force?: boolean} | {type: "dp-settle-held"} | {type: "dp-capture-usable"}
@@ -180,7 +181,8 @@ async function chosenServer(id: unknown): Promise<string | null | undefined> {
  * answer it was given -- and within the tab's allowance (background/page-sends.ts). Where it
  * must be confirmed, it is only asked about here (``confirmInWindow``).
  */
-async function fromButton(sender: chrome.runtime.MessageSender, request: PageRequest, serverId: unknown): Promise<void> {
+async function fromButton(sender: chrome.runtime.MessageSender, request: PageRequest, serverId: unknown,
+                          touch = false): Promise<void> {
   const tabId = sender.tab?.id;
   if (tabId === undefined) return;
   const origin = {tabId, frameId: sender.frameId ?? 0};
@@ -194,7 +196,8 @@ async function fromButton(sender: chrome.runtime.MessageSender, request: PageReq
     await feedback(origin, "sendPageLimit", false);
     return;
   }
-  if (!confirmInWindow) {
+  // A tap (content/index.ts ``pressedByTouch``) is always asked about: it can't be told from one a page placed the button under.
+  if (!confirmInWindow && !touch) {
     await perform(request, origin, tabId, sender.tab, server);
     return;
   }
@@ -264,7 +267,7 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
       void frameState(sender).then(respond);
       return true;
     case "dp-send":
-      if (fromPage && typeof request.url === "string") void fromButton(sender, {kind: "link", url: request.url}, request.server);
+      if (fromPage && typeof request.url === "string") void fromButton(sender, {kind: "link", url: request.url}, request.server, request.confirm === true);
       return undefined;
     case "dp-send-video": {
       // The frame's current address (a single-page site changes it in place; the browser's
@@ -272,14 +275,14 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
       // origin the browser reports for that frame: a frame sends only its own site's video,
       // with the cookies for exactly that address (2026-11-19).
       const href = videoAddress(request.url, sender.url);
-      if (fromPage && href) void fromButton(sender, {kind: "video", url: href}, request.server);
+      if (fromPage && href) void fromButton(sender, {kind: "video", url: href}, request.server, request.confirm === true);
       return undefined;
     }
     case "dp-send-selection":
       // The page's selection, as the right-click "selection" item sends it (a site may block right-click).
       // Offered with the hover icon (content/index.ts offerSelection), so only while that is on.
       if (fromPage && typeof request.text === "string" && request.text.length <= 200_000) {
-        void fromButton(sender, {kind: "selection", text: request.text}, request.server);
+        void fromButton(sender, {kind: "selection", text: request.text}, request.server, request.confirm === true);
       }
       return undefined;
     case "dp-confirm-get":

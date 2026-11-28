@@ -208,6 +208,10 @@ interface Layer {
   host: HTMLElement; root: ShadowRoot; colours: HTMLStyleElement; shown: boolean;
   at: Record<string, string>; drawn: DOMRect | null; placedAt: number; shownAt: number; seenSince: number | null;
   pressedAt: number;
+  /** Which of its buttons the person's pointer is over now, as last seen (``placedNow``, the pointer's moves). */
+  over: Element | null;
+  /** The kind of pointer the last press was made with ("mouse", "pen", "touch"). */
+  pressedWith: string;
 }
 
 /**
@@ -251,7 +255,7 @@ function layer(): Layer {
   const colours = document.createElement("style");
   root.append(style, colours);
   const made: Layer = {host, root, colours, shown: false, at: {inset: "auto"}, drawn: null, placedAt: 0, shownAt: 0,
-    seenSince: null, pressedAt: -Infinity};
+    seenSince: null, pressedAt: -Infinity, over: null, pressedWith: ""};
   layers.push(made);
   colour(made, offer?.colours ?? pageColours(null, prefersDark() ? "dark" : "light"));
   harden(made);
@@ -259,12 +263,68 @@ function layer(): Layer {
   return made;
 }
 
+/**
+ * The person's own pointer, as it really moves (1.0.9, AUDIT-1.0.9 R2-1). A press with a mouse or
+ * a pen counts only once their pointer has come onto the button from outside since it was placed
+ * there: a button a page has a layer drawn under a pointer that hasn't moved -- after the person's
+ * click, where they will click again -- is never pressed by that next click. Only a move that
+ * changes where the pointer is on the screen counts: Chromium also reports a trusted move, at the
+ * same place, when the page changes under a pointer standing still.
+ */
+let pointerScreen: {x: number; y: number} | null = null;
+let pointerClient: {x: number; y: number} | null = null;
+/** When the pointer, moving, came onto each button (the main one, the ▾, a list entry), and where that button was drawn then. */
+const enteredAt = new WeakMap<Element, number>();
+const drawnAt = new WeakMap<Element, string>();
+/** The layer's button under ``at``, if any (its shadow root is the extension's own: no page reaches it). */
+function buttonAt(made: Layer, at: {x: number; y: number} | null): Element | null {
+  if (!at || !made.shown || !made.host.isConnected) return null;
+  return made.root.elementFromPoint(at.x, at.y)?.closest("button") ?? null;
+}
+/**
+ * The layer placed, moved or resized (``fresh``: just shown). A button just shown, or drawn
+ * anywhere else than before, has not been entered: the pointer has to come onto it, moving -- one
+ * placed under it has to be left and come back to. A button that stays where it was (the ▾ while
+ * its list opens or closes) keeps its entry.
+ */
+function placedNow(target: Layer, fresh = false): void {
+  target.placedAt = performance.now();
+  for (const button of target.root.querySelectorAll("button")) {
+    const box = button.getBoundingClientRect();
+    const where = [box.left, box.top, box.width, box.height].map(Math.round).join(",");
+    if (fresh || drawnAt.get(button) !== where) enteredAt.delete(button);
+    drawnAt.set(button, where);
+  }
+  target.over = buttonAt(target, pointerClient);
+}
+addEventListener("pointermove", (event) => {
+  if (!event.isTrusted || event.pointerType === "touch") return;
+  const moved = !pointerScreen || pointerScreen.x !== event.screenX || pointerScreen.y !== event.screenY;
+  pointerScreen = {x: event.screenX, y: event.screenY};
+  pointerClient = {x: event.clientX, y: event.clientY};
+  if (!moved) return;
+  const now = performance.now();
+  for (const made of layers) {
+    const over = buttonAt(made, pointerClient);
+    if (over && over !== made.over) enteredAt.set(over, now);
+    made.over = over;
+  }
+}, {capture: true, passive: true});
+
+/**
+ * Whether the press just counted was made by touch: a tap can't be told from one a page placed the
+ * button under (nothing hovers first), so what it sends is asked about in DownloadPulse's own
+ * window, as every press is in Firefox (background ``fromButton``).
+ */
+let pressedByTouch = false;
+const pressExtras = () => (pressedByTouch ? {confirm: true} : {});
+
 /** Where a layer stands: its own record, set on the host (!important). Moved, it must stand still again before a press counts. */
 function stand(target: Layer, at: Record<string, string>): void {
   for (const [name, value] of Object.entries(at)) target.host.style.setProperty(name, value, "important");
   // Kept as the browser writes it (it rounds a length), to compare with what the host says later.
   const written = Object.fromEntries(Object.keys(at).map((name) => [name, target.host.style.getPropertyValue(name)]));
-  if (JSON.stringify(written) !== JSON.stringify(target.at)) target.placedAt = performance.now();
+  if (JSON.stringify(written) !== JSON.stringify(target.at)) placedNow(target);
   target.at = written;
   harden(target);
 }
@@ -282,7 +342,7 @@ function settle(target: Layer): boolean {
   target.drawn = box;
   // Seen uncovered only from now on, where it now stands.
   if (target.seenSince !== null) target.seenSince = performance.now();
-  target.placedAt = performance.now();
+  placedNow(target);
   return true;
 }
 
@@ -311,7 +371,10 @@ function place(target: Layer, left: number, top: number): void {
 function reveal(target: Layer): void {
   if (!target.host.isConnected) document.documentElement.append(target.host);
   const fresh = !target.shown;
-  if (fresh) target.placedAt = target.shownAt = performance.now();
+  if (fresh) {
+    placedNow(target, true);
+    target.shownAt = target.placedAt;
+  }
   harden(target);
   target.shown = true;
   try {
@@ -475,6 +538,9 @@ function genuine(made: Layer, button: HTMLButtonElement, event: MouseEvent, item
     // A pointer: pressed and released on the button itself, where it is drawn.
     pressed = made.pressedAt;
     if (now - pressed > 10_000) return false;
+    // A mouse or a pen: brought onto the button by the person since it was placed (``placedNow``).
+    const entered = enteredAt.get(button);
+    if (made.pressedWith !== "touch" && (entered === undefined || entered > pressed)) return false;
     if (event.clientX < box.left - 1 || event.clientX > box.right + 1 || event.clientY < box.top - 1 || event.clientY > box.bottom + 1) {
       return false;
     }
@@ -494,6 +560,7 @@ function genuine(made: Layer, button: HTMLButtonElement, event: MouseEvent, item
 function pressable(made: Layer, button: HTMLButtonElement): void {
   button.addEventListener("pointerdown", (event) => {
     if (!event.isTrusted) return;
+    made.pressedWith = event.pointerType;
     // Pressing it must not take the page's selection away (the batch button sends it).
     event.preventDefault();
     // Where it is drawn as it is pressed: moved since the last frame, it has only just stood there.
@@ -525,6 +592,7 @@ function sendButton(label: string, onSend: (server?: string) => void): Layer {
     event.stopPropagation();
     const person = genuine(made, button, event);
     made.pressedAt = -Infinity;
+    pressedByTouch = event.detail !== 0 && made.pressedWith === "touch";
     if (person) onSend();
   });
   made.root.append(button);
@@ -631,6 +699,7 @@ function openList(made: Layer, byKey: boolean): void {
       // As the ↓ itself: the person's own press, on the entry as drawn, the list open and still long enough.
       const person = genuine(made, item, event, true);
       made.pressedAt = -Infinity;
+      pressedByTouch = event.detail !== 0 && made.pressedWith === "touch";
       if (person) split.send(server.id);
     });
     return item;
@@ -755,7 +824,7 @@ function candidateAt(event: Pointer): Found | null {
 
 function showHover(found: Found): void {
   hover ??= sendButton(message("hoverSend"), (server) => {
-    void chrome.runtime.sendMessage({type: "dp-send", url: hoverUrl, ...(server ? {server} : {})});
+    void chrome.runtime.sendMessage({type: "dp-send", url: hoverUrl, ...(server ? {server} : {}), ...pressExtras()});
     withdraw(hover);
   });
   if (!hover.shown || hoverUrl !== found.url) fitServers(hover, offer?.servers ?? []);
@@ -852,7 +921,7 @@ function showVideo(element: HTMLVideoElement): void {
     // The frame's own address: the embed, or the page itself (S3) -- its CURRENT address: a
     // single-page site (YouTube) changes it in place, which the browser's own record of the
     // frame does not follow (2026-11-19: videos were sent as the site's home page).
-    void chrome.runtime.sendMessage({type: "dp-send-video", url: location.href, ...(server ? {server} : {})});
+    void chrome.runtime.sendMessage({type: "dp-send-video", url: location.href, ...(server ? {server} : {}), ...pressExtras()});
     withdraw(video);
   });
   if (!video.shown) fitServers(video, offer?.servers ?? []);
@@ -1013,7 +1082,7 @@ async function offerSelection(byPerson: boolean): Promise<void> {
     return;
   }
   batch ??= sendButton(message("selectionSend"), (server) => {
-    void chrome.runtime.sendMessage({type: "dp-send-selection", text: batchText, ...(server ? {server} : {})});
+    void chrome.runtime.sendMessage({type: "dp-send-selection", text: batchText, ...(server ? {server} : {}), ...pressExtras()});
     withdraw(batch);
   });
   if (!batch.shown) fitServers(batch, may.servers);
