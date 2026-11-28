@@ -363,6 +363,17 @@ export function forgetConnection(revoked: boolean, server: string): Promise<void
   return serialized(() => forget(revoked, server));
 }
 
+/**
+ * A 401 answered to a request sent with ``browserToken``: ``server`` is forgotten only while it is
+ * still connected with that very token. A connection re-paired while the request was in flight
+ * holds a new token the server accepts, and is kept (1.0.9, WS-X1 review note).
+ */
+export function forgetConnectionRefused(server: string, browserToken: string): Promise<void> {
+  return serialized(async () => {
+    if ((await token(server)) === browserToken) await forget(true, server);
+  });
+}
+
 async function forget(revoked: boolean, target: string): Promise<void> {
   const all = await connections();
   if (!all[target]) {

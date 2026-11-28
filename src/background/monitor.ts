@@ -6,7 +6,7 @@
 // a notification when a job completes, fails or needs attention. It runs
 // only while a job is unsettled or the popup is open.
 
-import {connections, forgetConnection, servers, token, whileConnectedWith} from "../shared/connection";
+import {connections, forgetConnectionRefused, servers, token, whileConnectedWith} from "../shared/connection";
 import {stateKey} from "../shared/server-state";
 import {settings} from "../shared/settings";
 import {message} from "../shared/i18n";
@@ -168,7 +168,7 @@ async function pollServer(server: string): Promise<boolean> {
   } catch (error) {
     if (error instanceof ServerError && error.failure === "unauthorized") {
       // Disconnected in DownloadPulse (Connected browsers): forget that one here, and say so.
-      await forgetConnection(true, server);
+      await forgetConnectionRefused(server, browserToken);
       return false;
     }
     // Unreachable for now: try again next time -- while still connected with this token.

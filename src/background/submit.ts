@@ -6,7 +6,7 @@
 // is never sent, stored or logged. Feedback goes to the frame the gesture
 // came from, else to the toolbar badge (B6).
 
-import {capabilities, defaultServer, forgetConnection, forgetCapabilities, servers, token} from "../shared/connection";
+import {capabilities, defaultServer, forgetConnectionRefused, forgetCapabilities, servers, token} from "../shared/connection";
 import {message} from "../shared/i18n";
 import {capturedName, isIndexerRefusal} from "../shared/capture";
 import {captureKind, extractUrls, type CaptureKind} from "../shared/classify";
@@ -216,7 +216,7 @@ async function send(source: Source, server: string, cookies: Cookie[] = [], refe
     answer = await attempt();
   }
   if (answer.ok && answer.id) await keyAnswered(digest, answer.id);
-  if (!answer.ok && answer.code === "unauthorized") await forgetConnection(true, connected.server);
+  if (!answer.ok && answer.code === "unauthorized") await forgetConnectionRefused(connected.server, browserToken);
   // Refused with a sign-in or page: this DownloadPulse may no longer take them (a downgrade), so
   // what it takes is read again with the next send rather than kept until the popup opens.
   if (!answer.ok && answer.code !== "unauthorized" && answer.code !== "unreachable" && (cookies.length || referrer)) {

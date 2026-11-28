@@ -52,7 +52,7 @@ const request = <T>(result: () => T) => {
 (globalThis as unknown as {chrome: unknown}).chrome = {storage: {local, session}};
 
 const connection = await import("../../src/shared/connection");
-const {saveConnection, servers, defaultServer, setDefaultServer, setServerOrder, renameServer, forgetConnection, upgradeConnections,
+const {saveConnection, servers, defaultServer, setDefaultServer, setServerOrder, renameServer, forgetConnection, forgetConnectionRefused, upgradeConnections,
   serverForId, revocationToken, token, successor} = connection;
 const consent = {version: 3, deviceName: false, at: 1};
 const reset = () => {
@@ -131,6 +131,20 @@ test("the default and the order are separate; removing the default hands it to t
   assert.equal(await defaultServer(), "https://a.example");
   // The last revoked there: the popup is told; with others left it is not.
   await forgetConnection(true, "https://a.example");
+  assert.deepEqual(session.data["pairing"], {state: "failed", failure: "unauthorized"});
+});
+
+test("a 401 to a request sent with an older token never forgets the connection re-paired since", async () => {
+  reset();
+  await saveConnection(saved("https://seed.example.net"), "tok-old");
+  await saveConnection(saved("https://seed.example.net"), "tok-new");     // re-paired while a send was in flight
+  await forgetConnectionRefused("https://seed.example.net", "tok-old");   // that send's 401 arrives
+  assert.equal(await token("https://seed.example.net"), "tok-new");
+  assert.equal((await servers()).length, 1);
+  // A 401 to the token it holds still forgets it, as revoked.
+  await forgetConnectionRefused("https://seed.example.net", "tok-new");
+  assert.equal(await token("https://seed.example.net"), null);
+  assert.equal((await servers()).length, 0);
   assert.deepEqual(session.data["pairing"], {state: "failed", failure: "unauthorized"});
 });
 
