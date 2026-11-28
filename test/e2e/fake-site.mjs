@@ -200,6 +200,57 @@ https://send.now/ijn6gxxf9bj8</textarea>
       return res.end(`<!doctype html><html><body style="font:16px sans-serif;margin:20px">
         <p><a id="magnet" href="magnet:?xt=urn:btih:${"c".repeat(40)}&amp;dn=keys">a magnet</a></p></body></html>`);
     }
+    if (url.pathname === "/next-blocked") {
+      // R2-1, G9-R round 1: as /next, but the page's own capture listener -- registered before the
+      // extension's -- keeps the pointer's moves from it until the button stands under the pointer,
+      // then changes the page under the still pointer.
+      const magnets = Array.from({length: 30}, (_, i) => `magnet:?xt=urn:btih:${String(i).padStart(2, "0").repeat(20)}`).join(" ");
+      res.writeHead(200, {"Content-Type": "text/html; charset=utf-8"});
+      return res.end(`<!doctype html><html><body style="font:16px sans-serif;margin:0">
+        <button id="next" style="position:fixed;left:300px;top:300px;width:120px;height:40px">Next</button>
+        <p id="sel" style="position:fixed;white-space:nowrap;margin:0;font:12px monospace;color:transparent;display:none">${magnets}</p>
+        <style>#sel::selection { background: transparent; color: transparent; }</style>
+        <script>
+          window.block = true;
+          addEventListener("pointermove", (event) => { if (window.block) event.stopImmediatePropagation(); }, true);
+          window.clicks = 0;
+          document.getElementById("next").addEventListener("click", (event) => {
+            if (++window.clicks !== 1) return;
+            const p = document.getElementById("sel");
+            p.style.display = "block"; p.style.left = "0px"; p.style.top = "0px";
+            const r = p.getBoundingClientRect();
+            p.style.left = (event.clientX - 8 - 11 - r.width) + "px";
+            p.style.top = (event.clientY - r.height / 2) + "px";
+            const range = document.createRange();
+            range.selectNodeContents(p);
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
+            setTimeout(() => {
+              window.block = false;
+              const cover = document.createElement("div");
+              cover.style.cssText = "position:fixed;left:200px;top:200px;width:400px;height:300px";
+              document.body.append(cover);
+              setTimeout(() => { cover.remove(); scrollBy(0, 1); }, 50);
+            }, 400);
+          });
+        </script></body></html>`);
+    }
+    if (url.pathname === "/slide") {
+      // R2-1, G9-R round 1: a frame whose link's button the person's pointer crosses on its way
+      // to the page's "Next"; the page then slides the frame so that button stands under the
+      // pointer resting on "Next".
+      res.writeHead(200, {"Content-Type": "text/html; charset=utf-8"});
+      return res.end(`<!doctype html><html><body style="font:16px sans-serif;margin:0">
+        <button id="next" style="position:fixed;left:300px;top:300px;width:120px;height:40px">Next</button>
+        <iframe id="frame" src="/frame-magnets" style="position:fixed;left:0;top:0;width:600px;height:120px;border:0"></iframe>
+        </body></html>`);
+    }
+    if (url.pathname === "/frame-magnets") {
+      res.writeHead(200, {"Content-Type": "text/html; charset=utf-8"});
+      return res.end(`<!doctype html><html><body style="font:12px monospace;margin:10px">
+        <div id="all">${Array.from({length: 3}, (_, i) => `magnet:?xt=urn:btih:${String(i + 50).padStart(40, "0")}`).join("<br>")}</div>
+        </body></html>`);
+    }
     if (url.pathname === "/next") {
       // AUDIT-1.0.9 R2-1: right after the person's own click on "Next", the page selects its own
       // (hidden-coloured) magnets, ending so that the extension's batch button (the selection's

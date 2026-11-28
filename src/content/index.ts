@@ -208,8 +208,6 @@ interface Layer {
   host: HTMLElement; root: ShadowRoot; colours: HTMLStyleElement; shown: boolean;
   at: Record<string, string>; drawn: DOMRect | null; placedAt: number; shownAt: number; seenSince: number | null;
   pressedAt: number;
-  /** Which of its buttons the person's pointer is over now, as last seen (``placedNow``, the pointer's moves). */
-  over: Element | null;
   /** The kind of pointer the last press was made with ("mouse", "pen", "touch"). */
   pressedWith: string;
 }
@@ -255,7 +253,7 @@ function layer(): Layer {
   const colours = document.createElement("style");
   root.append(style, colours);
   const made: Layer = {host, root, colours, shown: false, at: {inset: "auto"}, drawn: null, placedAt: 0, shownAt: 0,
-    seenSince: null, pressedAt: -Infinity, over: null, pressedWith: ""};
+    seenSince: null, pressedAt: -Infinity, pressedWith: ""};
   layers.push(made);
   colour(made, offer?.colours ?? pageColours(null, prefersDark() ? "dark" : "light"));
   harden(made);
@@ -264,50 +262,43 @@ function layer(): Layer {
 }
 
 /**
- * The person's own pointer, as it really moves (1.0.9, AUDIT-1.0.9 R2-1). A press with a mouse or
- * a pen counts only once their pointer has come onto the button from outside since it was placed
- * there: a button a page has a layer drawn under a pointer that hasn't moved -- after the person's
- * click, where they will click again -- is never pressed by that next click. Only a move that
- * changes where the pointer is on the screen counts: Chromium also reports a trusted move, at the
- * same place, when the page changes under a pointer standing still.
+ * How the person's own pointer came onto each button (1.0.9, AUDIT-1.0.9 R2-1). A press with a
+ * mouse or a pen counts only once their pointer has been seen off the button and then on it, both
+ * since it was shown or last moved: a button a page has drawn under a pointer that hasn't moved --
+ * after the person's click, where they will click again -- is never pressed by that next click,
+ * nor by a tremble on the spot. Fails closed: a page that keeps the pointer's moves from this
+ * listener (its own capture listener, registered first, stopping them) only keeps every press from
+ * counting. Leaving a button takes its entry back, and a frame that moves on the screen (the page
+ * around it sliding it, read from where its viewport is on the screen) starts every button anew.
  */
-let pointerScreen: {x: number; y: number} | null = null;
-let pointerClient: {x: number; y: number} | null = null;
-/** When the pointer, moving, came onto each button (the main one, the ▾, a list entry), and where that button was drawn then. */
-const enteredAt = new WeakMap<Element, number>();
+interface Approach { leftAt?: number; enteredAt?: number }
+const approach = new WeakMap<Element, Approach>();
 const drawnAt = new WeakMap<Element, string>();
-/** The layer's button under ``at``, if any (its shadow root is the extension's own: no page reaches it). */
-function buttonAt(made: Layer, at: {x: number; y: number} | null): Element | null {
-  if (!at || !made.shown || !made.host.isConnected) return null;
-  return made.root.elementFromPoint(at.x, at.y)?.closest("button") ?? null;
-}
-/**
- * The layer placed, moved or resized (``fresh``: just shown). A button just shown, or drawn
- * anywhere else than before, has not been entered: the pointer has to come onto it, moving -- one
- * placed under it has to be left and come back to. A button that stays where it was (the ▾ while
- * its list opens or closes) keeps its entry.
- */
+let viewportOnScreen: string | null = null;
 function placedNow(target: Layer, fresh = false): void {
   target.placedAt = performance.now();
   for (const button of target.root.querySelectorAll("button")) {
     const box = button.getBoundingClientRect();
     const where = [box.left, box.top, box.width, box.height].map(Math.round).join(",");
-    if (fresh || drawnAt.get(button) !== where) enteredAt.delete(button);
+    if (fresh || drawnAt.get(button) !== where) approach.set(button, {});
     drawnAt.set(button, where);
   }
-  target.over = buttonAt(target, pointerClient);
 }
 addEventListener("pointermove", (event) => {
   if (!event.isTrusted || event.pointerType === "touch") return;
-  const moved = !pointerScreen || pointerScreen.x !== event.screenX || pointerScreen.y !== event.screenY;
-  pointerScreen = {x: event.screenX, y: event.screenY};
-  pointerClient = {x: event.clientX, y: event.clientY};
-  if (!moved) return;
   const now = performance.now();
+  const onScreen = `${Math.round(event.screenX - event.clientX)},${Math.round(event.screenY - event.clientY)}`;
+  const shifted = viewportOnScreen !== null && onScreen !== viewportOnScreen;
+  viewportOnScreen = onScreen;
   for (const made of layers) {
-    const over = buttonAt(made, pointerClient);
-    if (over && over !== made.over) enteredAt.set(over, now);
-    made.over = over;
+    if (!made.shown || !made.host.isConnected) continue;
+    const under = made.root.elementFromPoint(event.clientX, event.clientY)?.closest("button") ?? null;
+    for (const button of made.root.querySelectorAll("button")) {
+      const was: Approach = shifted ? {} : approach.get(button) ?? {};
+      if (button !== under) approach.set(button, {leftAt: now});
+      else if (was.leftAt !== undefined && was.enteredAt === undefined) approach.set(button, {...was, enteredAt: now});
+      else approach.set(button, was);
+    }
   }
 }, {capture: true, passive: true});
 
@@ -539,7 +530,7 @@ function genuine(made: Layer, button: HTMLButtonElement, event: MouseEvent, item
     pressed = made.pressedAt;
     if (now - pressed > 10_000) return false;
     // A mouse or a pen: brought onto the button by the person since it was placed (``placedNow``).
-    const entered = enteredAt.get(button);
+    const entered = approach.get(button)?.enteredAt;
     if (made.pressedWith !== "touch" && (entered === undefined || entered > pressed)) return false;
     if (event.clientX < box.left - 1 || event.clientX > box.right + 1 || event.clientY < box.top - 1 || event.clientY > box.bottom + 1) {
       return false;

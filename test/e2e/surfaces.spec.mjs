@@ -41,6 +41,17 @@ test.afterEach(async () => {
   await site.close();
 });
 
+
+/**
+ * A person's click: the pointer travels onto the point, then presses (1.0.9, AUDIT-1.0.9 R2-1: an
+ * in-page button counts a press only once the pointer has been seen off it and then on it).
+ * Playwright's own click jumps there in a single move.
+ */
+async function personClick(page, x, y) {
+  await page.mouse.move(x, y, {steps: 5});
+  await page.mouse.click(x, y);
+}
+
 async function connect() {
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup/popup.html`);
@@ -77,7 +88,7 @@ async function hoverAndClick(page, selector) {
   expect(layer.left).toBeGreaterThanOrEqual(box.x + box.width);   // beside the link, never over it
   await page.mouse.move(layer.left + layer.width / 2, layer.top + layer.height / 2, {steps: 3});
   await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-  await page.mouse.click(layer.left + layer.width / 2, layer.top + layer.height / 2);
+  await personClick(page, layer.left + layer.width / 2, layer.top + layer.height / 2);
 }
 
 test("the hover icon appears only beside download links and sends them", async () => {
@@ -299,7 +310,7 @@ test("selected links get a send button with their count, which sends them as one
   await expect.poll(async () => (await buttonLayers(page)).length).toBe(1);
   const [back] = await buttonLayers(page);
   await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-  await page.mouse.click(back.left + 8, back.top + 8);
+  await personClick(page, back.left + 8, back.top + 8);
   await expect.poll(() => dp.state.jobs.length).toBe(1);
   expect(dp.state.jobs[0].body.source).toEqual({kind: "links", links: ["https://1fichier.com/?j93yc0n4g08jsox2nipk",
     "https://rapidgator.net/file/119ce5/GF161126-HITC-RN.rar.html", "https://gofile.io/d/AM5Js2xh"]});
@@ -325,7 +336,7 @@ test("selected links get a send button with their count, which sends them as one
   await expect.poll(async () => (await buttonLayers(page)).length).toBe(1);
   const [boxed] = await buttonLayers(page);
   await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-  await page.mouse.click(boxed.left + 8, boxed.top + 8);
+  await personClick(page, boxed.left + 8, boxed.top + 8);
   await expect.poll(() => dp.state.jobs.length).toBe(2);
   expect(dp.state.jobs[1].body.source).toEqual({kind: "links", links: ["https://pixeldrain.com/u/a4J8buzm", "https://send.now/ijn6gxxf9bj8"]});
   // While a selection's batch button is up, hovering one of its links adds no second button.
@@ -360,7 +371,7 @@ test("a toast leaves on its own, and at once when clicked", async () => {
     await expect.poll(async () => (await openLayers(page)).length).toBe(1);
     const [layer] = await openLayers(page);
     await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-    await page.mouse.click(layer.left + 8, layer.top + 8);
+    await personClick(page, layer.left + 8, layer.top + 8);
   };
   const toastOpen = () => page.evaluate(() => [...document.querySelectorAll(":root > div[popover]")]
     .filter((host) => (host.matches(":popover-open") && getComputedStyle(host).display !== "none") && host.style.bottom === "16px").length);
@@ -374,7 +385,7 @@ test("a toast leaves on its own, and at once when clicked", async () => {
     const r = host.getBoundingClientRect();
     return {x: r.left + r.width / 2, y: r.top + r.height / 2};
   });
-  await page.mouse.click(box.x, box.y);
+  await personClick(page, box.x, box.y);
   await expect.poll(toastOpen, {timeout: 1500}).toBe(0);
 });
 
@@ -414,7 +425,7 @@ test("an indexer's download link gets no hover button; sent by selection (as by 
   await expect.poll(async () => (await openLayers(page)).length).toBe(1);
   const [layer] = await openLayers(page);
   await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-  await page.mouse.click(layer.left + 8, layer.top + 8);
+  await personClick(page, layer.left + 8, layer.top + 8);
   await expect.poll(() => dp.state.jobs.length).toBe(2);
   const sources = dp.state.jobs.map((job) => job.body.source);
   expect(sources.map((source) => source.kind)).toEqual(["nzb", "nzb"]);
@@ -432,7 +443,7 @@ test("an indexer's download link gets no hover button; sent by selection (as by 
   await expect.poll(async () => (await openLayers(page)).filter((l) => l.top < 700).length).toBeGreaterThan(0);
   const [limited] = (await openLayers(page)).filter((l) => l.top < 700);
   await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-  await page.mouse.click(limited.left + 8, limited.top + 8);
+  await personClick(page, limited.left + 8, limited.top + 8);
   await page.waitForTimeout(1500);
   expect(dp.state.jobs.length).toBe(2);
   expect(JSON.stringify(dp.state.jobs)).not.toContain("SECRETINDEXERKEY");
@@ -482,7 +493,7 @@ test("more than 100 links selected: the first 100 are sent and the person is tol
   await expect.poll(async () => (await buttonLayers(page)).length).toBe(1);
   const [layer] = await buttonLayers(page);
   await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-  await page.mouse.click(layer.left + layer.width / 2, layer.top + layer.height / 2);
+  await personClick(page, layer.left + layer.width / 2, layer.top + layer.height / 2);
   await expect.poll(() => dp.state.jobs.length).toBe(1);
   expect(dp.state.jobs[0].body.source.links.length).toBe(100);
   // The toast is in a closed shadow root: that one is shown is checked here; its words ("the first 100") by the unit of meaning, the string.
@@ -522,7 +533,7 @@ test("a held connection fetches nothing: a button still offered from a page's ca
   const [layer] = await openLayers(page);
   await page.mouse.move(layer.left + layer.width / 2, layer.top + layer.height / 2, {steps: 2});
   await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-  await page.mouse.click(layer.left + layer.width / 2, layer.top + layer.height / 2);
+  await personClick(page, layer.left + layer.width / 2, layer.top + layer.height / 2);
   await page.waitForTimeout(1500);
   expect(site.state.requests.some((r) => r.path.startsWith("/files/private.torrent"))).toBe(false);   // the site was never asked
   expect(dp.state.jobs).toEqual([]);
@@ -547,7 +558,7 @@ test("a plain-text URL gets the icon beside it", async () => {
   const [layer] = await openLayers(page);
   await page.mouse.move(layer.left + 5, layer.top + 5, {steps: 3});
   await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-  await page.mouse.click(layer.left + layer.width / 2, layer.top + layer.height / 2);
+  await personClick(page, layer.left + layer.width / 2, layer.top + layer.height / 2);
   await expect.poll(() => dp.state.jobs.length).toBe(1);
   expect(dp.state.jobs[0].body.source).toEqual({kind: "links", links: ["https://203.0.113.20/releases/disc.iso"]});
 });
@@ -565,7 +576,7 @@ test("the video button sends the page's own address", async () => {
   await page.mouse.move(layer.left + 5, layer.top + 5, {steps: 6});   // across the gap: it stays
   expect((await openLayers(page)).length).toBe(1);
   await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-  await page.mouse.click(layer.left + layer.width / 2, layer.top + layer.height / 2);
+  await personClick(page, layer.left + layer.width / 2, layer.top + layer.height / 2);
   await expect.poll(() => dp.state.jobs.length).toBe(1);
   expect(dp.state.jobs[0].body.source).toEqual({kind: "links", links: [`${site.base}/page`]});
   // A page's path ("page", YouTube's "watch") is no file name: none is sent.
@@ -586,7 +597,7 @@ test("a video goes with the person's sign-in on its site: that address's cookies
     await expect.poll(async () => (await openLayers(page)).length).toBe(1);
     const [layer] = await openLayers(page);
     await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-    await page.mouse.click(layer.left + layer.width / 2, layer.top + layer.height / 2);
+    await personClick(page, layer.left + layer.width / 2, layer.top + layer.height / 2);
   };
   await sendVideo();
   await expect.poll(() => dp.state.jobs.length).toBe(1);
@@ -610,7 +621,7 @@ test("a single-page site's video is sent at its current address, not the one the
   await expect.poll(async () => (await openLayers(page)).length).toBe(1);
   const [layer] = await openLayers(page);
   await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-  await page.mouse.click(layer.left + layer.width / 2, layer.top + layer.height / 2);
+  await personClick(page, layer.left + layer.width / 2, layer.top + layer.height / 2);
   await expect.poll(() => dp.state.jobs.length).toBe(1);
   expect(dp.state.jobs[0].body.source).toEqual({kind: "links", links: [`${site.base}/watch?v=spa`]});
   expect(dp.state.jobs[0].body.cookies.map((c) => c.name)).toEqual(["site_session"]);
@@ -631,7 +642,7 @@ test("no cookies when switched off, nor to a DownloadPulse that doesn't say it t
     await expect.poll(async () => (await openLayers(page)).length).toBe(1);
     const [layer] = await openLayers(page);
     await page.waitForTimeout(400);   // a press counts once the button has stood still, seen (1.0.8)
-    await page.mouse.click(layer.left + layer.width / 2, layer.top + layer.height / 2);
+    await personClick(page, layer.left + layer.width / 2, layer.top + layer.height / 2);
   };
   // The video goes, without them.
   await sendVideo();

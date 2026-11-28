@@ -224,6 +224,54 @@ test("R2-1: a page's own selection after the person's click puts the button unde
   expect(dp.state.jobs).toEqual([]);
 });
 
+test("R2-1: a page that keeps the pointer's moves from the extension only keeps its presses from counting", async () => {
+  await connect();
+  const page = await open("/next-blocked");
+  await page.mouse.move(360, 320, {steps: 3});
+  await page.mouse.click(360, 320);                           // "Next": the page selects, the button lands here
+  await expect.poll(async () => (await shownLayers(page)).length).toBe(1);
+  await page.waitForTimeout(900);                             // unblocked, the page changed under the still pointer
+  await page.mouse.click(360, 320);                           // "Next" again, where they are
+  await page.mouse.move(362, 321);                            // a tremble
+  await page.waitForTimeout(300);
+  await page.mouse.click(362, 321);
+  await page.waitForTimeout(1500);
+  expect(dp.state.jobs).toEqual([]);
+});
+
+test("R2-1: a frame slid under the still pointer keeps no entry its button had before", async () => {
+  await connect();
+  const page = await open("/slide");
+  const inner = page.frames().find((item) => item.url().endsWith("/frame-magnets"));
+  // The person selects the frame's magnets (their own key after it): its batch button is offered ...
+  await page.mouse.click(300, 100);                           // focus in the page, outside the frame
+  await inner.evaluate(() => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector("#all"));
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+  });
+  await inner.locator("body").press("Shift");
+  await expect.poll(async () => (await shownLayers(inner)).length).toBe(1);
+  const [button] = await shownLayers(inner);
+  const at = {x: button.left + button.width / 2, y: button.top + button.height / 2};   // the frame stands at 0,0
+  // ... the pointer crosses it on its way to "Next" (on it, then off), and rests there ...
+  await page.mouse.move(at.x - 20, at.y, {steps: 2});
+  await page.mouse.move(at.x, at.y, {steps: 3});
+  await page.mouse.move(360, 320, {steps: 8});
+  // ... and the page slides the frame so that button stands under the pointer resting on "Next".
+  await page.evaluate(({x, y}) => {
+    const frame = document.getElementById("frame");
+    frame.style.left = `${360 - x}px`;
+    frame.style.top = `${320 - y}px`;
+  }, at);
+  await page.waitForTimeout(600);
+  expect((await shownLayers(inner)).length).toBe(1);          // still offered, now under the pointer
+  await page.mouse.click(360, 320);
+  await page.waitForTimeout(1500);
+  expect(dp.state.jobs).toEqual([]);
+});
+
 test("R2-1: the same button sends once the person's pointer comes onto it", async () => {
   await connect();
   const page = await open("/next");
