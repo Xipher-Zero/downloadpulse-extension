@@ -239,6 +239,27 @@ test("R2-1: a page that keeps the pointer's moves from the extension only keeps 
   expect(dp.state.jobs).toEqual([]);
 });
 
+test("R2-1: a page's own element laid over the button makes no entry of a tremble on the spot", async () => {
+  await connect();
+  const page = await open("/next-cover");
+  await page.mouse.move(360, 320, {steps: 3});
+  await page.mouse.click(360, 320);                           // "Next": the button lands here
+  await expect.poll(async () => (await shownLayers(page)).length).toBe(1);
+  await page.waitForTimeout(400);
+  await page.evaluate(() => window.cover(true));              // the page's own element over everything
+  await page.waitForTimeout(100);
+  await page.mouse.move(361, 320);                            // the hand trembles while it is up ...
+  await page.waitForTimeout(100);
+  await page.evaluate(() => window.cover(false));
+  await page.waitForTimeout(100);
+  await page.mouse.move(360, 320);                            // ... and back, with it gone
+  await page.waitForTimeout(800);
+  await page.mouse.down();                                    // pressed where they are
+  await page.mouse.up();
+  await page.waitForTimeout(1500);
+  expect(dp.state.jobs).toEqual([]);
+});
+
 test("R2-1: a frame slid under the still pointer keeps no entry its button had before", async () => {
   await connect();
   const page = await open("/slide");

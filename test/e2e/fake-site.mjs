@@ -235,6 +235,33 @@ https://send.now/ijn6gxxf9bj8</textarea>
           });
         </script></body></html>`);
     }
+    if (url.pathname === "/next-cover") {
+      // R2-1, G9-R round 2: as /next, and the page can lay its own transparent top-layer element over
+      // the whole window (window.cover), above the extension's button, and take it away.
+      const magnets = Array.from({length: 30}, (_, i) => `magnet:?xt=urn:btih:${String(i).padStart(2, "0").repeat(20)}`).join(" ");
+      res.writeHead(200, {"Content-Type": "text/html; charset=utf-8"});
+      return res.end(`<!doctype html><html><body style="font:16px sans-serif;margin:0">
+        <button id="next" style="position:fixed;left:300px;top:300px;width:120px;height:40px">Next</button>
+        <p id="sel" style="position:fixed;white-space:nowrap;margin:0;font:12px monospace;color:transparent;display:none">${magnets}</p>
+        <div id="cover" popover="manual" style="position:fixed;inset:0;margin:0;width:100vw;height:100vh;max-width:none;max-height:none;border:0;padding:0;background:transparent"></div>
+        <style>#sel::selection { background: transparent; color: transparent; }</style>
+        <script>
+          window.clicks = 0;
+          document.getElementById("next").addEventListener("click", (event) => {
+            if (++window.clicks !== 1) return;
+            const p = document.getElementById("sel");
+            p.style.display = "block"; p.style.left = "0px"; p.style.top = "0px";
+            const r = p.getBoundingClientRect();
+            p.style.left = (event.clientX - 8 - 11 - r.width) + "px";
+            p.style.top = (event.clientY - r.height / 2) + "px";
+            const range = document.createRange();
+            range.selectNodeContents(p);
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
+          });
+          window.cover = (on) => { const cover = document.getElementById("cover"); on ? cover.showPopover() : cover.hidePopover(); };
+        </script></body></html>`);
+    }
     if (url.pathname === "/slide") {
       // R2-1, G9-R round 1: a frame whose link's button the person's pointer crosses on its way
       // to the page's "Next"; the page then slides the frame so that button stands under the

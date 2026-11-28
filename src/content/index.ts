@@ -99,6 +99,8 @@ const HOST_STYLE: Record<string, string> = {
   "position-try-order": "normal", "position-visibility": "always", "anchor-name": "none", "anchor-scope": "none",
   "justify-self": "auto", "align-self": "auto", "place-self": "auto", "view-transition-name": "none",
   "writing-mode": "horizontal-tb",
+  // Inherited into the shadow root: a page's rtl would swap the ↓ and the ▾ inside a layer of the same size (R2-1).
+  direction: "ltr", "unicode-bidi": "normal",
 };
 const HOST_RULES = Object.entries(HOST_STYLE).map(([name, value]) => `${name}: ${value} !important;`).join(" ");
 const STYLE = `
@@ -275,6 +277,7 @@ interface Approach { leftAt?: number; enteredAt?: number }
 const approach = new WeakMap<Element, Approach>();
 const drawnAt = new WeakMap<Element, string>();
 let viewportOnScreen: string | null = null;
+let pointerOnScreen: string | null = null;
 function placedNow(target: Layer, fresh = false): void {
   target.placedAt = performance.now();
   for (const button of target.root.querySelectorAll("button")) {
@@ -290,13 +293,33 @@ addEventListener("pointermove", (event) => {
   const onScreen = `${Math.round(event.screenX - event.clientX)},${Math.round(event.screenY - event.clientY)}`;
   const shifted = viewportOnScreen !== null && onScreen !== viewportOnScreen;
   viewportOnScreen = onScreen;
+  // Only the pointer's own movement says it is off a button or on it: a move at the same place on
+  // the screen is the page changing under a still pointer (Chromium reports one, trusted), as when
+  // a page lays its own element over the button for a moment and takes it away again. The first
+  // move seen says nothing either: where the pointer was before it is unknown.
+  const at = `${event.screenX},${event.screenY}`;
+  const moved = pointerOnScreen !== null && at !== pointerOnScreen;
+  pointerOnScreen = at;
   for (const made of layers) {
     if (!made.shown || !made.host.isConnected) continue;
-    const under = made.root.elementFromPoint(event.clientX, event.clientY)?.closest("button") ?? null;
     for (const button of made.root.querySelectorAll("button")) {
-      const was: Approach = shifted ? {} : approach.get(button) ?? {};
-      if (button !== under) approach.set(button, {leftAt: now});
-      else if (was.leftAt !== undefined && was.enteredAt === undefined) approach.set(button, {...was, enteredAt: now});
+      // On it or off it by the button's own box, never by what the page's hit-testing finds there
+      // (a page's own top-layer element over it would read as "off" while the pointer stays on it).
+      const box = button.getBoundingClientRect();
+      const where = [box.left, box.top, box.width, box.height].map(Math.round).join(",");
+      const redrawn = drawnAt.get(button) !== where;          // moved within its layer: placed anew
+      drawnAt.set(button, where);
+      const was: Approach = shifted || redrawn ? {} : approach.get(button) ?? {};
+      const inBox = (x: number, y: number) => box.width > 0 && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+      const on = inBox(event.clientX, event.clientY);
+      // Where this move started: its own distance, as the browser measured it (a page can neither
+      // set it nor keep it from this listener). A move that crossed onto the button enters it, as
+      // one after a move seen off it does: a pointer that comes onto it in one step (a quick flick,
+      // the browser's moves merged to one a frame) is still coming onto it.
+      const from = inBox(event.clientX - event.movementX, event.clientY - event.movementY);
+      if (!moved) approach.set(button, was);
+      else if (!on) approach.set(button, {leftAt: now});
+      else if ((was.leftAt !== undefined || !from) && was.enteredAt === undefined) approach.set(button, {...was, enteredAt: now});
       else approach.set(button, was);
     }
   }
