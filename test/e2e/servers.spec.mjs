@@ -468,7 +468,9 @@ test("[Open ▾] lists the servers and opens the one chosen", async () => {
   await open.click();
   const menu = popup.getByTestId("open-menu");
   await expect(menu.getByRole("menuitem")).toHaveCount(2);
-  const opened = context.waitForEvent("page", (page) => page.url().startsWith(`${origin(b)}/`));
+  // Saved as localhost, it opens at 127.0.0.1 (1.0.9, AUDIT-1.0.9 R1-1: never at [::1], where something else may listen).
+  expect(new URL(origin(b)).hostname).toBe("localhost");
+  const opened = context.waitForEvent("page", (page) => page.url().startsWith(`http://127.0.0.1:${new URL(origin(b)).port}/`));
   await menu.getByRole("menuitem").nth(1).click();
   await opened;
 });

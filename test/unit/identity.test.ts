@@ -3,7 +3,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {freshNonce, identityProof} from "../../src/shared/identity";
-import {approvalUrl, readSession, ServerError, startPairing} from "../../src/shared/server";
+import {approvalUrl, reachedAt, readSession, ServerError, startPairing} from "../../src/shared/server";
 
 test("the identity proof is DownloadPulse's own (accounts.browser_identity_proof), byte for byte", async () => {
   // Computed by the server's formula in Python: HMAC-SHA256(SHA-256(token), context \n nonce \n origin).
@@ -28,6 +28,31 @@ test("the approval page is on the server itself, never another site (EXT-3)", ()
   for (const path of ["@evil.example/x", "//evil.example/x", "/\\evil.example/x", "\\\\evil.example/x",
     "https://evil.example/x", "evil.example", "", ":8096/x", "javascript:alert(1)"]) {
     assert.equal(approvalUrl(origin, path), null, path);
+  }
+});
+
+test("a connection saved as localhost is reached at 127.0.0.1, never by that name (AUDIT-1.0.9 R1-1)", async () => {
+  assert.equal(reachedAt("http://localhost:8095"), "http://127.0.0.1:8095");
+  assert.equal(reachedAt("http://localhost:9000"), "http://127.0.0.1:9000");
+  for (const kept of ["http://127.0.0.1:8095", "https://dp.example.com", "http://[::1]:8095", "http://localhost.example:8095"]) {
+    assert.equal(reachedAt(kept), kept);
+  }
+  // Its approval page too (a sign-in is never asked for at another listener).
+  assert.equal(approvalUrl("http://localhost:8095", "/?connect-browser=ABCD-EFGH"), "http://127.0.0.1:8095/?connect-browser=ABCD-EFGH");
+  // And every request: what fetch is asked for, while the saved origin stays the connection's name.
+  const real = globalThis.fetch;
+  const asked: string[] = [];
+  try {
+    globalThis.fetch = async (input: RequestInfo | URL) => {
+      asked.push(String(input));
+      return new Response(JSON.stringify({protocol: "downloadpulse.browser/1", device_code: "d", user_code: "ABCD-EFGH",
+        verification_path: "/?connect-browser=ABCD-EFGH", expires_in: 600, interval: 2}), {status: 200});
+    };
+    const started = await startPairing("http://localhost:8095", "Firefox on Linux");
+    assert.deepEqual(asked, ["http://127.0.0.1:8095/api/browser/v1/pairings"]);
+    assert.equal(started.approval_url, "http://127.0.0.1:8095/?connect-browser=ABCD-EFGH");
+  } finally {
+    globalThis.fetch = real;
   }
 });
 

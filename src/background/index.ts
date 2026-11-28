@@ -12,7 +12,7 @@ import {
   connection, connectionState, defaultServer, forgetConnection, revocationToken, serverForId, servers, token, upgradeConnections,
 } from "../shared/connection";
 import {stateKey} from "../shared/server-state";
-import {controlJob, disconnectBrowser, isLocal, showApplication, withdrawJob} from "../shared/server";
+import {controlJob, disconnectBrowser, isLocal, reachedAt, showApplication, withdrawJob} from "../shared/server";
 import {isOffSite, settings} from "../shared/settings";
 import {videoAddress} from "../shared/classify";
 import {downloadsUsable} from "../shared/downloads";
@@ -89,7 +89,7 @@ async function openDownloadPulse(server: string | null): Promise<{tab: boolean}>
   if (!connected) return {tab: false};
   const browserToken = connected ? await token(connected.server) : null;
   if (isLocal(connected.server) && browserToken && await showApplication(connected.server, browserToken)) return {tab: false};
-  await chrome.tabs.create({url: `${connected.server}/`});
+  await chrome.tabs.create({url: `${reachedAt(connected.server)}/`});
   return {tab: true};
 }
 

@@ -12,6 +12,25 @@ export const PROTOCOLS: readonly string[] = ["downloadpulse.browser/1", "debridp
 const speaks = (protocol: unknown): boolean => typeof protocol === "string" && PROTOCOLS.includes(protocol);
 export const LOCAL_ORIGINS = ["http://127.0.0.1:8095", "http://localhost:8095"] as const;
 
+/**
+ * Where the extension reaches ``origin``: a connection saved as ``localhost`` is reached at
+ * ``127.0.0.1``, never by that name (1.0.9, AUDIT-1.0.9 R1-1). Chromium tries ``localhost`` at
+ * ``[::1]`` first, where the desktop application doesn't listen, so another program listening
+ * there could pass what it was sent on to the real DownloadPulse -- and its identity proof with
+ * it -- while it reads everything in between. The saved origin itself is unchanged: it stays the
+ * connection's name, its proofs' origin and its key.
+ */
+export function reachedAt(origin: string): string {
+  try {
+    const url = new URL(origin);
+    if (url.hostname !== "localhost") return origin;
+    url.hostname = "127.0.0.1";
+    return url.origin;
+  } catch {
+    return origin;
+  }
+}
+
 /** DownloadPulse on this computer: a loopback origin (the desktop application, or a local install). */
 export function isLocal(origin: string): boolean {
   try {
@@ -151,7 +170,7 @@ async function request(origin: string, path: string, init: RequestInit = {}, tim
   try {
     // No redirect is followed: DownloadPulse's API doesn't redirect, so one means something in
     // front of it (a sign-in page, a proxy): named for what it is (review, 2026-11-19).
-    response = await fetch(origin + path, {
+    response = await fetch(reachedAt(origin) + path, {
       ...init, credentials: "omit", cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(timeout),
     });
   } catch {
@@ -234,8 +253,9 @@ async function challenge(origin: string, tokenId: string, browserToken: string):
 export function approvalUrl(origin: string, verificationPath: string): string | null {
   if (!/^\/(?![/\\])/.test(verificationPath)) return null;
   try {
-    const url = new URL(verificationPath, origin);
-    return url.origin === origin ? url.href : null;
+    // Opened where this server is reached (``reachedAt``): a sign-in there is never asked for at another listener.
+    const url = new URL(verificationPath, reachedAt(origin));
+    return url.origin === reachedAt(origin) ? url.href : null;
   } catch {
     return null;
   }
