@@ -23,6 +23,15 @@
   "popupNotFound": {
     "message": "Bu bilgisayarda çalışan bir DownloadPulse yok. Başlatıp yeniden kontrol edin ya da bir sunucuya bağlanın."
   },
+  "popupLocalAlreadyConnected": {
+    "message": "Bu bilgisayardaki DownloadPulse zaten bağlı ($NAME$). Bunun yerine bir sunucuya bağlanın.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "localhost"
+      }
+    }
+  },
   "popupCheckAgain": {
     "message": "Yeniden kontrol et"
   },

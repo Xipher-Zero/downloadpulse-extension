@@ -110,8 +110,12 @@
     </section>
 
     <section data-state="not_found" hidden>
-      <p class="dp-popup__status" data-i18n="popupNotFound"></p>
-      <button type="button" class="dp-btn" data-action="connect-local" data-i18n="popupCheckAgain"></button>
+      <!-- Nothing new found on this computer: either nothing answered, or this computer's
+           DownloadPulse is the one already connected (adding a server, 1.0.9): then it is
+           named, and looking again here is not offered. -->
+      <p class="dp-popup__status" data-testid="not-found" data-i18n="popupNotFound"></p>
+      <p class="dp-popup__status" data-testid="local-connected" hidden></p>
+      <button type="button" class="dp-btn" data-action="connect-local" data-testid="check-again" data-i18n="popupCheckAgain"></button>
       <form class="dp-popup__remote" data-action="connect-remote">
         <label class="dp-popup__label" for="server" data-i18n="popupServerLabel"></label>
         <input id="server" name="server" type="text" autocomplete="url" spellcheck="false" required

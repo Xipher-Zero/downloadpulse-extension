@@ -207,5 +207,6 @@
   "pageChooseServer": "ab23f2fac10573be",
   "sendServerGone": "737c169bb7003235",
   "confirmTo": "4bb073fdd54e082a",
-  "menuServerDefault": "85a2e9428407a3bc"
+  "menuServerDefault": "85a2e9428407a3bc",
+  "popupLocalAlreadyConnected": "04ff3f2c3beaf37b"
 }

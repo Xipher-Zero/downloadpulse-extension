@@ -23,6 +23,15 @@
   "popupNotFound": {
     "message": "Tidak ada DownloadPulse yang berjalan di komputer ini. Jalankan, lalu periksa lagi, atau hubungkan ke server."
   },
+  "popupLocalAlreadyConnected": {
+    "message": "DownloadPulse di komputer ini sudah terhubung ($NAME$). Hubungkan ke server sebagai gantinya.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "localhost"
+      }
+    }
+  },
   "popupCheckAgain": {
     "message": "Periksa lagi"
   },

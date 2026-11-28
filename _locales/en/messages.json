@@ -31,6 +31,16 @@
     "message": "No DownloadPulse is running on this computer. Start it and check again, or connect to a server.",
     "description": "Popup: nothing answered on this computer."
   },
+  "popupLocalAlreadyConnected": {
+    "message": "The DownloadPulse on this computer is already connected ($NAME$). Connect to a server instead.",
+    "description": "Popup, adding a server: this computer's DownloadPulse is the one already connected, so discovery found nothing new. NAME is that connection's short name in this browser.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "localhost"
+      }
+    }
+  },
   "popupCheckAgain": {
     "message": "Check again",
     "description": "Popup button: look on this computer again."

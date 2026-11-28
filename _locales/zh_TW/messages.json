@@ -23,6 +23,15 @@
   "popupNotFound": {
     "message": "這部電腦上沒有正在執行的DownloadPulse。請啟動它後再次檢查，或連線到伺服器。"
   },
+  "popupLocalAlreadyConnected": {
+    "message": "這部電腦上的DownloadPulse已連線（$NAME$）。請改為連線到伺服器。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "localhost"
+      }
+    }
+  },
   "popupCheckAgain": {
     "message": "再次檢查"
   },

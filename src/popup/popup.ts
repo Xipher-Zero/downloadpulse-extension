@@ -17,7 +17,7 @@ import {isStateKey, stateKey} from "../shared/server-state";
 import {glyph, placeGlyphs, type GlyphName} from "../shared/glyphs";
 import {localize, message} from "../shared/i18n";
 import {consented, recordConsent} from "../shared/consent";
-import {effectiveAddress, isLocal, isSharedAddressRange, type Failure, type Job} from "../shared/server";
+import {effectiveAddress, isLocal, isSharedAddressRange, LOCAL_ORIGINS, type Failure, type Job} from "../shared/server";
 import {fileTypes, isOffSite, saveSettings, settings, siteOf, type Settings} from "../shared/settings";
 
 const FAILURE_KEYS: Record<Failure, string> = {
@@ -950,6 +950,7 @@ async function render(): Promise<void> {
     text('[data-testid="failure"]', message(FAILURE_KEYS[pending.failure]));
   } else if (pending) {
     show(pending.state);
+    if (pending.state === "not_found") renderNotFound(list);
   } else if (connected && (await connectionState(connected)) !== "ok") {
     // A saved connection the gate holds (connection.ts): the screen that settles it, sending nothing.
     // (An insecure one was settled at the top of render.)
@@ -974,6 +975,22 @@ async function render(): Promise<void> {
     show("disconnected");
   }
   if (view === "settings") await renderSettings();
+}
+
+/**
+ * Nothing new on this computer. Discovery skips this computer's DownloadPulse once it is
+ * connected (pairing.ts connectLocal), so with it saved that is the reason: it is named, and
+ * "Check again" (which would skip it again) is not offered; the server address stays.
+ */
+function renderNotFound(list: readonly Server[]): void {
+  // The same test as discovery's skip: a saved loopback connection on a port it looks at.
+  const ports = LOCAL_ORIGINS.map((origin) => new URL(origin).port);
+  const local = list.find((item) => isLocal(item.server) && ports.includes(new URL(item.server).port));
+  $('[data-testid="not-found"]').hidden = !!local;
+  $('[data-testid="check-again"]').hidden = !!local;
+  const named = $('[data-testid="local-connected"]');
+  named.hidden = !local;
+  named.textContent = local ? message("popupLocalAlreadyConnected", [local.name]) : "";
 }
 
 async function connectRemote(form: HTMLFormElement): Promise<void> {

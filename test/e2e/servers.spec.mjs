@@ -194,6 +194,14 @@ test("[+] starts at discovery, skips a server already connected, and Cancel goes
   await expect(popup.locator('section[data-state="not_found"]')).toBeVisible({timeout: 10_000});
   await expect(popup.getByRole("button", {name: "Agree and continue"})).toBeHidden();
   await expect(popup.locator('section[data-state="found"]')).toBeHidden();
+  // 1.0.9: it says why -- this computer's DownloadPulse is the one connected, by its name --
+  // not that none is running, and offers no "Check again"; the server address stays.
+  const notFound = popup.locator('section[data-state="not_found"]');
+  await expect(notFound.getByTestId("local-connected")).toHaveText(
+    "The DownloadPulse on this computer is already connected (localhost). Connect to a server instead.");
+  await expect(notFound.getByTestId("not-found")).toBeHidden();
+  await expect(notFound.getByRole("button", {name: "Check again"})).toBeHidden();
+  await expect(notFound.getByLabel("Server address")).toBeVisible();
   await popup.locator('section[data-state="not_found"]').getByRole("button", {name: "Cancel"}).click();
   await expect(popup.locator('section[data-state="connected"]')).toBeVisible();
   await expect(popup.getByTestId("dots").locator(".dp-conn__dot")).toHaveCount(1);

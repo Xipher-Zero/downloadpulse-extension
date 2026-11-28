@@ -1688,6 +1688,14 @@
         "ai-self-review",
         "ai-review"
       ]
+    },
+    "popupLocalAlreadyConnected": {
+      "source": "04ff3f2c3beaf37b",
+      "translation": "abf270f38fa82b0c",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
     }
   }
 }

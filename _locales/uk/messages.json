@@ -23,6 +23,15 @@
   "popupNotFound": {
     "message": "На цьому комп’ютері DownloadPulse не запущено. Запустіть його й перевірте ще раз або підключіться до сервера."
   },
+  "popupLocalAlreadyConnected": {
+    "message": "DownloadPulse на цьому комп’ютері вже підключено ($NAME$). Натомість підключіться до сервера.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "localhost"
+      }
+    }
+  },
   "popupCheckAgain": {
     "message": "Перевірити ще раз"
   },

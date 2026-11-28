@@ -23,6 +23,15 @@
   "popupNotFound": {
     "message": "لا يعمل أي DownloadPulse على هذا الكمبيوتر. شغّله وتحقق مجددًا، أو اربط المتصفح بخادم."
   },
+  "popupLocalAlreadyConnected": {
+    "message": "DownloadPulse على هذا الكمبيوتر مرتبط بالفعل ($NAME$). اربط المتصفح بخادم بدلًا من ذلك.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "localhost"
+      }
+    }
+  },
   "popupCheckAgain": {
     "message": "التحقق مجددًا"
   },
