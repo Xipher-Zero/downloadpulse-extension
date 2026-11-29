@@ -17,7 +17,7 @@ import {isStateKey, stateKey} from "../shared/server-state";
 import {glyph, placeGlyphs, type GlyphName} from "../shared/glyphs";
 import {localize, message} from "../shared/i18n";
 import {consented, recordConsent} from "../shared/consent";
-import {effectiveAddress, isLocal, isSharedAddressRange, LOCAL_ORIGINS, type Failure, type Job} from "../shared/server";
+import {active, effectiveAddress, isLocal, isSharedAddressRange, LOCAL_ORIGINS, unsettled, type Failure, type Job} from "../shared/server";
 import {fileTypes, isOffSite, saveSettings, settings, siteOf, type Settings} from "../shared/settings";
 
 const FAILURE_KEYS: Record<Failure, string> = {
@@ -83,6 +83,8 @@ async function renderReach(): Promise<void> {
   if (!list.length) return;
   const states = await reaches(list);
   reachNow = states;
+  const downloading = await downloadingServers(list.map((item) => item.server), states);
+  downloadingNow = downloading;
   const dots = $('[data-testid="dots"]');
   if (list.length === 1) {
     const state = states[list[0]!.server]!;
@@ -92,6 +94,7 @@ async function renderReach(): Promise<void> {
       dots.replaceChildren(dot);
     }
     element.dataset["reach"] = state;
+    breathe(dots.firstElementChild as HTMLElement, downloading.has(list[0]!.server));
     text('[data-testid="reach-text"]', message(state === "ok" ? "popupConnected" : state === "unreachable"
       ? "popupUnreachable" : "popupChecking"));
     return;
@@ -100,6 +103,7 @@ async function renderReach(): Promise<void> {
     const dot = span("dp-conn__dot dp-conn__dot--server", "");
     dot.dataset["reach"] = states[item.server]!;
     dot.setAttribute("aria-hidden", "true");
+    breathe(dot, downloading.has(item.server));
     return dot;
   }));
   const values = Object.values(states);
@@ -112,13 +116,47 @@ async function renderReach(): Promise<void> {
       : message("popupSomeConnected", [String(ok), String(values.length)]));
   for (const block of document.querySelectorAll<HTMLElement>("li.dp-server[data-server]")) {
     const state = states[block.dataset["server"] ?? ""] ?? "checking";
-    block.querySelector<HTMLElement>(".dp-server__dot")!.dataset["reach"] = state;
+    const dot = block.querySelector<HTMLElement>(".dp-server__dot")!;
+    dot.dataset["reach"] = state;
+    breathe(dot, downloading.has(block.dataset["server"] ?? ""));
     block.querySelector<HTMLElement>(".dp-server__unreachable")!.hidden = state !== "unreachable";
   }
 }
 
 // The last look at each server (renderReach): what the ▾ lists may choose.
 let reachNow: Record<string, Reach> = {};
+
+/**
+ * The servers that are downloading now: answering their last look, with a download moving
+ * (``active``, as the toolbar icon follows it). Their status dots breathe, as the icon does.
+ */
+async function downloadingServers(list: string[], states: Record<string, Reach>): Promise<Set<string>> {
+  const answering = list.filter((server) => states[server] === "ok");
+  if (!answering.length) return new Set();
+  const stored = await chrome.storage.session.get(answering.map((server) => listKeys(server).jobs));
+  return new Set(answering.filter((server) =>
+    Object.values((stored[listKeys(server).jobs] ?? {}) as Record<string, Job>).some(active)));
+}
+
+// The servers downloading at the last look (renderReach): the server blocks drawn after it
+// (renderServers) breathe from it too.
+let downloadingNow = new Set<string>();
+
+// The breath of a server's dot: the toolbar icon's (2 s, down to 30%). A dot that starts to
+// breathe takes its phase from the clock, so a dot drawn anew joins the others in step; a dot
+// already breathing is left alone (setting its delay again would move its running breath).
+const BREATH_MS = 2000;
+function breathe(dot: HTMLElement | null, on: boolean): void {
+  if (!dot) return;
+  if (!on) {
+    delete dot.dataset["active"];
+    dot.style.removeProperty("animation-delay");
+    return;
+  }
+  if (dot.dataset["active"] === "true") return;
+  dot.dataset["active"] = "true";
+  dot.style.animationDelay = `-${Date.now() % BREATH_MS}ms`;
+}
 
 // ── more than one server (WS-X1): the expanded list ─────────────────────
 
@@ -151,6 +189,7 @@ function serverBlock(item: Server, state: Reach, many: boolean): HTMLLIElement {
   const dot = span("dp-server__dot", "");
   dot.dataset["reach"] = state;
   dot.setAttribute("aria-hidden", "true");
+  breathe(dot, downloadingNow.has(item.server));
   top.append(dot);
   if (renaming?.server === item.server) {
     const field = document.createElement("input");
@@ -288,6 +327,7 @@ async function openMenu(kind: "quick" | "open", anchor: HTMLElement, usable: (st
   closeMenus();
   const list = await servers();
   const states = await reaches(list);
+  const downloading = await downloadingServers(list.map((item) => item.server), states);
   menu.id = `menu-${kind}`;
   anchor.setAttribute("aria-controls", menu.id);
   menu.replaceChildren(...list.map((item) => {
@@ -300,6 +340,7 @@ async function openMenu(kind: "quick" | "open", anchor: HTMLElement, usable: (st
     const dot = span("dp-server__dot", "");
     dot.dataset["reach"] = state;
     dot.setAttribute("aria-hidden", "true");
+    breathe(dot, downloading.has(item.server));
     entry.append(dot, span("dp-menu__name", item.name));
     if (item.isDefault) {
       const star = glyph("star");
@@ -351,7 +392,6 @@ const DECLINED: Record<string, string> = {
   shared_interest: "controlSharedInterest", globally_paused: "controlGloballyPaused",
   paused_independently: "controlPausedElsewhere", already_settled: "controlSettled", not_connected: "sendNotConnected",
 };
-const unsettled = (job: Job): boolean => ["accepted", "queued", "processing"].includes(job.phase);
 
 /** The state's words and DownloadPulse's colour for it (its transfer-status semantics). */
 function state(job: Job): {key: string; tone: string} {

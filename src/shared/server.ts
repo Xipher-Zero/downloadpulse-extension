@@ -483,6 +483,12 @@ export interface Job {
   estimate: {seconds: number | null; indeterminate: boolean} | null;
 }
 
+/** A download still on its way: accepted, queued or being processed (the monitor follows it). */
+export const unsettled = (job: Job): boolean => ["accepted", "queued", "processing"].includes(job.phase);
+/** A download that is moving now: unsettled and not paused. The toolbar icon and the popup's
+ *  server dot breathe while a server that answers has one. */
+export const active = (job: Job): boolean => unsettled(job) && job.reason !== "paused";
+
 export interface Listing { jobs: Job[]; next_cursor: number; more: boolean }
 
 function authorized(browserToken: string): Record<string, string> {

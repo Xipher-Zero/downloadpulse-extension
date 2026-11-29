@@ -244,6 +244,47 @@ test("the icon breathes while a download is active, and stops while DownloadPuls
   await expect.poll(async () => (await draws()) - resting, {timeout: 15_000}).toBeGreaterThan(5);
 });
 
+test("the server's status dot breathes as the icon does while it downloads; paused, settled or unreachable, it rests (1.0.9)", async () => {
+  const dot = popup.getByTestId("dots").locator(".dp-conn__dot");
+  const animation = () => dot.evaluate((el) => getComputedStyle(el).animationName);
+  await expect(popup.getByTestId("reach")).toHaveAttribute("data-reach", "ok", {timeout: 15_000});
+  await expect(dot).not.toHaveAttribute("data-active", "true");
+  expect(await animation()).toBe("none");
+  const id = await sendArchive();
+  dp.setJob(id, {phase: "processing", reason: "downloading", actionability: "wait"});
+  await expect(dot).toHaveAttribute("data-active", "true", {timeout: 15_000});
+  expect(await animation()).toBe("dp-breath");
+  expect(await dot.evaluate((el) => getComputedStyle(el).animationDuration)).toBe("2s");
+  // The breath runs on: the status is redrawn every 5 s, and the dot's phase stays where it was
+  // (its offset from the clock does not move).
+  const offset = () => dot.evaluate((el) => {
+    const progress = el.getAnimations()[0].effect.getComputedTiming().progress;
+    return ((Date.now() % 2000) - progress * 2000 + 4000) % 2000;
+  });
+  const before = await offset();
+  await popup.waitForTimeout(11_000);   // two redraws
+  const drift = Math.abs((await offset()) - before);
+  expect(Math.min(drift, 2000 - drift)).toBeLessThan(150);
+  // Paused: not moving, so it rests (as the icon does).
+  dp.setJob(id, {phase: "processing", reason: "paused", paused_by: "client"});
+  await expect(dot).not.toHaveAttribute("data-active", "true", {timeout: 15_000});
+  dp.setJob(id, {phase: "processing", reason: "downloading", paused_by: null});
+  await expect(dot).toHaveAttribute("data-active", "true", {timeout: 15_000});
+  // A server that can't be reached is not known to be downloading.
+  dp.state.down = true;
+  await expect(popup.getByTestId("reach")).toHaveAttribute("data-reach", "unreachable", {timeout: 15_000});
+  await expect(dot).not.toHaveAttribute("data-active", "true");
+  dp.state.down = false;
+  await expect(dot).toHaveAttribute("data-active", "true", {timeout: 15_000});
+  dp.setJob(id, {phase: "completed", reason: null, actionability: "none"});
+  await expect(dot).not.toHaveAttribute("data-active", "true", {timeout: 15_000});
+  // With reduced motion, a downloading dot does not move.
+  dp.setJob(id, {phase: "processing", reason: "downloading", actionability: "wait"});
+  await expect(dot).toHaveAttribute("data-active", "true", {timeout: 15_000});
+  await popup.emulateMedia({reducedMotion: "reduce"});
+  expect(await animation()).toBe("none");
+});
+
 test("Open DownloadPulse: a server opens in a tab; the desktop application comes forward instead", async () => {
   const open = popup.getByRole("button", {name: "Open DownloadPulse"});
   await expect(open).toHaveClass(/dp-btn--ghost/);

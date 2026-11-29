@@ -10,7 +10,7 @@ import {connections, forgetConnectionRefused, servers, token, whileConnectedWith
 import {stateKey} from "../shared/server-state";
 import {settings} from "../shared/settings";
 import {message} from "../shared/i18n";
-import {listJobs, ServerError, type Job} from "../shared/server";
+import {active, listJobs, ServerError, unsettled, type Job} from "../shared/server";
 import {restIcon, themedIcon} from "./icon";
 import {forgetSentKey} from "./sent-keys";
 
@@ -23,8 +23,7 @@ const KEEP = 100;
 let running = false;
 let popupSeenAt = 0;
 
-export const unsettled = (job: Job): boolean => ["accepted", "queued", "processing"].includes(job.phase);
-export const active = (job: Job): boolean => unsettled(job) && job.reason !== "paused";
+export {active, unsettled};
 
 /** ``server``'s downloads as last seen (each server's under its own key: server-state.ts). */
 export async function cachedJobs(server: string): Promise<Record<string, Job>> {

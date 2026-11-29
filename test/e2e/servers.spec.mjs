@@ -440,9 +440,18 @@ test("the merged list: each row names its server, its controls reach that server
   await expect(row(origin(b)).getByTestId("job-server")).toHaveText("localhost 2");
   dp.setJob("job_1", {phase: "processing", reason: "downloading"});
   b.setJob("job_1", {phase: "processing", reason: "downloading"});
+  // Each server's own dot breathes while that server downloads (1.0.9).
+  const breathing = () => popup.getByTestId("dots").locator(".dp-conn__dot")
+    .evaluateAll((dots) => dots.map((dot) => dot.dataset.active === "true"));
+  await expect.poll(breathing, {timeout: 15_000}).toEqual([true, true]);
   await row(origin(b)).getByRole("button", {name: "Pause"}).click();
   await expect.poll(() => b.state.controls.length).toBe(1);
   expect(dp.state.controls.length).toBe(0);
+  await expect.poll(breathing, {timeout: 15_000}).toEqual([true, false]);
+  // The server rows, drawn when the details open, breathe as their status dots do.
+  await expand();
+  await expect(block(A).locator(".dp-server__dot")).toHaveAttribute("data-active", "true");
+  await expect(block(origin(b)).locator(".dp-server__dot")).not.toHaveAttribute("data-active", "true");
   await row(A).getByRole("button", {name: "Remove"}).click();
   await expect.poll(() => dp.state.views.get("job_1").phase).toBe("withdrawn");
   expect(b.state.views.get("job_1").phase).toBe("processing");

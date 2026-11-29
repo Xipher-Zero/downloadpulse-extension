@@ -436,6 +436,13 @@ input[type="text"]:focus-visible, input[type="number"]:focus-visible { outline: 
 .dp-conn__status[data-reach] .dp-conn__dot--server[data-reach="ok"] { background: var(--dp-state-success); }
 .dp-conn__status[data-reach] .dp-conn__dot--server[data-reach="unreachable"] { background: var(--dp-state-error); }
 .dp-conn__status[data-reach] .dp-conn__dot--server[data-reach="checking"] { background: var(--dp-state-caution); }
+/* A server downloading now: its dot breathes as the toolbar icon does (2 s, down to 30%); the
+   phase comes from the clock (popup.ts breathe), so a redrawn dot carries on. */
+@keyframes dp-breath { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+:is(.dp-conn__dot, .dp-server__dot)[data-active="true"] { animation: dp-breath 2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.dp-conn__dot, .dp-server__dot)[data-active="true"] { animation: none; }
+}
 .dp-conn__status[data-reach="partial"] { color: var(--dp-state-caution); }
 .dp-conn__status[data-reach="unreachable"]:has(.dp-conn__dot--server) { color: var(--dp-state-error); }
 
