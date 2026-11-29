@@ -293,7 +293,16 @@ test("the default: ★ moves it; Add, a page's send and the capture label go to 
   await expect(block(A).getByRole("button", {name: "Make default"})).toBeVisible();
   // The order is not the default's: it stays as it was.
   expect(await blockNames()).toEqual(["localhost", "localhost 2", "localhost 3"]);
-  await expect(popup.getByTestId("capture-main-label")).toHaveText("Send browser downloads to DownloadPulse (localhost 2)");
+  await expect(popup.getByTestId("capture-main-label")).toHaveText("Send browser downloads to DownloadPulse");
+  await expect(popup.getByTestId("capture-main-server")).toHaveText("(localhost 2)");
+  // The name on its own line, centred under the sentence; the switch stays centred (1.0.10).
+  const lines = await popup.evaluate(() => {
+    const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const label = box('[data-testid="capture-main-label"]'), server = box('[data-testid="capture-main-server"]');
+    return {below: server.top >= label.bottom - 1,
+            centred: Math.abs((server.left + server.right) / 2 - (label.left + label.right) / 2) < 2};
+  });
+  expect(lines).toEqual({below: true, centred: true});
   await popup.locator("#quick").fill("https://example.com/to-default.iso");
   await popup.getByRole("button", {name: "Add", exact: true}).click();
   await expect(popup.getByTestId("quick-result")).toHaveText("Added to localhost 2");

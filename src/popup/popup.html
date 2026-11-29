@@ -197,9 +197,10 @@
         <div class="dp-menu dp-menu--quick" role="menu" data-menu="quick" data-testid="quick-menu" hidden></div>
       </section>
       <label class="dp-check dp-capture-switch"><input type="checkbox" disabled data-capture-switch data-testid="capture-main">
-        <span data-i18n="captureToggle" data-testid="capture-main-label"></span></label>
+        <span class="dp-capture-switch__text"><span data-i18n="captureToggle" data-testid="capture-main-label"></span>
+        <span class="dp-capture-switch__server" data-testid="capture-main-server" hidden></span></span></label>
       <h2 class="dp-popup__heading" data-i18n="listTitle"></h2>
-      <p class="dp-popup__hint" data-i18n="listEmpty" data-testid="list-empty"></p>
+      <p class="dp-popup__hint dp-popup__hint--empty" data-i18n="listEmpty" data-testid="list-empty"></p>
       <ul class="dp-jobs" data-testid="jobs"></ul>
       <footer class="dp-foot">
         <div class="dp-menu dp-menu--open" role="menu" data-menu="open" data-testid="open-menu" hidden></div>

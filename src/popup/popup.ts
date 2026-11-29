@@ -1085,7 +1085,12 @@ function renderMany(list: readonly Server[]): void {
   $('[data-testid="quick-more"]').hidden = !many;
   $("form[data-action='quick-add']").classList.toggle("dp-quick__form--split", many);
   const chosen = list.find((item) => item.isDefault);
-  text('[data-testid="capture-main-label"]', many && chosen ? message("captureToggleNamed", [chosen.name]) : message("captureToggle"));
+  // With two or more servers, the default one they go to is named on a line of its own, centred
+  // under the sentence (1.0.10): one long line wrapped and pushed the switch off centre.
+  text('[data-testid="capture-main-label"]', message("captureToggle"));
+  const server = $('[data-testid="capture-main-server"]');
+  server.textContent = many && chosen ? `(${chosen.name})` : "";
+  server.hidden = !(many && chosen);
   const openButton = $('[data-testid="open-server"]');
   $(".dp-foot__more").hidden = !many;
   if (many) {

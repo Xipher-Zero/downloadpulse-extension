@@ -424,6 +424,12 @@ input[type="text"]:focus-visible, input[type="number"]:focus-visible { outline: 
 /* Close under Quick Add (only the view's own gap), a little room before the list (operator, 2026-11-22). */
 .dp-capture-switch { justify-content: center; font-size: 12px; color: var(--dp-text-secondary); margin-block: -2px 6px; }
 .dp-check input { accent-color: var(--dp-accent-purple); margin: 0; }
+/* The default server's name, with two or more, on a second line centred under the sentence (1.0.10). */
+.dp-capture-switch__text { text-align: center; }
+.dp-capture-switch__server { display: block; }
+.dp-capture-switch__server[hidden] { display: none; }
+/* The empty list's line, centred like the switch above it (1.0.10). */
+.dp-popup__hint--empty { text-align: center; }
 .dp-sites { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .dp-sites li { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
 .dp-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
