@@ -255,16 +255,17 @@ test("the server's status dot breathes as the icon does while it downloads; paus
   await expect(dot).toHaveAttribute("data-active", "true", {timeout: 15_000});
   expect(await animation()).toBe("dp-breath");
   expect(await dot.evaluate((el) => getComputedStyle(el).animationDuration)).toBe("2s");
-  // The breath runs on: the status is redrawn every 5 s, and the dot's phase stays where it was
-  // (its offset from the clock does not move).
-  const offset = () => dot.evaluate((el) => {
-    const progress = el.getAnimations()[0].effect.getComputedTiming().progress;
-    return ((Date.now() % 2000) - progress * 2000 + 4000) % 2000;
+  // The breath runs on: the status is redrawn every 5 s, and a redraw never restarts the dot's
+  // breath or moves its phase (the same running animation, its start and delay unchanged).
+  const breath = () => dot.evaluate((el) => {
+    const [animation] = el.getAnimations();
+    el.__breath ??= animation;
+    return {same: el.__breath === animation, start: animation.startTime, delay: getComputedStyle(el).animationDelay};
   });
-  const before = await offset();
+  await expect.poll(async () => (await breath()).start).not.toBeNull();   // running
+  const before = await breath();
   await popup.waitForTimeout(11_000);   // two redraws
-  const drift = Math.abs((await offset()) - before);
-  expect(Math.min(drift, 2000 - drift)).toBeLessThan(150);
+  expect(await breath()).toEqual({...before, same: true});
   // Paused: not moving, so it rests (as the icon does).
   dp.setJob(id, {phase: "processing", reason: "paused", paused_by: "client"});
   await expect(dot).not.toHaveAttribute("data-active", "true", {timeout: 15_000});
