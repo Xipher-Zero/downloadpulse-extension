@@ -276,8 +276,13 @@ function layer(): Layer {
 interface Approach { leftAt?: number; enteredAt?: number }
 const approach = new WeakMap<Element, Approach>();
 const drawnAt = new WeakMap<Element, string>();
-let viewportOnScreen: string | null = null;
+let pointerInFrame: {x: number; y: number} | null = null;
 let pointerOnScreen: string | null = null;
+/**
+ * How far the frame may seem to move under the pointer between two moves and still be standing still: the
+ * browser rounds ``movementX/Y`` to whole pixels and a scaled display reports half pixels (1.0.11).
+ */
+const FRAME_SLACK = 2;
 function placedNow(target: Layer, fresh = false): void {
   target.placedAt = performance.now();
   for (const button of target.root.querySelectorAll("button")) {
@@ -290,16 +295,40 @@ function placedNow(target: Layer, fresh = false): void {
 addEventListener("pointermove", (event) => {
   if (!event.isTrusted || event.pointerType === "touch") return;
   const now = performance.now();
-  const onScreen = `${Math.round(event.screenX - event.clientX)},${Math.round(event.screenY - event.clientY)}`;
-  const shifted = viewportOnScreen !== null && onScreen !== viewportOnScreen;
-  viewportOnScreen = onScreen;
-  // Only the pointer's own movement says it is off a button or on it: a move at the same place on
-  // the screen is the page changing under a still pointer (Chromium reports one, trusted), as when
-  // a page lays its own element over the button for a moment and takes it away again. The first
-  // move seen says nothing either: where the pointer was before it is unknown.
-  const at = `${event.screenX},${event.screenY}`;
-  const moved = pointerOnScreen !== null && at !== pointerOnScreen;
-  pointerOnScreen = at;
+  // Only the pointer's own movement says it is off a button or on it: a move at the same place is the
+  // page changing under a still pointer (Chromium reports one, trusted), as when a page lays its own
+  // element over the button for a moment and takes it away again. The first move seen says nothing
+  // either: where the pointer was before it is unknown.
+  //
+  // In the top frame that is read from where the pointer is in the page (``clientX/Y``) alone: a page
+  // can't move its own window on the screen, so a change there is the pointer's own. ``screenX/Y`` and
+  // ``movementX/Y`` aren't to be trusted there: under Wayland ``screenX`` is in the screen's pixels and
+  // Chromium (Brave, at 2x) delivers moves whose screen place and movement are stale -- 0 while the
+  // pointer travels -- which read as the frame sliding under a still pointer and took every entry back
+  // (1.0.9 and 1.0.10: a press with a mouse counted only now and then, or never).
+  const before = pointerInFrame;
+  pointerInFrame = {x: event.clientX, y: event.clientY};
+  let moved: boolean;
+  let shifted = false;
+  let fromX: number;
+  let fromY: number;
+  if (window === window.top) {
+    moved = before !== null && (event.clientX !== before.x || event.clientY !== before.y);
+    [fromX, fromY] = before ? [before.x, before.y] : [event.clientX, event.clientY];
+  } else {
+    // A frame the page around it can slide: moved by the screen place, and slid when its place in the
+    // frame changed by other than the pointer's own movement (within FRAME_SLACK while it moves, not
+    // at all while it stands still: a page sliding the frame a pixel at a time). Where these readings
+    // are stale, the frame's buttons fail closed: a press refused, never one let through.
+    const at = `${event.screenX},${event.screenY}`;
+    moved = pointerOnScreen !== null && at !== pointerOnScreen;
+    pointerOnScreen = at;
+    const slack = moved ? FRAME_SLACK : 0.5;
+    shifted = before !== null
+      && (Math.abs(event.clientX - before.x - (moved ? event.movementX : 0)) > slack
+          || Math.abs(event.clientY - before.y - (moved ? event.movementY : 0)) > slack);
+    [fromX, fromY] = [event.clientX - event.movementX, event.clientY - event.movementY];
+  }
   for (const made of layers) {
     if (!made.shown || !made.host.isConnected) continue;
     for (const button of made.root.querySelectorAll("button")) {
@@ -312,11 +341,10 @@ addEventListener("pointermove", (event) => {
       const was: Approach = shifted || redrawn ? {} : approach.get(button) ?? {};
       const inBox = (x: number, y: number) => box.width > 0 && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
       const on = inBox(event.clientX, event.clientY);
-      // Where this move started: its own distance, as the browser measured it (a page can neither
-      // set it nor keep it from this listener). A move that crossed onto the button enters it, as
-      // one after a move seen off it does: a pointer that comes onto it in one step (a quick flick,
-      // the browser's moves merged to one a frame) is still coming onto it.
-      const from = inBox(event.clientX - event.movementX, event.clientY - event.movementY);
+      // Where this move started (above). A move that crossed onto the button enters it, as one after a
+      // move seen off it does: a pointer that comes onto it in one step (a quick flick, the browser's
+      // moves merged to one a frame) is still coming onto it.
+      const from = inBox(fromX, fromY);
       if (!moved) approach.set(button, was);
       else if (!on) approach.set(button, {leftAt: now});
       else if ((was.leftAt !== undefined || !from) && was.enteredAt === undefined) approach.set(button, {...was, enteredAt: now});
