@@ -299,10 +299,14 @@ test("the default: ★ moves it; Add, a page's send and the capture label go to 
   const lines = await popup.evaluate(() => {
     const box = (selector) => document.querySelector(selector).getBoundingClientRect();
     const label = box('[data-testid="capture-main-label"]'), server = box('[data-testid="capture-main-server"]');
+    const check = box('[data-testid="capture-main"]');
     return {below: server.top >= label.bottom - 1,
-            centred: Math.abs((server.left + server.right) / 2 - (label.left + label.right) / 2) < 2};
+            centred: Math.abs((server.left + server.right) / 2 - (label.left + label.right) / 2) < 2,
+            // The box beside the sentence's line, not centred on the sentence and the name (1.0.12).
+            besideSentence: Math.abs((check.top + check.bottom) / 2 - (label.top + label.bottom) / 2) < 2};
   });
-  expect(lines).toEqual({below: true, centred: true});
+  if (process.env.DP_SHOT) await popup.locator(".dp-capture-switch").screenshot({path: process.env.DP_SHOT});
+  expect(lines).toEqual({below: true, centred: true, besideSentence: true});
   await popup.locator("#quick").fill("https://example.com/to-default.iso");
   await popup.getByRole("button", {name: "Add", exact: true}).click();
   await expect(popup.getByTestId("quick-result")).toHaveText("Added to localhost 2");

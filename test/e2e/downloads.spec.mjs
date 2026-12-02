@@ -330,6 +330,41 @@ test("the status is centred on its row; the footer holds Open DownloadPulse at i
   expect(row).toBeTruthy();
 });
 
+test("a long list scrolls on its own; the popup never does, and the footer always shows (1.0.12)", async () => {
+  test.setTimeout(120_000);
+  const field = popup.locator("#quick"), add = popup.locator(".dp-quick").getByRole("button", {name: "Add", exact: true});
+  const jobs = popup.getByTestId("jobs");
+  const layout = () => popup.evaluate(() => {
+    const list = document.querySelector('[data-testid="jobs"]'), foot = document.querySelector("footer.dp-foot").getBoundingClientRect();
+    // The toolbar popup is as tall as its body.
+    return {page: document.body.scrollHeight, popup: document.querySelector("main").getBoundingClientRect().height,
+            listScrolls: list.scrollHeight > list.clientHeight + 1, footBottom: foot.bottom, rows: list.children.length};
+  });
+  // A few: the popup fits them and the list doesn't scroll.
+  for (let i = 1; i <= 2; i++) {
+    await field.fill(`https://example.com/files/short-${i}.zip`);
+    await add.click();
+    await expect(jobs.locator("li")).toHaveCount(i);
+  }
+  const short = await layout();
+  expect(short.listScrolls).toBe(false);
+  expect(short.popup).toBeLessThan(600);
+  // Many: still no taller than a toolbar popup, the list scrolls, the footer inside the popup.
+  for (let i = 3; i <= 12; i++) {
+    await field.fill(`https://example.com/files/long-${i}.zip`);
+    await add.click();
+    await expect(jobs.locator("li")).toHaveCount(i);
+  }
+  const long = await layout();
+  expect(long.popup).toBeLessThanOrEqual(600);
+  expect(long.page).toBeLessThanOrEqual(600);
+  expect(long.listScrolls).toBe(true);
+  expect(long.footBottom).toBeLessThanOrEqual(600);
+  await expect(popup.getByRole("button", {name: "Open DownloadPulse"})).toBeInViewport({ratio: 1});
+  await expect(popup.getByRole("button", {name: "Clear finished downloads"})).toBeInViewport({ratio: 1});
+  if (process.env.DP_SHOT) await popup.screenshot({path: process.env.DP_SHOT, clip: {x: 0, y: 0, width: 360, height: 620}});
+});
+
 test("Quick Add: above Sent Downloads, its Add inside the field; the result on the title row, nothing moving", async () => {
   const quick = popup.locator(".dp-quick");
   const field = popup.locator("#quick"), add = quick.getByRole("button", {name: "Add", exact: true});

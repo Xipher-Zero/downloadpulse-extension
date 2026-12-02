@@ -336,7 +336,15 @@ input[type="text"]:focus-visible, input[type="number"]:focus-visible { outline: 
 
 /* ── Sent Downloads ── */
 .dp-popup__heading { margin: 2px 0 0; font-size: 13px; font-weight: 650; }
-.dp-jobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 340px; overflow-y: auto; }
+.dp-jobs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; overflow-y: auto; }
+/* The main view never outgrows the toolbar popup (600px, the browsers' limit), so the popup itself never
+   scrolls: everything above the list keeps its height, the list takes what is left and scrolls on its own,
+   and the footer (Open DownloadPulse, Clear) always shows. Short lists still shrink the popup (1.0.12). */
+body:not([data-standalone]) .dp-popup:has(> [data-state="connected"]:not([hidden])) {
+  box-sizing: border-box; max-height: 600px; display: flex; flex-direction: column; }
+.dp-popup > [data-state="connected"] { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.dp-popup > [data-state="connected"] > * { flex: none; }
+.dp-popup > [data-state="connected"] > .dp-jobs { flex: 0 1 auto; min-height: 0; }
 .dp-job { position: relative; display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--dp-border-default); border-radius: 8px; background: var(--dp-surface-1); min-width: 0; }
 .dp-job--focus { border-color: var(--dp-accent-purple-bright); box-shadow: 0 0 0 1px var(--dp-accent-purple-bright); }
 .dp-job__name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -422,8 +430,10 @@ input[type="text"]:focus-visible, input[type="number"]:focus-visible { outline: 
 .dp-settings__field { display: grid; gap: 4px; font-size: 12px; color: var(--dp-text-secondary); }
 .dp-settings__field input[type="number"] { inline-size: 9ch; }
 /* Close under Quick Add (only the view's own gap), a little room before the list (operator, 2026-11-22). */
-.dp-capture-switch { justify-content: center; font-size: 12px; color: var(--dp-text-secondary); margin-block: -2px 6px; }
+.dp-capture-switch { justify-content: center; align-items: flex-start; font-size: 12px; line-height: 16px; color: var(--dp-text-secondary); margin-block: -2px 6px; }
 .dp-check input { accent-color: var(--dp-accent-purple); margin: 0; }
+/* The box sits beside the sentence's line, not centred on the sentence plus the server's name (1.0.12). */
+.dp-capture-switch input { margin-block-start: 1px; }
 /* The default server's name, with two or more, on a second line centred under the sentence (1.0.10). */
 .dp-capture-switch__text { text-align: center; }
 .dp-capture-switch__server { display: block; }
