@@ -92,7 +92,7 @@ test("the disclosure comes before anything is sent: Back returns, agreeing is re
     await expect(popup.getByText("Before you connect, here is what DownloadPulse receives from this browser.")).toBeVisible();
     await expect(popup.locator('section[data-state="disclosure"] li')).toHaveCount(4);   // + browser downloads (1.0.2)
     await expect(popup.getByTestId("privacy-policy")).toHaveAttribute("href",
-      "https://github.com/Xipher-Zero/downloadpulse-extension/blob/main/PRIVACY.md");
+      "https://downloadpulse.net/privacy");
     await expect(popup.getByTestId("device-name")).not.toBeChecked();             // off by default
     await popup.waitForTimeout(500);
     expect(fake.state.pairings.size).toBe(0);                                      // nothing sent yet

@@ -11,7 +11,7 @@ import {message} from "../shared/i18n";
 import {capturedName, isIndexerRefusal} from "../shared/capture";
 import {captureKind, extractUrls, type CaptureKind} from "../shared/classify";
 import {controlJob, isLocal, isPrivateHost, resolvesPrivate, ServerError, signInMayTravel, submitJob, type Cookie, type Source} from "../shared/server";
-import {stateKey} from "../shared/server-state";
+import {unmarkCleared} from "../shared/cleared";
 import {settings} from "../shared/settings";
 import {cookiesFor} from "./cookies";
 import {cachedJobs, wake} from "./monitor";
@@ -228,13 +228,7 @@ async function send(source: Source, server: string, cookies: Cookie[] = [], refe
 }
 
 /** ``id`` back in the list if the person had cleared it there: they just sent it again. */
-async function reshow(server: string, id: string): Promise<void> {
-  const key = stateKey(server, "jobsCleared");
-  const cleared = ((await chrome.storage.session.get(key))[key] ?? {}) as Record<string, number>;
-  if (!(id in cleared)) return;
-  delete cleared[id];
-  await chrome.storage.session.set({[key]: cleared});
-}
+const reshow = (server: string, id: string): Promise<void> => unmarkCleared(server, [id]);
 
 async function sourceFor(href: string): Promise<Source> {
   if (/^magnet:\?/i.test(href)) return {kind: "magnet", magnet: href};

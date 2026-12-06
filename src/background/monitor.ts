@@ -8,6 +8,7 @@
 
 import {connections, forgetConnectionRefused, servers, token, whileConnectedWith} from "../shared/connection";
 import {stateKey} from "../shared/server-state";
+import {clearedFor, unmarkCleared} from "../shared/cleared";
 import {settings} from "../shared/settings";
 import {message} from "../shared/i18n";
 import {active, listJobs, ServerError, unsettled, type Job} from "../shared/server";
@@ -173,6 +174,11 @@ async function pollServer(server: string): Promise<boolean> {
     // Unreachable for now: try again next time -- while still connected with this token.
     return whileConnectedWith(server, browserToken, () => chrome.storage.session.set({[REACH]: {ok: false, at: Date.now()}}));
   }
+  // Active again in DownloadPulse (a retry): a cleared one is listed again, and stays listed
+  // once it settles (cleared.ts).
+  const cleared = (await clearedFor([server]))[server]!;
+  const again = Object.values(jobs).filter((job) => unsettled(job) && job.id in cleared && job.cursor > cleared[job.id]!);
+  if (again.length) await whileConnectedWith(server, browserToken, () => unmarkCleared(server, again.map((job) => job.id)));
   const kept = Object.values(jobs).sort((a, b) => b.cursor - a.cursor).slice(0, KEEP);
   // Disconnected (or reconnected as another identity) while this was read: its list went with
   // that connection, and is never written back (operator, 2026-11-22).

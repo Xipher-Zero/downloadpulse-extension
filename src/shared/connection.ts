@@ -13,6 +13,7 @@ import {consent} from "./consent";
 import {effectiveAddress, readSession, ServerError, type Failure, type Session} from "./server";
 import {secret, setSecret} from "./secrets";
 import {SERVER_STATE, stateKey} from "./server-state";
+import {forgetCleared} from "./cleared";
 import {cleanName, displayNames, displayOrder, MAX_SERVERS, nameFromHost, nameProblem} from "./servers";
 
 export interface Connection {
@@ -398,6 +399,7 @@ async function forget(revoked: boolean, target: string): Promise<void> {
     await chrome.storage.session.remove(["focusJob", "focusServer"]);
   }
   await chrome.storage.session.remove(SERVER_STATE.map((name) => stateKey(target, name)));
+  await forgetCleared(target);
   // The last server gone: the popup says why (with others left, it shows them).
   const last = Object.keys(rest).length === 0;
   if (revoked && last) await chrome.storage.session.set({[PAIRING]: {state: "failed", failure: "unauthorized"} satisfies Pairing});

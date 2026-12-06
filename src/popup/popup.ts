@@ -14,6 +14,7 @@ import {
 } from "../shared/connection";
 import {MAX_SERVERS, moved, NAME_MAX} from "../shared/servers";
 import {isStateKey, stateKey} from "../shared/server-state";
+import {clearedFor, isCleared, markCleared} from "../shared/cleared";
 import {glyph, placeGlyphs, type GlyphName} from "../shared/glyphs";
 import {localize, message} from "../shared/i18n";
 import {consented, recordConsent} from "../shared/consent";
@@ -27,7 +28,7 @@ const FAILURE_KEYS: Record<Failure, string> = {
   https_only: "failureHttpsOnly", insecure_refused: "failureInsecureRefused", blocked: "failureBlocked",
   setup_incomplete: "failureSetupIncomplete", too_many: "failureTooMany",
 };
-const PRIVACY_URL = "https://github.com/Xipher-Zero/downloadpulse-extension/blob/main/PRIVACY.md";
+const PRIVACY_URL = "https://downloadpulse.net/privacy";
 
 // A screen of the dropdown's own before anything is sent: the disclosure, or the plain-HTTP choice.
 let screen: "disclosure" | "insecure" | null = null;
@@ -578,14 +579,13 @@ async function act(id: string, server: string, action: string): Promise<void> {
 
 /**
  * Clear: the finished entries leave this browser's list (as a browser's own
- * download list clears), and nothing else -- DownloadPulse keeps them, and an
- * entry DownloadPulse changes afterwards (its change cursor moves) is listed again.
+ * download list clears), and nothing else -- DownloadPulse keeps them. They stay off
+ * across browser restarts; one comes back only when active again or sent again (cleared.ts).
  */
 const finished = (job: Job): boolean => !unsettled(job);
 
-/** One server's list keys (each server's own: server-state.ts). */
-const listKeys = (server: string): {jobs: string; cleared: string} =>
-  ({jobs: stateKey(server, "jobs"), cleared: stateKey(server, "jobsCleared")});
+/** One server's list key (each server's own: server-state.ts). */
+const listKeys = (server: string): {jobs: string} => ({jobs: stateKey(server, "jobs")});
 
 /**
  * Every server's downloads, merged (WS-X1), less what the person cleared. One server: its
@@ -595,10 +595,10 @@ async function listed(): Promise<Listed[]> {
   const order = await serverOrder();
   const keys = order.flatMap((server) => Object.values(listKeys(server)));
   const stored = keys.length ? await chrome.storage.session.get(keys) : {};
+  const cleared = await clearedFor(order);
   const entries = order.flatMap((server) => {
     const jobs = (stored[listKeys(server).jobs] ?? {}) as Record<string, Job>;
-    const cleared = (stored[listKeys(server).cleared] ?? {}) as Record<string, number>;
-    return Object.values(jobs).filter((job) => !(job.id in cleared) || job.cursor > cleared[job.id]!)
+    return Object.values(jobs).filter((job) => !isCleared(cleared[server]!, job, finished(job)))
       .map((job) => ({job, server}));
   });
   if (order.length < 2) return entries.sort((a, b) => b.job.cursor - a.job.cursor);
@@ -609,26 +609,14 @@ async function listed(): Promise<Listed[]> {
 /** Clear: every server's finished entries leave this browser's list (WS-X1). */
 async function clearFinished(): Promise<void> {
   const done = (await listed()).filter((entry) => finished(entry.job));
-  const servers_ = [...new Set(done.map((entry) => entry.server))];
-  if (!servers_.length) return;
-  const stored = await chrome.storage.session.get(servers_.map((server) => listKeys(server).cleared));
-  const writes: Record<string, Record<string, number>> = {};
-  for (const {job, server} of done) {
-    const key = listKeys(server).cleared;
-    writes[key] ??= {...((stored[key] ?? {}) as Record<string, number>)};
-    writes[key][job.id] = job.cursor;
-  }
-  await chrome.storage.session.set(writes);
+  if (done.length) await markCleared(done.map(({job, server}) => ({server, id: job.id, cursor: job.cursor})));
 }
 
 /** One finished entry leaves this browser's list, as Clear does for all of them. */
 async function forget(id: string, server: string): Promise<void> {
-  const keys = listKeys(server);
   const entry = (await listed()).find((item) => item.job.id === id && item.server === server);
   if (!entry || !finished(entry.job)) return;
-  const cleared = ((await chrome.storage.session.get(keys.cleared))[keys.cleared] ?? {}) as Record<string, number>;
-  cleared[id] = entry.job.cursor;
-  await chrome.storage.session.set({[keys.cleared]: cleared});
+  await markCleared([{server, id, cursor: entry.job.cursor}]);
   // The focus moves on to the list's next entry, or to the footer's Clear.
   const rows = [...document.querySelectorAll<HTMLElement>("li[data-job-id]")];
   const next = rows[rows.findIndex((item) => item.dataset["jobId"] === id && item.dataset["server"] === server) + 1];

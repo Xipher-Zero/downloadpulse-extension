@@ -414,7 +414,14 @@ test("Quick Add: above Sent Downloads, its Add inside the field; the result on t
   await expect(popup.getByTestId("quick-result")).toHaveText("", {timeout: 6000});
 });
 
-test("Clear removes the finished downloads from this list only; active ones stay, and a later change lists one again", async () => {
+/** As a browser restart or extension reload does: the session's storage is gone, and the popup opens again. */
+async function restart() {
+  await popup.evaluate(() => chrome.storage.session.clear());
+  await popup.reload();
+  await expect(popup.getByTestId("account")).toHaveText("Una", {timeout: 15_000});
+}
+
+test("Clear removes the finished downloads from this list only; active ones stay, and they stay off after a restart (1.0.13)", async () => {
   const clear = popup.getByRole("button", {name: "Clear finished downloads"});
   await expect(clear).toBeDisabled();                              // nothing finished yet
   const first = await sendArchive();
@@ -441,8 +448,15 @@ test("Clear removes the finished downloads from this list only; active ones stay
   await expect(row(first)).toBeVisible();                           // still downloading: stays
   await expect(clear).toBeDisabled();
   expect(dp.state.views.has(second)).toBe(true);                    // DownloadPulse keeps it
-  dp.setJob(second, {name: "renamed in DownloadPulse.zip"});         // changed afterwards: listed again
-  await expect(row(second)).toBeVisible();
+  dp.setJob(second, {name: "renamed in DownloadPulse.zip"});         // a settled change: stays off
+  await restart();
+  await expect(row(first)).toBeVisible();                           // the list itself is read again
+  await expect(row(second)).toHaveCount(0);
+  dp.setJob(second, {phase: "processing", reason: "downloading"});  // active again (a retry): listed again
+  await expect(row(second)).toBeVisible({timeout: 15_000});
+  dp.setJob(second, {phase: "completed", reason: "completed", actionability: "none"});
+  await restart();
+  await expect(row(second)).toBeVisible();                          // and stays listed once it settles
 });
 
 test("opened for a download, the dropdown shows that one", async () => {
@@ -483,8 +497,14 @@ test("Remove from list: a finished entry's trash, on its title line while hovere
   await forget.click();
   await expect(row(first)).toHaveCount(0);
   expect(dp.state.views.has(first)).toBe(true);                       // DownloadPulse keeps it
-  dp.setJob(first, {name: "renamed in DownloadPulse.zip"});            // changed afterwards: listed again
-  await expect(row(first)).toBeVisible();
+  dp.setJob(first, {name: "renamed in DownloadPulse.zip"});            // a settled change: stays off
+  await restart();                                                     // and a restart doesn't bring it back (1.0.13)
+  // The list is read again from the start (the job is back in the cache), and it stays off.
+  const cached = () => popup.evaluate(async (id) => Object.entries(await chrome.storage.session.get(null))
+    .some(([key, jobs]) => key.startsWith("jobs@") && jobs && id in jobs), first);
+  await expect.poll(cached, {timeout: 15_000}).toBe(true);
+  await expect(row(first)).toHaveCount(0);
+  await expect(popup.getByTestId("list-empty")).toBeVisible();
 });
 
 test("a failed entry takes no more room than a done one; neither keeps a controls line", async () => {
