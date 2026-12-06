@@ -54,6 +54,14 @@ function text(selector: string, value: string): void {
   if (element) element.textContent = value;
 }
 
+/** A Settings connection value: on one line, cut with an ellipsis (1.0.14), so the whole of it is its tooltip. */
+function fact(selector: string, value: string): void {
+  const element = document.querySelector<HTMLElement>(selector);
+  if (!element) return;
+  element.textContent = value;
+  element.title = value;
+}
+
 /** The server as a person knows it: DownloadPulse on this computer is named, never its loopback address. */
 function serverName(server: string): string {
   return isLocal(server) ? message("popupLocalInstance") : server;
@@ -63,13 +71,25 @@ function serverName(server: string): string {
 
 type Reach = "ok" | "checking" | "unreachable";
 
-/** Each server's last look, by origin: answered, not answered, or too old to say (checking). */
-async function reaches(list: readonly Server[]): Promise<Record<string, Reach>> {
+/**
+ * Each server's last look, by origin, two ways (1.0.14):
+ * - ``fresh``: answered, not answered, or too old to say (checking). What may be chosen (the ▾
+ *   menus) follows it, as before; nothing is ever sent on it either way -- every send checks the
+ *   connection and DownloadPulse's identity itself.
+ * - ``shown``: the last look whatever its age, ``checking`` only before the first. What the
+ *   popup draws, so opening it shows the last known status at once instead of resetting to
+ *   checking; the looks it starts then change a dot only when the answer changes.
+ */
+async function reaches(list: readonly Server[]): Promise<{fresh: Record<string, Reach>; shown: Record<string, Reach>}> {
   const stored = await chrome.storage.session.get(list.map((item) => stateKey(item.server, "reach")));
-  return Object.fromEntries(list.map((item) => {
+  const fresh: Record<string, Reach> = {}, shown: Record<string, Reach> = {};
+  for (const item of list) {
     const reach = stored[stateKey(item.server, "reach")] as {ok: boolean; at: number} | undefined;
-    return [item.server, !reach || Date.now() - reach.at > REACH_FRESH_MS ? "checking" : reach.ok ? "ok" : "unreachable"];
-  }));
+    const said: Reach = !reach ? "checking" : reach.ok ? "ok" : "unreachable";
+    shown[item.server] = said;
+    fresh[item.server] = reach && Date.now() - reach.at <= REACH_FRESH_MS ? said : "checking";
+  }
+  return {fresh, shown};
 }
 
 /**
@@ -82,8 +102,8 @@ async function renderReach(): Promise<void> {
   if (!element) return;
   const list = await servers();
   if (!list.length) return;
-  const states = await reaches(list);
-  reachNow = states;
+  const {shown: states} = await reaches(list);
+  shownNow = states;
   const downloading = await downloadingServers(list.map((item) => item.server), states);
   downloadingNow = downloading;
   const dots = $('[data-testid="dots"]');
@@ -93,39 +113,48 @@ async function renderReach(): Promise<void> {
       const dot = span("dp-conn__dot", "");
       dot.setAttribute("aria-hidden", "true");
       dots.replaceChildren(dot);
+      delete dots.dataset["servers"];
     }
-    element.dataset["reach"] = state;
+    if (element.dataset["reach"] !== state) element.dataset["reach"] = state;
     breathe(dots.firstElementChild as HTMLElement, downloading.has(list[0]!.server));
     text('[data-testid="reach-text"]', message(state === "ok" ? "popupConnected" : state === "unreachable"
       ? "popupUnreachable" : "popupChecking"));
     return;
   }
-  dots.replaceChildren(...list.map((item) => {
-    const dot = span("dp-conn__dot dp-conn__dot--server", "");
-    dot.dataset["reach"] = states[item.server]!;
-    dot.setAttribute("aria-hidden", "true");
+  // The same servers as drawn: their dots are updated in place, so a breathing dot keeps its phase.
+  const order = list.map((item) => item.server).join("\n");
+  if (dots.dataset["servers"] !== order) {
+    dots.dataset["servers"] = order;
+    dots.replaceChildren(...list.map(() => {
+      const dot = span("dp-conn__dot dp-conn__dot--server", "");
+      dot.setAttribute("aria-hidden", "true");
+      return dot;
+    }));
+  }
+  list.forEach((item, index) => {
+    const dot = dots.children[index] as HTMLElement;
+    if (dot.dataset["reach"] !== states[item.server]) dot.dataset["reach"] = states[item.server]!;
     breathe(dot, downloading.has(item.server));
-    return dot;
-  }));
+  });
   const values = Object.values(states);
   const ok = values.filter((state) => state === "ok").length;
   const unreachable = values.filter((state) => state === "unreachable").length;
   const overall = ok === values.length ? "ok" : unreachable === values.length ? "unreachable" : unreachable === 0 ? "checking" : "partial";
-  element.dataset["reach"] = overall;
+  if (element.dataset["reach"] !== overall) element.dataset["reach"] = overall;
   text('[data-testid="reach-text"]', overall === "ok" ? message("popupConnected") : overall === "unreachable"
     ? message("serverUnreachable") : overall === "checking" ? message("popupChecking")
       : message("popupSomeConnected", [String(ok), String(values.length)]));
   for (const block of document.querySelectorAll<HTMLElement>("li.dp-server[data-server]")) {
     const state = states[block.dataset["server"] ?? ""] ?? "checking";
     const dot = block.querySelector<HTMLElement>(".dp-server__dot")!;
-    dot.dataset["reach"] = state;
+    if (dot.dataset["reach"] !== state) dot.dataset["reach"] = state;
     breathe(dot, downloading.has(block.dataset["server"] ?? ""));
     block.querySelector<HTMLElement>(".dp-server__unreachable")!.hidden = state !== "unreachable";
   }
 }
 
-// The last look at each server (renderReach): what the ▾ lists may choose.
-let reachNow: Record<string, Reach> = {};
+// The last look at each server as drawn (renderReach; the ▾ lists read their own, fresh, to choose).
+let shownNow: Record<string, Reach> = {};
 
 /**
  * The servers that are downloading now: answering their last look, with a download moving
@@ -247,7 +276,8 @@ function renderServers(list: readonly Server[], states: Record<string, Reach>, f
   if (!force && renaming && field instanceof HTMLInputElement && field.dataset["rename"] !== undefined) return;
   // Drawn again only when something it shows changed (the list refreshes every few seconds),
   // and the focus stays on the same control of the same server.
-  const drawn = JSON.stringify([list, states, renaming]);
+  // A status change alone is not a redraw: renderReach updates the blocks' dots in place (their breath keeps its phase).
+  const drawn = JSON.stringify([list, renaming]);
   if (drawn === serversDrawn && !refocus) return;
   serversDrawn = drawn;
   const was = (field as HTMLElement | null)?.closest<HTMLElement>("li.dp-server[data-server]");
@@ -294,14 +324,14 @@ async function commitRename(field: HTMLInputElement): Promise<void> {
     if (problem) {
       renaming = {server, problem};
       refocus = {server, what: "rename"};
-      renderServers(await servers(), reachNow, true);
+      renderServers(await servers(), shownNow, true);
       const again = document.querySelector<HTMLInputElement>(`[data-rename="${CSS.escape(server)}"]`);
       if (again) again.value = typed;
       return;
     }
     renaming = null;
     refocus = {server, what: "pencil"};
-    renderServers(await servers(), reachNow, true);
+    renderServers(await servers(), shownNow, true);
   } finally {
     committing = false;
   }
@@ -327,8 +357,8 @@ async function openMenu(kind: "quick" | "open", anchor: HTMLElement, usable: (st
   if (!menu.hidden) return closeMenus(true);
   closeMenus();
   const list = await servers();
-  const states = await reaches(list);
-  const downloading = await downloadingServers(list.map((item) => item.server), states);
+  const {fresh: states, shown} = await reaches(list);
+  const downloading = await downloadingServers(list.map((item) => item.server), shown);
   menu.id = `menu-${kind}`;
   anchor.setAttribute("aria-controls", menu.id);
   menu.replaceChildren(...list.map((item) => {
@@ -339,7 +369,7 @@ async function openMenu(kind: "quick" | "open", anchor: HTMLElement, usable: (st
     entry.dataset["server"] = item.server;
     const state = states[item.server] ?? "checking";
     const dot = span("dp-server__dot", "");
-    dot.dataset["reach"] = state;
+    dot.dataset["reach"] = shown[item.server] ?? "checking";
     dot.setAttribute("aria-hidden", "true");
     breathe(dot, downloading.has(item.server));
     entry.append(dot, span("dp-menu__name", item.name));
@@ -770,6 +800,7 @@ function settingsBlock(item: Server): HTMLLIElement {
     term.textContent = message(label!);
     const detail = document.createElement("dd");
     detail.textContent = value!;
+    detail.title = value!;        // one line, cut with an ellipsis (1.0.14): the whole value on hover
     row.append(term, detail);
     facts.append(row);
   }
@@ -792,9 +823,9 @@ async function renderSettings(): Promise<void> {
   $("[data-connection='disconnected']").hidden = Boolean(connected);
   text("#connection-title", message(many ? "optionsConnections" : "optionsConnection"));
   if (connected && !many) {
-    text('[data-testid="settings-server"]', serverName(connected.server));
-    text('[data-testid="settings-account"]', connected.account);
-    text('[data-testid="settings-label"]', connected.label);
+    fact('[data-testid="settings-server"]', serverName(connected.server));
+    fact('[data-testid="settings-account"]', connected.account);
+    fact('[data-testid="settings-label"]', connected.label);
     $("[data-connection='connected'] [data-action='disconnect']").dataset["server"] = connected.server;
   }
   // Not drawn again while the dialog is open: its return target stays in place.
@@ -989,6 +1020,9 @@ async function render(): Promise<void> {
     // Just connected: whether browser downloads go to DownloadPulse, asked once.
     show("capture-offer");
   } else if (connected) {
+    // The status is drawn before the view shows (1.0.14): opening the popup never flashes the
+    // markup's "checking" over a status already known.
+    await renderReach();
     show("connected");
     await renderCapture();
     text('[data-testid="server"]', serverName(connected.server));
@@ -996,7 +1030,7 @@ async function render(): Promise<void> {
     text('[data-testid="label"]', connected.label);
     renderMany(list);
     await renderReach();
-    renderServers(list, reachNow);
+    renderServers(list, shownNow);
     await renderList();
     await focusNotified();
   } else {
@@ -1269,7 +1303,7 @@ document.addEventListener("click", (event) => {
     const server = button!.dataset["server"] ?? "";
     renaming = {server, problem: null};
     refocus = {server, what: "rename"};
-    void servers().then((list) => renderServers(list, reachNow, true));
+    void servers().then((list) => renderServers(list, shownNow, true));
   } else if (action === "dialog-cancel") {
     $<HTMLDialogElement>("dialog.dp-dialog").close();
   } else if (action === "dialog-confirm") {
@@ -1374,7 +1408,7 @@ document.addEventListener("keydown", (event) => {
       const server = target.dataset["rename"]!;
       renaming = null;
       refocus = {server, what: "pencil"};
-      void servers().then((list) => renderServers(list, reachNow, true));
+      void servers().then((list) => renderServers(list, shownNow, true));
     }
     return;
   }

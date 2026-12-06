@@ -320,6 +320,12 @@ input[type="text"]:focus-visible, input[type="number"]:focus-visible { outline: 
 .dp-facts > div { display: flex; gap: 10px; }
 .dp-facts dt { min-width: 5.5em; color: var(--dp-text-muted); }
 .dp-facts dd { margin: 0; overflow-wrap: anywhere; }
+/* Settings' connection values stay on one line (1.0.14): a long address is cut with an ellipsis and
+   shown whole in its tooltip (popup.ts fact()), so the rows keep one height whatever its length. */
+/* Their columns may be narrower than a value's one line: the value is cut, the view never widens. */
+.dp-settings, .dp-settings__group, .dp-settings__connection, .dp-settings .dp-facts { grid-template-columns: minmax(0, 1fr); }
+.dp-settings .dp-facts > div { min-width: 0; }
+.dp-settings .dp-facts dd { flex: 1 1 auto; min-width: 0; overflow-wrap: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The footer, as a browser's own download list has one: DownloadPulse at its start, Clear at its end. */
 .dp-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px;
   margin: 2px -14px -14px; padding: 10px 14px; border-top: 1px solid var(--dp-border-default); }
@@ -343,6 +349,11 @@ input[type="text"]:focus-visible, input[type="number"]:focus-visible { outline: 
 body:not([data-standalone]) .dp-popup:has(> [data-state="connected"]:not([hidden])) {
   box-sizing: border-box; max-height: 600px; display: flex; flex-direction: column; }
 .dp-popup > [data-state="connected"] { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+/* Settings the same way (1.0.14): the header stays, Settings scrolls on its own inside the content, so its
+   scrollbar sits where the list's does instead of against the popup's edge. */
+body:not([data-standalone]) .dp-popup:has(> [data-view="settings"]:not([hidden])) {
+  box-sizing: border-box; max-height: 600px; display: flex; flex-direction: column; }
+body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .dp-popup > [data-state="connected"] > * { flex: none; }
 .dp-popup > [data-state="connected"] > .dp-jobs { flex: 0 1 auto; min-height: 0; }
 .dp-job { position: relative; display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--dp-border-default); border-radius: 8px; background: var(--dp-surface-1); min-width: 0; }
@@ -418,7 +429,11 @@ body:not([data-standalone]) .dp-popup:has(> [data-state="connected"]:not([hidden
 .dp-settings__connection { display: grid; gap: var(--dp-row); margin-block-end: var(--dp-row); }
 .dp-settings__disconnect { justify-self: center; }
 /* What the master switch governs, indented beneath it. */
-.dp-settings__dependent { display: grid; gap: 8px; padding-inline-start: 22px; }
+.dp-settings__dependent { --dp-indent: 22px; display: grid; gap: 8px; padding-inline-start: var(--dp-indent); }
+/* Its form fields (Sites without download buttons; the size; the file types) are centred in the section,
+   not in the indent (1.0.14): moved back by half of it, at their own sizes; what is typed stays start-aligned. */
+.dp-settings__dependent > .dp-site-add, .dp-settings__dependent > .dp-settings__field {
+  position: relative; inset-inline-start: calc(var(--dp-indent) / -2); }
 /* Add site: the field the whole width, its button inside it at the end, vertically centred. */
 .dp-site-add { position: relative; display: grid; }
 .dp-site-add input[type="text"] { inline-size: 100%; box-sizing: border-box; min-block-size: 34px; padding-inline-end: 88px; }
@@ -427,8 +442,9 @@ body:not([data-standalone]) .dp-popup:has(> [data-state="connected"]:not([hidden
 .dp-row input[type="text"] { flex: 1 1 160px; }
 .dp-check { display: flex; gap: 8px; align-items: center; }
 /* Browser downloads (1.0.2): a labelled field above its input; the main view's switch centred above the list. */
-.dp-settings__field { display: grid; gap: 4px; font-size: 12px; color: var(--dp-text-secondary); }
-.dp-settings__field input[type="number"] { inline-size: 9ch; }
+.dp-settings__field { display: grid; gap: 4px; font-size: 12px; color: var(--dp-text-secondary); text-align: center; }
+.dp-settings__field input[type="number"] { inline-size: 9ch; justify-self: center; }
+.dp-settings__field input { text-align: start; }
 /* Close under Quick Add (only the view's own gap), a little room before the list (operator, 2026-11-22). */
 .dp-capture-switch { justify-content: center; align-items: flex-start; font-size: 12px; line-height: 16px; color: var(--dp-text-secondary); margin-block: -2px 6px; }
 .dp-check input { accent-color: var(--dp-accent-purple); margin: 0; }
@@ -536,3 +552,54 @@ body:not([data-standalone]) .dp-popup:has(> [data-state="connected"]:not([hidden
 /* The default's handover: its two sentences on two lines, as written (the message's own line break). */
 .dp-dialog__note { margin: 0 0 var(--dp-row); text-align: start; color: var(--dp-text-primary); font-size: 12.5px; white-space: pre-line; }
 .dp-dialog__actions { display: flex; justify-content: space-between; gap: 12px; }
+
+/* ── Scrollbars (1.0.14): one definition, for every surface that scrolls on its own (the Sent Downloads
+   list and Settings). Native scrolling throughout -- wheel, drag, the track and arrow clicks, keyboard;
+   only the look follows the palette, in its neutral surface colours (never the accent).
+   Chromium: themed track and thumb at the native width (15px), rounded ends (the arrow buttons' outer
+   corners), and inset a little at the top and bottom. Firefox styles only the colours
+   (scrollbar-color); its shape stays native. scrollbar-color is kept from Chromium, where setting it
+   would switch the ::-webkit-scrollbar styling off. */
+:root {
+  --dp-scroll-size: 15px;
+  --dp-scroll-inset: 4px;
+  --dp-scroll-track: color-mix(in srgb, var(--dp-border-default) 45%, var(--dp-surface-1));
+  --dp-scroll-thumb: color-mix(in srgb, var(--dp-text-muted) 45%, var(--dp-surface-1));
+  --dp-scroll-thumb-hover: color-mix(in srgb, var(--dp-text-muted) 70%, var(--dp-surface-1));
+  --dp-scroll-arrow: var(--dp-text-muted);
+}
+.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"] { scrollbar-gutter: auto; }
+@supports not selector(::-webkit-scrollbar-button) {   /* Firefox answers yes to ::-webkit-scrollbar alone */
+  .dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"] {
+    scrollbar-color: var(--dp-scroll-thumb) var(--dp-scroll-track); }
+}
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar {
+  inline-size: var(--dp-scroll-size); block-size: var(--dp-scroll-size); background: transparent; }
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar-track {
+  background: var(--dp-scroll-track); }
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar-thumb {
+  background: var(--dp-scroll-thumb); background-clip: padding-box; border: 3px solid transparent; border-radius: 999px; min-block-size: 24px; }
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar-thumb:hover,
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar-thumb:active {
+  background-color: var(--dp-scroll-thumb-hover); }
+/* The arrows: one at each end, as natively; each end is rounded and stands the inset away from the list's
+   top or bottom (a transparent border the background stays inside). The glyph is a small triangle drawn
+   in the palette's muted text colour. */
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar-button:single-button:vertical {
+  display: block; block-size: calc(var(--dp-scroll-size) + var(--dp-scroll-inset)); inline-size: var(--dp-scroll-size);
+  background-color: var(--dp-scroll-track); background-clip: padding-box; background-repeat: no-repeat; border: 0 solid transparent; }
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar-button:single-button:vertical:decrement {
+  border-top-width: var(--dp-scroll-inset); border-radius: 999px 999px 0 0;
+  background-image: linear-gradient(to bottom right, transparent 50%, var(--dp-scroll-arrow) 50%),
+                    linear-gradient(to bottom left, transparent 50%, var(--dp-scroll-arrow) 50%);
+  background-size: 4px 4px; background-position: calc(50% - 2px) 60%, calc(50% + 2px) 60%; }
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar-button:single-button:vertical:increment {
+  border-bottom-width: var(--dp-scroll-inset); border-radius: 0 0 999px 999px;
+  background-image: linear-gradient(to top right, transparent 50%, var(--dp-scroll-arrow) 50%),
+                    linear-gradient(to top left, transparent 50%, var(--dp-scroll-arrow) 50%);
+  background-size: 4px 4px; background-position: calc(50% - 2px) 40%, calc(50% + 2px) 40%; }
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar-button:single-button:vertical:hover {
+  --dp-scroll-arrow: var(--dp-text-secondary); }
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar-button:vertical:start:increment,
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar-button:vertical:end:decrement { display: none; }
+:is(.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"])::-webkit-scrollbar-corner { background: transparent; }
