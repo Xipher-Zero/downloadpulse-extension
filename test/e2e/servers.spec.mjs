@@ -388,11 +388,13 @@ test("the order: drag and Alt+↑/↓ change one order, announced, used everywhe
   // The same order everywhere: the dots, the ▾ lists, the settings.
   expect(await popup.getByTestId("dots").locator(".dp-conn__dot").count()).toBe(3);
   await popup.getByTestId("quick-more").click();
-  expect(await popup.getByTestId("quick-menu").getByRole("menuitem").evaluateAll((items) => items.map((item) => item.dataset.server)))
+  // The menu fills after it reads the servers and their status: polled, never read at the click.
+  await expect.poll(() => popup.getByTestId("quick-menu").getByRole("menuitem").evaluateAll((items) => items.map((item) => item.dataset.server)))
     .toEqual([origin(c), origin(b), A]);
   await popup.keyboard.press("Escape");
   await popup.getByTestId("open-server").click();
-  expect(await popup.getByTestId("open-menu").getByRole("menuitem").evaluateAll((items) => items.map((item) => item.dataset.server)))
+  // The menu fills after it reads the servers and their status: polled, never read at the click.
+  await expect.poll(() => popup.getByTestId("open-menu").getByRole("menuitem").evaluateAll((items) => items.map((item) => item.dataset.server)))
     .toEqual([origin(c), origin(b), A]);
   await popup.keyboard.press("Escape");
   await popup.getByRole("button", {name: "Settings"}).click();
