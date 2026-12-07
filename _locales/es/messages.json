@@ -364,7 +364,7 @@
     }
   },
   "jobNamePending": {
-    "message": "Descarga de vídeo — nombre pendiente"
+    "message": "Descarga multimedia — nombre pendiente"
   },
   "listClear": {
     "message": "Borrar descargas finalizadas"

@@ -364,7 +364,7 @@
     }
   },
   "jobNamePending": {
-    "message": "Pobieranie wideo — nazwa jeszcze nieznana"
+    "message": "Pobieranie multimediów — nazwa jeszcze nieznana"
   },
   "listClear": {
     "message": "Wyczyść zakończone pobrania"

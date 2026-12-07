@@ -459,7 +459,7 @@
   },
   "jobNamePendingSite": {
     "message": "$SITE$ Download — Name Pending",
-    "description": "A video download's provisional title in the download list while DownloadPulse has not read its real title yet. SITE is the website's own name, never translated. Replaced by the real title when it is known.",
+    "description": "A media download's provisional title (a video or audio link) in the download list while DownloadPulse has not read its real title yet. SITE is the website's own name, never translated. Replaced by the real title when it is known.",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -468,8 +468,8 @@
     }
   },
   "jobNamePending": {
-    "message": "Video Download — Name Pending",
-    "description": "A video download's provisional title in the download list while DownloadPulse has not read its real title yet and its website has no known name. Replaced by the real title when it is known."
+    "message": "Media Download — Name Pending",
+    "description": "A media download's provisional title (a video or audio link) in the download list while DownloadPulse has not read its real title yet and its website has no known name: 'Media' as in audio or video media, not a particular kind. Replaced by the real title when it is known."
   },
   "listClear": {
     "message": "Clear finished downloads",

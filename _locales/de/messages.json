@@ -364,7 +364,7 @@
     }
   },
   "jobNamePending": {
-    "message": "Video-Download — Name ausstehend"
+    "message": "Medien-Download — Name ausstehend"
   },
   "listClear": {
     "message": "Liste beendeter Downloads leeren"

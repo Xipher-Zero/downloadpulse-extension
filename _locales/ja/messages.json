@@ -364,7 +364,7 @@
     }
   },
   "jobNamePending": {
-    "message": "動画のダウンロード — 名前は取得待ち"
+    "message": "メディアのダウンロード — 名前は取得待ち"
   },
   "listClear": {
     "message": "終了したダウンロードをクリア"

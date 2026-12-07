@@ -364,7 +364,7 @@
     }
   },
   "jobNamePending": {
-    "message": "影片下載 — 名稱待定"
+    "message": "媒體下載 — 名稱待定"
   },
   "listClear": {
     "message": "清除已結束的下載"

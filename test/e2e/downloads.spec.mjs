@@ -92,6 +92,7 @@ test("a provisional title is said in the browser's language; a DownloadPulse tha
   // No site named: the generic provisional title.
   dp.setJob(id, {name: "server words, not shown", name_pending: {site: null}});
   await expect(title()).toHaveText(await popup.evaluate(() => chrome.i18n.getMessage("jobNamePending")));
+  await expect(title()).toHaveText("Media Download — Name Pending");
   // The real title arrives: the field is gone and the title wins.
   dp.setJob(id, {name: "The Real Title [abc123].webm", name_pending: undefined});
   await expect(title()).toHaveText("The Real Title [abc123].webm");

@@ -364,7 +364,7 @@
     }
   },
   "jobNamePending": {
-    "message": "视频下载 — 名称待定"
+    "message": "媒体下载 — 名称待定"
   },
   "listClear": {
     "message": "清除已结束的下载"
