@@ -11,6 +11,7 @@ import {stateKey} from "../shared/server-state";
 import {clearedFor, unmarkCleared} from "../shared/cleared";
 import {settings} from "../shared/settings";
 import {message} from "../shared/i18n";
+import {jobName} from "../shared/job-name";
 import {active, listJobs, ServerError, unsettled, type Job} from "../shared/server";
 import {restIcon, themedIcon} from "./icon";
 import {forgetSentKey} from "./sent-keys";
@@ -101,14 +102,6 @@ async function drawRing(frame: number): Promise<void> {
 
 async function restoreIcon(): Promise<void> {
   await restIcon();
-}
-
-function jobName(job: Job): string {
-  const source = job.source ?? {};
-  // DownloadPulse's own title first: it follows the transfer (a media
-  // download's resolved title replaces its link's placeholder).
-  return job.name || job.display_name || String(source["name"] ?? "") || String((source["hosts"] as string[] | undefined)?.[0] ?? "")
-    || String(source["kind"] ?? "");
 }
 
 /** B5: what a transition into ``job`` deserves, once per job and state. */

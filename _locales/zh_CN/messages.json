@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "$SITE$ 下载 — 名称待定",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "视频下载 — 名称待定"
+  },
   "listClear": {
     "message": "清除已结束的下载"
   },

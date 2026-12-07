@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "تنزيل من $SITE$ — الاسم قيد الانتظار",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "تنزيل فيديو — الاسم قيد الانتظار"
+  },
   "listClear": {
     "message": "مسح التنزيلات المنتهية"
   },

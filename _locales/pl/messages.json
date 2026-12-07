@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "Pobieranie z $SITE$ — nazwa jeszcze nieznana",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "Pobieranie wideo — nazwa jeszcze nieznana"
+  },
   "listClear": {
     "message": "Wyczyść zakończone pobrania"
   },

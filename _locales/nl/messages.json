@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "$SITE$-download — naam volgt",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "Videodownload — naam volgt"
+  },
   "listClear": {
     "message": "Afgeronde downloads wissen"
   },

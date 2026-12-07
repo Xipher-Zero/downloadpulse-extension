@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "$SITE$ डाउनलोड — नाम लंबित",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "वीडियो डाउनलोड — नाम लंबित"
+  },
   "listClear": {
     "message": "समाप्त डाउनलोड साफ़ करें"
   },

@@ -80,6 +80,26 @@ const row = (id) => popup.locator(`li[data-job-id="${id}"]`);
 const stateOf = (id) => row(id).locator("[data-testid='state']").evaluate((el) => el.textContent.replace(/[\u2066\u2069]/g, ""));
 const colour = (locator) => locator.evaluate((el) => getComputedStyle(el).color);
 
+test("a provisional title is said in the browser's language; a DownloadPulse that does not say one is shown as before", async () => {
+  const id = await sendArchive();
+  const title = () => row(id).locator(".dp-job__name");
+  // DownloadPulse 1.0.12: the title is provisional and names its site. It is said from
+  // name_pending in the browser's language, never from the server's English ``name``
+  // (here deliberately different words, so the two cannot be confused).
+  dp.setJob(id, {name: "server words, not shown", name_pending: {site: "YouTube"}});
+  await expect(title()).toHaveText(await popup.evaluate(() => chrome.i18n.getMessage("jobNamePendingSite", ["YouTube"])));
+  await expect(title()).toHaveText("YouTube Download — Name Pending");
+  // No site named: the generic provisional title.
+  dp.setJob(id, {name: "server words, not shown", name_pending: {site: null}});
+  await expect(title()).toHaveText(await popup.evaluate(() => chrome.i18n.getMessage("jobNamePending")));
+  // The real title arrives: the field is gone and the title wins.
+  dp.setJob(id, {name: "The Real Title [abc123].webm", name_pending: undefined});
+  await expect(title()).toHaveText("The Real Title [abc123].webm");
+  // An older DownloadPulse (no name_pending): its own name, exactly as before.
+  dp.setJob(id, {name: "watch"});
+  await expect(title()).toHaveText("watch");
+});
+
 test("a sent download: its name on one line, its status in DownloadPulse's colour, a compact estimate", async () => {
   const id = await sendArchive();
   await expect(row(id).locator(".dp-job__name")).toHaveText("archive.zip");

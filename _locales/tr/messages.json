@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "$SITE$ indirmesi — ad bekleniyor",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "Video indirmesi — ad bekleniyor"
+  },
   "listClear": {
     "message": "Biten indirmeleri temizle"
   },

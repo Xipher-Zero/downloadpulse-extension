@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "$SITE$-Download — Name ausstehend",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "Video-Download — Name ausstehend"
+  },
   "listClear": {
     "message": "Liste beendeter Downloads leeren"
   },

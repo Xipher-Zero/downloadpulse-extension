@@ -1696,6 +1696,22 @@
         "ai-generated",
         "ai-review"
       ]
+    },
+    "jobNamePendingSite": {
+      "source": "719c76cab62d3b59",
+      "translation": "1ceaeea7cbc22ff8",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "jobNamePending": {
+      "source": "7cf01c074d62c7de",
+      "translation": "c27594f02eb1fc00",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
     }
   }
 }

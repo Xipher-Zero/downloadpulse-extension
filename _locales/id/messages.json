@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "Unduhan $SITE$ — nama menyusul",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "Unduhan video — nama menyusul"
+  },
   "listClear": {
     "message": "Bersihkan unduhan selesai"
   },

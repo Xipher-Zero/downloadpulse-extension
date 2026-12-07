@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "$SITE$ のダウンロード — 名前は取得待ち",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "動画のダウンロード — 名前は取得待ち"
+  },
   "listClear": {
     "message": "終了したダウンロードをクリア"
   },

@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "Загрузка с $SITE$ — название ожидается",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "Загрузка видео — название ожидается"
+  },
   "listClear": {
     "message": "Очистить завершённые загрузки"
   },

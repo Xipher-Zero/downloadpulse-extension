@@ -1700,6 +1700,22 @@
         "ai-generated",
         "ai-review"
       ]
+    },
+    "jobNamePendingSite": {
+      "source": "719c76cab62d3b59",
+      "translation": "1a36da663e36675e",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "jobNamePending": {
+      "source": "7cf01c074d62c7de",
+      "translation": "8322519ccbf458bd",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
     }
   }
 }

@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "$SITE$ 다운로드 — 이름 대기 중",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "동영상 다운로드 — 이름 대기 중"
+  },
   "listClear": {
     "message": "끝난 다운로드 지우기"
   },

@@ -354,6 +354,18 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "Téléchargement $SITE$ — nom en attente",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "Téléchargement vidéo — nom en attente"
+  },
   "listClear": {
     "message": "Effacer les téléchargements terminés"
   },

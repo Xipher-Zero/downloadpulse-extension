@@ -31,6 +31,12 @@ for (const [lang, folder, dir] of [["de", "de", "ltr"], ["ar", "ar", "rtl"], ["z
       // The right-click way quotes the menu item exactly as the menu says it.
       await expect(popup.getByTestId("welcome-right-click")).toContainText(catalog.menuSend.message);
       await expect(popup.locator("html")).toHaveAttribute("dir", dir);
+      // A provisional title (DownloadPulse's name_pending) in the language, the site's own name kept.
+      const pending = await popup.evaluate(() => [chrome.i18n.getMessage("jobNamePendingSite", ["YouTube"]),
+        chrome.i18n.getMessage("jobNamePending")]);
+      expect(pending).toEqual([catalog.jobNamePendingSite.message.replace("$SITE$", "YouTube"), catalog.jobNamePending.message]);
+      expect(pending[0]).toContain("YouTube");
+      expect(pending[1]).not.toBe(english.jobNamePending.message);
     } finally {
       await context.close();
       await rm(profile, {recursive: true, force: true});

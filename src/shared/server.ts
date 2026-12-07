@@ -474,6 +474,9 @@ export interface Job {
   display_name: string;
   /** The transfer's title as DownloadPulse shows it (its Downloads list's own), once known. */
   name?: string | null;
+  /** While ``name`` is provisional (the link's title is not read yet): the site it is on, ``null``
+   *  when none is named. Absent from a DownloadPulse before 1.0.12 and once the title is known. */
+  name_pending?: {site: string | null} | null;
   source: Record<string, unknown>;
   phase: "accepted" | "queued" | "processing" | "completed" | "failed" | "withdrawn";
   reason: string | null;

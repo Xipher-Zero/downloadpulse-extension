@@ -17,6 +17,7 @@ import {isStateKey, stateKey} from "../shared/server-state";
 import {clearedFor, isCleared, markCleared} from "../shared/cleared";
 import {glyph, placeGlyphs, type GlyphName} from "../shared/glyphs";
 import {localize, message} from "../shared/i18n";
+import {jobName} from "../shared/job-name";
 import {consented, recordConsent} from "../shared/consent";
 import {active, effectiveAddress, isLocal, isSharedAddressRange, LOCAL_ORIGINS, unsettled, type Failure, type Job} from "../shared/server";
 import {fileTypes, isOffSite, saveSettings, settings, siteOf, type Settings} from "../shared/settings";
@@ -452,14 +453,6 @@ function estimate(job: Job): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   const time = hours ? `${hours}:${pad(minutes)}:${pad(total % 60)}` : `${minutes}:${pad(total % 60)}`;
   return message("etaShort", [`⁦${time}⁩`]);
-}
-
-function jobName(job: Job): string {
-  const source = job.source ?? {};
-  // DownloadPulse's own title first: it follows the transfer (a media
-  // download's resolved title replaces its link's placeholder).
-  return job.name || job.display_name || String(source["name"] ?? "") || String((source["hosts"] as string[] | undefined)?.[0] ?? "")
-    || String(source["kind"] ?? "");
 }
 
 function glyphButton(name: GlyphName, label: string, tone: string, data: Record<string, string>): HTMLButtonElement {

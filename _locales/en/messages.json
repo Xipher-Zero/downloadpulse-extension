@@ -457,6 +457,20 @@
       }
     }
   },
+  "jobNamePendingSite": {
+    "message": "$SITE$ Download — Name Pending",
+    "description": "A video download's provisional title in the download list while DownloadPulse has not read its real title yet. SITE is the website's own name, never translated. Replaced by the real title when it is known.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "Video Download — Name Pending",
+    "description": "A video download's provisional title in the download list while DownloadPulse has not read its real title yet and its website has no known name. Replaced by the real title when it is known."
+  },
   "listClear": {
     "message": "Clear finished downloads",
     "description": "Popup footer: name and tooltip of the trash button that removes finished downloads (done, failed, removed) from this list only. DownloadPulse keeps them; active downloads stay."
