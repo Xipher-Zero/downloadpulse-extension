@@ -852,6 +852,54 @@
         "ai-review"
       ]
     },
+    "rateKb": {
+      "source": "43be7e023835120e",
+      "translation": "57d1a6b7572f5dd8",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "rateMb": {
+      "source": "358bea9bbf1ac429",
+      "translation": "fa40167dd166ab5b",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "rateGb": {
+      "source": "699e5a8690ff57b7",
+      "translation": "1e3ee04a31dfe0e2",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "rateTb": {
+      "source": "24712804015b6410",
+      "translation": "5db4046d2e2fef36",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "rateZero": {
+      "source": "dc8b540823845ce4",
+      "translation": "612e56feaa2b24e2",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "rateBelowOneKb": {
+      "source": "7f554f3050ce3c33",
+      "translation": "f3103760289a97ec",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
     "listClear": {
       "source": "12ac99968f1bdf79",
       "translation": "21c0b676dabe1c7b",

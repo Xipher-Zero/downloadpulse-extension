@@ -19,6 +19,7 @@ import {glyph, placeGlyphs, type GlyphName} from "../shared/glyphs";
 import {localize, message} from "../shared/i18n";
 import {jobName} from "../shared/job-name";
 import {jobControl, type JobControl} from "../shared/job-control";
+import {jobSpeedSlot} from "../shared/speed";
 import {consented, recordConsent} from "../shared/consent";
 import {active, effectiveAddress, isLocal, isSharedAddressRange, LOCAL_ORIGINS, unsettled, type Failure, type Job} from "../shared/server";
 import {fileTypes, isOffSite, saveSettings, settings, siteOf, type Settings} from "../shared/settings";
@@ -529,6 +530,17 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
     status.className = "dp-job__state";
     status.dataset["testid"] = "state";
     status.append(span("dp-job__status", message(key)));
+    // "Downloading · 12.34 MB/s · ETA: 4:12": DownloadPulse's speed (speed.ts), "—" while it has
+    // none, in a slot as wide as the widest it may show, so the estimate never moves.
+    const speed = unsettled(job) ? jobSpeedSlot(job, locale) : null;
+    if (speed) {
+      const slot = document.createElement("span");
+      slot.className = "dp-job__speed";
+      slot.dataset["wide"] = speed.wide;
+      slot.dataset["below"] = speed.below;
+      slot.append(span("dp-job__speed-value", speed.text));
+      status.append(" · ", slot);
+    }
     const eta = unsettled(job) ? estimate(job) : "";
     if (eta) status.append(" · ", span("dp-job__eta", eta));
     line.append(status);

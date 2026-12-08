@@ -366,6 +366,48 @@
       }
     }
   },
+  "rateKb": {
+    "message": "$VALUE$ KB/s",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "12.34"
+      }
+    }
+  },
+  "rateMb": {
+    "message": "$VALUE$ MB/s",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "12.34"
+      }
+    }
+  },
+  "rateGb": {
+    "message": "$VALUE$ GB/s",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "0.15"
+      }
+    }
+  },
+  "rateTb": {
+    "message": "$VALUE$ TB/s",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "1.02"
+      }
+    }
+  },
+  "rateZero": {
+    "message": "0 KB/s"
+  },
+  "rateBelowOneKb": {
+    "message": "<1 KB/s"
+  },
   "jobNamePendingSite": {
     "message": "$SITE$ indirmesi — ad bekleniyor",
     "placeholders": {

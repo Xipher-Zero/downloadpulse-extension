@@ -484,6 +484,9 @@ export interface Job {
   paused_by: string | null;
   progress: {percent?: number | null; effective?: {percent?: number | null} | null} | null;
   estimate: {seconds: number | null; indeterminate: boolean} | null;
+  /** The download's current speed, bytes/second, as its Downloads row shows it; ``null`` while
+   *  DownloadPulse has no figure. Absent from a DownloadPulse before 1.0.13. */
+  bytes_per_second?: number | null;
   /** A Pause now would discard the progress made (the download starts over): Pause is Stop,
    *  and asks first. Absent from a DownloadPulse before 1.0.12. */
   pause_discards_progress?: boolean;

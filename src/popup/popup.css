@@ -368,6 +368,15 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
 .dp-job[data-tone="paused"] .dp-job__status { color: var(--dp-state-caution); }
 .dp-job[data-tone="failed"] .dp-job__status { color: var(--dp-state-error); }
 .dp-job__eta { font-variant-numeric: tabular-nums; }
+/* The speed's slot: one cell holding, unseen (and so unannounced), the widest texts it may show in
+   this language -- "99.99 MB/s" and "<1 KB/s" in its own words -- under the one it shows, at its
+   end beside the estimate (as DownloadPulse's own row reserves its figure's width), so a changing
+   figure, "—" or "<1 KB/s" never moves the estimate. */
+.dp-job__speed { display: inline-grid; font-variant-numeric: tabular-nums; }
+.dp-job__speed::before, .dp-job__speed::after, .dp-job__speed-value { grid-area: 1 / 1; white-space: nowrap; }
+.dp-job__speed::before { content: attr(data-wide); visibility: hidden; }
+.dp-job__speed::after { content: attr(data-below); visibility: hidden; }
+.dp-job__speed-value { justify-self: end; }
 .dp-job__controls { display: flex; gap: 6px; flex: 0 0 auto; }
 /* A finished download (done, failed, removed): its terminal status alone on its line, centred. */
 .dp-job:is([data-phase="completed"], [data-phase="failed"], [data-phase="withdrawn"]) .dp-job__state { text-align: center; }

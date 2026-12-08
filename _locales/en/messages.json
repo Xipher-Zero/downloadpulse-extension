@@ -473,6 +473,54 @@
       }
     }
   },
+  "rateKb": {
+    "message": "$VALUE$ KB/s",
+    "description": "A download's current speed in KB/s (DownloadPulse's own format.rate.kb): VALUE is the figure with two decimals, like 12.34.",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "12.34"
+      }
+    }
+  },
+  "rateMb": {
+    "message": "$VALUE$ MB/s",
+    "description": "A download's current speed in MB/s (DownloadPulse's own format.rate.mb): VALUE is the figure with two decimals, like 12.34.",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "12.34"
+      }
+    }
+  },
+  "rateGb": {
+    "message": "$VALUE$ GB/s",
+    "description": "A download's current speed in GB/s (DownloadPulse's own format.rate.gb): VALUE is the figure with two decimals, like 0.15.",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "0.15"
+      }
+    }
+  },
+  "rateTb": {
+    "message": "$VALUE$ TB/s",
+    "description": "A download's current speed in TB/s (DownloadPulse's own format.rate.tb): VALUE is the figure with two decimals, like 1.02.",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "1.02"
+      }
+    }
+  },
+  "rateZero": {
+    "message": "0 KB/s",
+    "description": "A download's current speed when it is a measured 0 (DownloadPulse's own format.rate.zero)."
+  },
+  "rateBelowOneKb": {
+    "message": "<1 KB/s",
+    "description": "A download's current speed below 1 KB/s (DownloadPulse's own format.rate.below_one_kb)."
+  },
   "jobNamePendingSite": {
     "message": "$SITE$ Download — Name Pending",
     "description": "A media download's provisional title (a video or audio link) in the download list while DownloadPulse has not read its real title yet. SITE is the website's own name, never translated. Replaced by the real title when it is known.",

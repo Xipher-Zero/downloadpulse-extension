@@ -169,6 +169,73 @@ test("a sent download: its name on one line, its status in DownloadPulse's colou
   await expect.poll(centred).toBe(true);
 });
 
+test("@ci the speed is DownloadPulse's own, before the estimate; it follows each listing and never moves the estimate, in en, fr and ar (1.0.13)", async () => {
+  test.setTimeout(120_000);   // some twenty listings, each a monitor poll apart
+  const id = await sendArchive();
+  const estimate = {seconds: 252, held: false, estimated: false, indeterminate: false};
+  const MB = 1024 * 1024;
+  // An older DownloadPulse (no bytes_per_second): the row exactly as before, no slot.
+  dp.setJob(id, {phase: "processing", reason: "downloading", progress: {percent: 10, effective: {percent: 10}}, estimate});
+  await expect.poll(() => stateOf(id)).toBe("Downloading · ETA: 4:12");
+  await expect(row(id).locator(".dp-job__speed")).toHaveCount(0);
+  // DownloadPulse 1.0.13: its figure, written as its Downloads row writes it.
+  dp.setJob(id, {bytes_per_second: Math.round(12.34 * MB), progress: {percent: 11, effective: {percent: 11}}});
+  await expect.poll(() => stateOf(id)).toBe("Downloading · 12.34 MB/s · ETA: 4:12");
+  const value = row(id).locator(".dp-job__speed-value");
+  const place = () => row(id).evaluate((li) => {
+    const state = li.querySelector("[data-testid='state']");
+    const eta = li.querySelector(".dp-job__eta").getBoundingClientRect();
+    return {left: eta.left, right: eta.right, cut: state.scrollWidth > state.clientWidth};
+  });
+  const first = await place();
+  expect(first.cut).toBe(false);
+  // Live: each listing's figure, in the next unit from 100, down to 0, below 1 KB/s, and "—"
+  // while DownloadPulse has none (as its Downloads row shows it); the estimate never moves.
+  for (const [bps, shown] of [[1536, "1.50 KB/s"], [Math.round(99.99 * MB), "99.99 MB/s"], [150 * MB, "0.15 GB/s"],
+    [Math.round(8.5 * MB), "8.50 MB/s"], [0, "0 KB/s"], [500, "<1 KB/s"], [null, "—"], [2 * MB, "2.00 MB/s"]]) {
+    dp.setJob(id, {bytes_per_second: bps});
+    await expect.poll(() => stateOf(id)).toBe(`Downloading · ${shown} · ETA: 4:12`);
+    expect(await place()).toEqual(first);
+  }
+  // The same in French (the longest "<1 KB/s" of DownloadPulse's words) and Arabic, right to left:
+  // the popup's own catalogs, through the popup's chrome.i18n, as the browser would answer in them.
+  for (const [lang, dir, texts] of [
+    ["fr", "ltr", {figure: "12,34\u00a0MB/s", below: "moins de 1\u00a0KB/s", none: "—"}],
+    ["ar", "rtl", {below: "أقل من 1 KB/s", none: "—"}]]) {
+    await popup.evaluate(async ([lang, dir]) => {
+      const catalog = await (await fetch(`/_locales/${lang}/messages.json`)).json();
+      chrome.i18n.getUILanguage = () => lang;
+      chrome.i18n.getMessage = (key, substitutions = []) => {
+        const entry = catalog[key];
+        if (!entry) return "";
+        return entry.message.replace(/\$([A-Za-z_]+)\$/g, (_, name) => {
+          const content = entry.placeholders?.[name.toLowerCase()]?.content ?? "";
+          return content.replace(/\$(\d)/, (__, n) => substitutions[Number(n) - 1] ?? "");
+        });
+      };
+      document.documentElement.lang = lang;
+      document.documentElement.dir = dir;
+    }, [lang, dir]);
+    // Each step waits for its own text (every step's differs from the one before it).
+    let shownBefore = await value.textContent();
+    const show = async (bps, shown) => {
+      dp.setJob(id, {bytes_per_second: bps});
+      await expect.poll(() => value.textContent()).not.toBe(shownBefore);
+      if (shown) await expect(value).toHaveText(shown);
+      shownBefore = await value.textContent();
+    };
+    await show(Math.round(12.34 * MB), texts.figure);
+    const at = await place();
+    for (const [bps, shown] of [[500, texts.below], [null, texts.none], [Math.round(99.99 * MB), null], [0, null]]) {
+      await show(bps, shown);
+      expect(await place(), `${lang}: ${bps}`).toEqual(at);
+    }
+  }
+  // Paused, DownloadPulse has no figure (it reads one only while downloading): no slot.
+  dp.setJob(id, {reason: "paused", paused_by: "client", estimate: null, bytes_per_second: null});
+  await expect(row(id).locator(".dp-job__speed")).toHaveCount(0);
+});
+
 test("pause and resume are this browser's own glyph buttons, on the status line; a declined pause says why @ci", async () => {
   const id = await sendArchive();
   dp.setJob(id, {phase: "processing", reason: "downloading"});

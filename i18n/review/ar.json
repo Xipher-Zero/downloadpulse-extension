@@ -851,6 +851,64 @@
         "ai-review"
       ]
     },
+    "rateKb": {
+      "source": "43be7e023835120e",
+      "translation": "43be7e023835120e",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "identical": true,
+      "note": "DownloadPulse's own catalog text (format.rate.kb): the same as English in this language."
+    },
+    "rateMb": {
+      "source": "358bea9bbf1ac429",
+      "translation": "358bea9bbf1ac429",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "identical": true,
+      "note": "DownloadPulse's own catalog text (format.rate.mb): the same as English in this language."
+    },
+    "rateGb": {
+      "source": "699e5a8690ff57b7",
+      "translation": "699e5a8690ff57b7",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "identical": true,
+      "note": "DownloadPulse's own catalog text (format.rate.gb): the same as English in this language."
+    },
+    "rateTb": {
+      "source": "24712804015b6410",
+      "translation": "24712804015b6410",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "identical": true,
+      "note": "DownloadPulse's own catalog text (format.rate.tb): the same as English in this language."
+    },
+    "rateZero": {
+      "source": "dc8b540823845ce4",
+      "translation": "dc8b540823845ce4",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "identical": true,
+      "note": "DownloadPulse's own catalog text (format.rate.zero): the same as English in this language."
+    },
+    "rateBelowOneKb": {
+      "source": "7f554f3050ce3c33",
+      "translation": "6ea66cea6a849006",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
     "listClear": {
       "source": "12ac99968f1bdf79",
       "translation": "bc81d36e76295155",
