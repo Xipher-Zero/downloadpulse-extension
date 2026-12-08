@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // 1.0.14 presentation, in Chromium with the extension loaded, against fake DownloadPulses (one on
-// 127.0.0.1:8095). Same port rule as the other specs: run in a private network namespace locally.
+// 127.0.0.1:8095). Same port rule as the other specs (local.mjs).
 //   1. Opening the popup shows each server's last known status at once (never "checking" once a
 //      look has answered), dots change only when the answer does, a breathing dot keeps its phase.
 //   2-3. The Sent Downloads list and Settings share one scrollbar: the native width, inside the
@@ -9,26 +9,20 @@
 //   5. Settings' three form fields are centred in their section at their own sizes, text start-aligned.
 // Sending, hover buttons, credentials and verification are untouched (their own specs).
 import {test, expect, chromium} from "@playwright/test";
-import net from "node:net";
 import {cp, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
+import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
-test.beforeAll(async () => {
-  const free = await new Promise((done) => {
-    const probe = net.createServer().once("error", () => done(false))
-      .once("listening", () => probe.close(() => done(true))).listen(8095, "127.0.0.1");
-  });
-  if (!free) throw new Error("127.0.0.1:8095 is in use. Refusing to run where a real DownloadPulse may answer.");
-});
+test.beforeAll(requireLocalPortFree);
 
 let dp, others, context, profile, base, popup, copies;
 
 test.beforeEach(async () => {
-  dp = await fakeDownloadPulse({port: 8095});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});
   others = [];
   copies = [];
 });
@@ -57,7 +51,7 @@ async function launch({granted = false} = {}) {
   context = await chromium.launchPersistentContext(profile, {
     // The popup's own size; scrollbars shown (headless hides them by default).
     channel: "chromium", headless: true, viewport: {width: 360, height: 600}, ignoreDefaultArgs: ["--hide-scrollbars"],
-    args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${dir}`, `--load-extension=${dir}`],
   });
   const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   base = `chrome-extension://${new URL(worker.url()).host}`;

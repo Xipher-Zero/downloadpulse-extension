@@ -1,34 +1,28 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // WS-E3: the popup's list of this browser's downloads, its controls, the
 // notifications, and the monitor's lifetime, against the fake DownloadPulse.
-// Same port rule as onboarding.spec.mjs: run in a private network namespace locally.
+// Same port rule as onboarding.spec.mjs (local.mjs).
 import {test, expect, chromium} from "@playwright/test";
-import net from "node:net";
 import {mkdtemp, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
+import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
-test.beforeAll(async () => {
-  const free = await new Promise((done) => {
-    const probe = net.createServer().once("error", () => done(false))
-      .once("listening", () => probe.close(() => done(true))).listen(8095, "127.0.0.1");
-  });
-  if (!free) throw new Error("127.0.0.1:8095 is in use. Refusing to run where a real DownloadPulse may answer.");
-});
+test.beforeAll(requireLocalPortFree);
 
 let dp, site, context, profile, popup;
 
 test.beforeEach(async () => {
-  dp = await fakeDownloadPulse({port: 8095});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});
   site = await fakeSite();
   profile = await mkdtemp(join(tmpdir(), "dp-ext-downloads-"));
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true, viewport: {width: 1000, height: 800},
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   popup = await context.newPage();
@@ -175,7 +169,7 @@ test("a sent download: its name on one line, its status in DownloadPulse's colou
   await expect.poll(centred).toBe(true);
 });
 
-test("pause and resume are this browser's own glyph buttons, on the status line; a declined pause says why", async () => {
+test("pause and resume are this browser's own glyph buttons, on the status line; a declined pause says why @ci", async () => {
   const id = await sendArchive();
   dp.setJob(id, {phase: "processing", reason: "downloading"});
   await expect.poll(() => stateOf(id)).toBe("Downloading");
@@ -281,7 +275,7 @@ test("sent again while paused here, the one download resumes; paused in Download
   expect(dp.state.controls).toHaveLength(4);
 });
 
-test("the connection's status: green while DownloadPulse answers, yellow while it can't be reached", async () => {
+test("the connection's status: green while DownloadPulse answers, yellow while it can't be reached @ci", async () => {
   const reach = popup.getByTestId("reach");
   await expect(reach).toHaveAttribute("data-reach", "ok", {timeout: 15_000});
   await expect(reach).toHaveText("Connected");
@@ -360,7 +354,7 @@ test("the server's status dot breathes as the icon does while it downloads; paus
   expect(await animation()).toBe("none");
 });
 
-test("Open DownloadPulse: a server opens in a tab; the desktop application comes forward instead", async () => {
+test("Open DownloadPulse: a server opens in a tab; the desktop application comes forward instead @ci", async () => {
   const open = popup.getByRole("button", {name: "Open DownloadPulse"});
   await expect(open).toHaveClass(/dp-btn--ghost/);
   // Visible as a button: DownloadPulse's ghost (.btn.btn-ghost) is drawn with the secondary edge and surface.
@@ -439,7 +433,7 @@ test("a long list scrolls on its own; the popup never does, and the footer alway
   if (process.env.DP_SHOT) await popup.screenshot({path: process.env.DP_SHOT, clip: {x: 0, y: 0, width: 360, height: 620}});
 });
 
-test("Quick Add: above Sent Downloads, its Add inside the field; the result on the title row, nothing moving", async () => {
+test("Quick Add: above Sent Downloads, its Add inside the field; the result on the title row, nothing moving @ci", async () => {
   const quick = popup.locator(".dp-quick");
   const field = popup.locator("#quick"), add = quick.getByRole("button", {name: "Add", exact: true});
   const [title, list, input, button] = await Promise.all([quick.getByRole("heading", {name: "Quick Add"}).boundingBox(),
@@ -495,7 +489,7 @@ async function restart() {
   await expect(popup.getByTestId("account")).toHaveText("Una", {timeout: 15_000});
 }
 
-test("Clear removes the finished downloads from this list only; active ones stay, and they stay off after a restart (1.0.13)", async () => {
+test("Clear removes the finished downloads from this list only; active ones stay, and they stay off after a restart (1.0.13) @ci", async () => {
   const clear = popup.getByRole("button", {name: "Clear finished downloads"});
   await expect(clear).toBeDisabled();                              // nothing finished yet
   const first = await sendArchive();
@@ -541,7 +535,7 @@ test("opened for a download, the dropdown shows that one", async () => {
   await expect(row(id)).toHaveClass(/dp-job--focus/);
 });
 
-test("Remove withdraws this browser's request", async () => {
+test("Remove withdraws this browser's request @ci", async () => {
   const id = await sendArchive();
   await row(id).getByRole("button", {name: "Remove"}).click();
   await expect.poll(() => stateOf(id)).toBe("Removed");
@@ -592,7 +586,7 @@ test("a failed entry takes no more room than a done one; neither keeps a control
   expect(await height()).toBeLessThanOrEqual(done);
 });
 
-test("completion and failure each raise one notification", async () => {
+test("completion and failure each raise one notification @ci", async () => {
   const id = await sendArchive();
   dp.setJob(id, {phase: "processing", reason: "downloading"});
   await expect.poll(() => stateOf(id)).toBe("Downloading");

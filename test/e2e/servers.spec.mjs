@@ -2,29 +2,23 @@
 // WS-X1 (1.0.8): more than one DownloadPulse server, against two or three fake DownloadPulses on
 // different ports (the first on 8095, as "this computer"), one of them stopped or never
 // answering for the unreachable paths. The page split buttons and the right-click submenu are
-// part 2. Same port rule as onboarding.spec.mjs: run in a private network namespace locally.
+// part 2. Same port rule as onboarding.spec.mjs (local.mjs).
 //
 // DP_BASELINE_EXT (optional): an unpacked 1.0.7 Chromium build; with it, one server's popup
 // and settings are compared with 1.0.7's.
 import {test, expect, chromium} from "@playwright/test";
-import net from "node:net";
 import {cp, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
+import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 const BASELINE = process.env.DP_BASELINE_EXT ? resolve(process.env.DP_BASELINE_EXT) : null;
 const A = "http://127.0.0.1:8095";
 
-test.beforeAll(async () => {
-  const free = await new Promise((done) => {
-    const probe = net.createServer().once("error", () => done(false))
-      .once("listening", () => probe.close(() => done(true))).listen(8095, "127.0.0.1");
-  });
-  if (!free) throw new Error("127.0.0.1:8095 is in use. Refusing to run where a real DownloadPulse may answer.");
-});
+test.beforeAll(requireLocalPortFree);
 
 let dp, others, site, context, profile, worker, base, popup, copies;
 
@@ -43,7 +37,7 @@ async function launch(extension, {granted = false} = {}) {
   profile = await mkdtemp(join(tmpdir(), "dp-ext-servers-"));
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true, viewport: {width: 1000, height: 800}, acceptDownloads: true,
-    args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${dir}`, `--load-extension=${dir}`],
   });
   worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   base = `chrome-extension://${new URL(worker.url()).host}`;
@@ -101,7 +95,7 @@ const tokenSlot = (server) => popup.evaluate((name) => new Promise((done) => {
 }), server);
 
 test.beforeEach(async () => {
-  dp = await fakeDownloadPulse({port: 8095});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});
   others = [];
   copies = [];
   site = await fakeSite();
@@ -176,7 +170,7 @@ test("one server compared with 1.0.7: the same popup and settings, apart from [+
   await context.close();
   await rm(profile, {recursive: true, force: true});
   await dp.close();
-  dp = await fakeDownloadPulse({port: 8095});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});
   await launch(EXT);
   const after = await capture();
   expect(after.main).toBe(before.main);
@@ -640,7 +634,7 @@ test("one server: Disconnect goes through the same dialog, and removing the last
   await popup.getByTestId("dialog-confirm").click();
   await expect(popup.getByRole("button", {name: "Connect to DownloadPulse", exact: true})).toBeVisible();
   expect(await tokenSlot(A)).toBeNull();
-  dp = await fakeDownloadPulse({port: 8095});                           // for afterEach
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});                           // for afterEach
 });
 
 test("EXT-6: a connection held for the disclosure is still revoked on the server when disconnected", async () => {

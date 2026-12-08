@@ -1,37 +1,25 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // WS-E1 onboarding against a fake DownloadPulse, in Chromium with the
-// extension loaded. The local cases need 127.0.0.1:8095 to themselves: if
-// anything else holds that port (a real DownloadPulse on this computer), the
-// suite refuses to run rather than pair with it. Locally, run it in a private
-// network namespace: ``unshare -rn sh -c 'ip link set lo up && npm run test:e2e'``.
+// extension loaded. The local cases are "this computer's" DownloadPulse: the
+// extension asks 127.0.0.1:8095, which every test's Chromium maps to this
+// worker's own port (local.mjs); if anything else holds that port, the suite
+// refuses to run rather than pair with it.
 import {test, expect, chromium} from "@playwright/test";
-import net from "node:net";
 import {mkdtemp, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
+import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
-async function portFree(port) {
-  return new Promise((done) => {
-    const probe = net.createServer().once("error", () => done(false))
-      .once("listening", () => probe.close(() => done(true))).listen(port, "127.0.0.1");
-  });
-}
-
-test.beforeAll(async () => {
-  if (!(await portFree(8095))) {
-    throw new Error("127.0.0.1:8095 is in use. Refusing to run onboarding tests where a real DownloadPulse may answer; "
-      + "run them in a private network namespace (see this file's header).");
-  }
-});
+test.beforeAll(requireLocalPortFree);
 
 async function launch() {
   const profile = await mkdtemp(join(tmpdir(), "dp-ext-e2e-"));
   const context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true,
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   const id = new URL(worker.url()).host;
@@ -84,8 +72,8 @@ test("the first screen says what the extension does, how it is used, and connect
   }
 });
 
-test("the disclosure comes before anything is sent: Back returns, agreeing is remembered, the device name only by choice", async () => {
-  const fake = await fakeDownloadPulse({port: 8095});
+test("the disclosure comes before anything is sent: Back returns, agreeing is remembered, the device name only by choice @ci", async () => {
+  const fake = await fakeDownloadPulse({port: LOCAL_PORT});
   const {context, popup, close} = await launch();
   try {
     await popup.getByRole("button", {name: "Connect to DownloadPulse", exact: true}).click();
@@ -156,8 +144,8 @@ test("no silent downgrade: plain HTTP is explained on a private network, refused
   }
 });
 
-test("found on this computer: offered first, then paired on approval, verified, and shown connected", async () => {
-  const fake = await fakeDownloadPulse({port: 8095});
+test("found on this computer: offered first, then paired on approval, verified, and shown connected @ci", async () => {
+  const fake = await fakeDownloadPulse({port: LOCAL_PORT});
   const {context, popup, close} = await launch();
   try {
     // A signed-in DownloadPulse session in this browser: it must never ride along (credentials omitted).
@@ -215,7 +203,7 @@ test("found on this computer: offered first, then paired on approval, verified, 
 });
 
 test("found on this computer, a different DownloadPulse can be chosen instead", async () => {
-  const local = await fakeDownloadPulse({port: 8095});
+  const local = await fakeDownloadPulse({port: LOCAL_PORT});
   const remote = await fakeDownloadPulse();
   const {popup, close} = await launch();
   try {
@@ -297,7 +285,7 @@ test("found on this computer, a different DownloadPulse can be chosen instead", 
   }
 });
 
-test("nothing on this computer: Check again, then a named server", async () => {
+test("nothing on this computer: Check again, then a named server @ci", async () => {
   const {popup, close} = await launch();
   const fake = await fakeDownloadPulse();
   try {
@@ -377,7 +365,7 @@ for (const [mode, answer, text] of [
 }
 
 test("an older DownloadPulse on this computer says so; Connect again offers a remote server", async () => {
-  const old = await fakeDownloadPulse({port: 8095, mode: "forbidden-origin"});
+  const old = await fakeDownloadPulse({port: LOCAL_PORT, mode: "forbidden-origin"});
   const current = await fakeDownloadPulse();
   const {popup, close} = await launch();
   try {

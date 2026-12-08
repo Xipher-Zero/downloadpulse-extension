@@ -3,32 +3,26 @@
 // site, notifications) and a token revoked in DownloadPulse, against the
 // fake DownloadPulse and the fake site. Same port rule as onboarding.spec.mjs.
 import {test, expect, chromium} from "@playwright/test";
-import net from "node:net";
 import {mkdtemp, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
+import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
-test.beforeAll(async () => {
-  const free = await new Promise((done) => {
-    const probe = net.createServer().once("error", () => done(false))
-      .once("listening", () => probe.close(() => done(true))).listen(8095, "127.0.0.1");
-  });
-  if (!free) throw new Error("127.0.0.1:8095 is in use. Refusing to run where a real DownloadPulse may answer.");
-});
+test.beforeAll(requireLocalPortFree);
 
 let dp, site, context, profile, base, popup;
 
 test.beforeEach(async () => {
-  dp = await fakeDownloadPulse({port: 8095});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});
   site = await fakeSite();
   profile = await mkdtemp(join(tmpdir(), "dp-ext-settings-"));
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true, viewport: {width: 1000, height: 800},
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   base = `chrome-extension://${new URL(worker.url()).host}`;
@@ -72,7 +66,7 @@ async function options() {
   return page;
 }
 
-test("Disconnect revokes this browser on the server and forgets it here", async () => {
+test("Disconnect revokes this browser on the server and forgets it here @ci", async () => {
   const settings = await options();
   await expect(settings.getByTestId("account")).toHaveText("Una");
   await settings.getByRole("button", {name: "Disconnect"}).click();
@@ -204,7 +198,7 @@ test("forgetting one server keeps another's connection, token and downloads (mul
   expect(await slot(popup, "token@http://127.0.0.1:8095")).toBeNull();
 });
 
-test("the gear opens the settings inside the dropdown, and Back returns", async () => {
+test("the gear opens the settings inside the dropdown, and Back returns @ci", async () => {
   const pages = context.pages().length;
   const gear = popup.locator("header").getByRole("button", {name: "Settings"});
   await expect(gear.locator("svg[data-glyph='settings']")).toHaveCount(1);
@@ -255,7 +249,7 @@ test("the gear opens the settings inside the dropdown, and Back returns", async 
   await expect(popup.locator("[data-view='settings']")).toBeHidden();
 });
 
-test("the master switch governs every in-page button; off, what it governs is not shown, and its choices are kept", async () => {
+test("the master switch governs every in-page button; off, what it governs is not shown, and its choices are kept @ci", async () => {
   const page = await context.newPage();
   await page.goto(`${site.base}/page`);
   expect(await hoverOffered(page, "#zip")).toBe(1);
@@ -290,7 +284,7 @@ test("the master switch governs every in-page button; off, what it governs is no
   expect(await hoverOffered(page, "#zip")).toBe(1);
 });
 
-test("the per-site switch is in the settings, for the site of the current tab", async () => {
+test("the per-site switch is in the settings, for the site of the current tab @ci", async () => {
   await expect(popup.getByTestId("site-switch")).toBeHidden();   // not on the main view
   const page = await context.newPage();
   await page.goto(`${site.base}/page`);

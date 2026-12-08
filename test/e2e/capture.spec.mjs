@@ -3,24 +3,18 @@
 // fake site. The "downloads" permission is optional in the real extension (asked from the
 // person's own click, which a test cannot answer: it is the browser's own prompt), so these
 // tests load a copy of the build where it is granted at load; everything else is the build.
-// Same port rule as onboarding.spec.mjs: run in a private network namespace locally.
+// Same port rule as onboarding.spec.mjs (local.mjs).
 import {test, expect, chromium} from "@playwright/test";
-import net from "node:net";
 import {cp, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
+import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const BUILT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
-test.beforeAll(async () => {
-  const free = await new Promise((done) => {
-    const probe = net.createServer().once("error", () => done(false))
-      .once("listening", () => probe.close(() => done(true))).listen(8095, "127.0.0.1");
-  });
-  if (!free) throw new Error("127.0.0.1:8095 is in use. Refusing to run where a real DownloadPulse may answer.");
-});
+test.beforeAll(requireLocalPortFree);
 
 let dp, site, context, profile, extension, popup, worker;
 
@@ -64,13 +58,13 @@ async function download(id, base = site.base) {
 }
 
 test.beforeEach(async () => {
-  dp = await fakeDownloadPulse({port: 8095});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});
   site = await fakeSite();
   profile = await mkdtemp(join(tmpdir(), "dp-ext-capture-"));
   extension = await grantedCopy();
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true, viewport: {width: 1000, height: 800}, acceptDownloads: true,
-    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
   });
   worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
 });
@@ -83,7 +77,7 @@ test.afterEach(async () => {
   await site.close();
 });
 
-test("turned on during setup, a download goes to DownloadPulse with its sign-in and page, and leaves the browser", async () => {
+test("turned on during setup, a download goes to DownloadPulse with its sign-in and page, and leaves the browser @ci", async () => {
   await connect("Send them to DownloadPulse");
   await expect(popup.getByTestId("capture-main")).toBeChecked();
   await context.addCookies([{name: "SESSION", value: "signed-in-as-una", domain: "127.0.0.1", path: "/"}]);
@@ -200,7 +194,7 @@ test("small files and listed file types stay in the browser", async () => {
   expect(dp.state.jobs).toHaveLength(0);
 });
 
-test("refused by DownloadPulse, the browser keeps downloading it", async () => {
+test("refused by DownloadPulse, the browser keeps downloading it @ci", async () => {
   await connect("Send them to DownloadPulse");
   dp.state.refuse = "source_refused";
   await download("big");

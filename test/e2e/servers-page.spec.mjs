@@ -3,35 +3,29 @@
 // selection buttons become [↓|▾]; ↓ sends to the default, ▾ lists the servers in the same closed
 // layer (an unreachable one can't be chosen; keyboard; a press counts only once the list has stood
 // still, as the button's does). Against fake DownloadPulses on 8095 and random ports and the fake
-// site. Same port rule as onboarding.spec.mjs: run in a private network namespace locally.
+// site. Same port rule as onboarding.spec.mjs (local.mjs).
 import {test, expect, chromium} from "@playwright/test";
-import net from "node:net";
 import {mkdtemp, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
+import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
-test.beforeAll(async () => {
-  const free = await new Promise((done) => {
-    const probe = net.createServer().once("error", () => done(false))
-      .once("listening", () => probe.close(() => done(true))).listen(8095, "127.0.0.1");
-  });
-  if (!free) throw new Error("127.0.0.1:8095 is in use. Refusing to run where a real DownloadPulse may answer.");
-});
+test.beforeAll(requireLocalPortFree);
 
 let dp, others, site, context, profile, worker, popup;
 
 test.beforeEach(async () => {
-  dp = await fakeDownloadPulse({port: 8095});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});
   others = [];
   site = await fakeSite();
   profile = await mkdtemp(join(tmpdir(), "dp-ext-servers-page-"));
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true, viewport: {width: 1100, height: 800},
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   popup = await context.newPage();
@@ -106,7 +100,7 @@ async function press(page, at, wait = 400) {
   await page.mouse.click(at.x, at.y);
 }
 
-test("one server: the button as before; two: [↓|▾], ↓ to the default, the list choosing another", async () => {
+test("one server: the button as before; two: [↓|▾], ↓ to the default, the list choosing another @ci", async () => {
   test.setTimeout(90_000);
   let page = await sitePage();
   expect((await hoverLink(page, "#zip")).width).toBeLessThan(24);         // one server: the plain button

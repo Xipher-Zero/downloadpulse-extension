@@ -2,36 +2,29 @@
 // 1.0.8 (WS-A3): in Firefox, a press on an in-page button never sends by itself: DownloadPulse's
 // own small window shows the site and the links, and only Send there sends (background/confirm.ts).
 // Driven here in Chromium, with a test build that confirms in every browser
-// (DP_CONFIRM_EVERYWHERE=1 -> dist/test-confirm, built below). Same port rule as onboarding.spec.mjs.
+// (DP_CONFIRM_EVERYWHERE=1 -> dist/test-confirm, built once by test/global-setup.mjs). Same port rule as
+// onboarding.spec.mjs.
 import {test, expect, chromium} from "@playwright/test";
-import net from "node:net";
-import {execFileSync} from "node:child_process";
 import {mkdtemp, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
+import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const EXT = resolve("dist/test-confirm/chromium");
 
-test.beforeAll(async () => {
-  const free = await new Promise((done) => {
-    const probe = net.createServer().once("error", () => done(false))
-      .once("listening", () => probe.close(() => done(true))).listen(8095, "127.0.0.1");
-  });
-  if (!free) throw new Error("127.0.0.1:8095 is in use. Refusing to run where a real DownloadPulse may answer.");
-  execFileSync(process.execPath, ["scripts/build.mjs"], {env: {...process.env, DP_CONFIRM_EVERYWHERE: "1"}, stdio: "ignore"});
-});
+test.beforeAll(requireLocalPortFree);
 
 let dp, site, context, profile, extensionId;
 
 test.beforeEach(async () => {
-  dp = await fakeDownloadPulse({port: 8095});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});
   site = await fakeSite();
   profile = await mkdtemp(join(tmpdir(), "dp-ext-confirm-"));
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true, viewport: {width: 1100, height: 800},
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   extensionId = new URL(worker.url()).host;
@@ -82,7 +75,7 @@ async function press(page, selector) {
   await page.mouse.click(at.x, at.y);
 }
 
-test("a press opens DownloadPulse's window with the site and the link; only Send there sends", async () => {
+test("a press opens DownloadPulse's window with the site and the link; only Send there sends @ci", async () => {
   await connect();
   const page = await open("/page");
   const asked = context.waitForEvent("page");

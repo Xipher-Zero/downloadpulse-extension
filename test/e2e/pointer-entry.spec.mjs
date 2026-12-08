@@ -18,6 +18,7 @@ import {cp, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
+import {LOCAL_ARGS} from "./local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
@@ -119,7 +120,7 @@ async function launch({wayland = false, scale = 1, zoomed = 1} = {}) {
   profile = await mkdtemp(join(tmpdir(), "dp-ext-entry-"));
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true, viewport: {width: 1100, height: 800}, deviceScaleFactor: scale,
-    args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${dir}`, `--load-extension=${dir}`],
   });
   worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   const popup = await context.newPage();
@@ -285,6 +286,11 @@ const PERSON = {
   },
 };
 
+/** The @ci set (BUILDING.md, "Tests: what runs where"): a few of the person's clicks, and each trick once. */
+const CI_PAGE = new Set(["a normal approach and click", "a trackpad tap: onto it, then pressed and released with no move",
+  "the selection's button: a drag, then onto it and a click", "a pause of 3 s just beside it, a nudge onto it, then a click"]);
+const ci = (yes) => (yes ? " @ci" : "");
+
 const MODES = [
   {name: "", wayland: false, scale: 1},
   {name: " (Wayland readings, 2x)", wayland: true, scale: 2},
@@ -294,12 +300,13 @@ const PERSON_MODES = [...MODES, {name: " (2x)", scale: 2}, {name: " (zoomed to 1
 
 for (const mode of PERSON_MODES) {
   for (const [name, act] of Object.entries(PERSON)) {
-    test(`the person's click sends: ${name}${mode.name}`, async () => {
+    test(`the person's click sends: ${name}${mode.name}${ci((!mode.name && CI_PAGE.has(name))
+      || (mode.wayland && name === "a normal approach and click"))}`, async () => {
       await launch(mode);
       const page = await open("/links");
       await sent(await act(page, page.mainFrame(), {x: 0, y: 0}));
     });
-    test(`the person's click sends, in a frame: ${name}${mode.name}`, async () => {
+    test(`the person's click sends, in a frame: ${name}${mode.name}${ci(!mode.name && name === "a normal approach and click")}`, async () => {
       await launch(mode);
       const page = await open("/framed");
       const frame = page.frames().find((item) => item.url().endsWith("/links"));
@@ -350,7 +357,7 @@ const STALE = {
 for (const mode of MODES) {
   for (const [name, act] of Object.entries(STALE)) {
     for (const hash of ["", "#presses"]) {
-      test(`R2-1: a page keeping the pointer's moves${hash ? " and presses" : ""} from the extension sends nothing: ${name}${mode.name}`, async () => {
+      test(`R2-1: a page keeping the pointer's moves${hash ? " and presses" : ""} from the extension sends nothing: ${name}${mode.name}${ci(!mode.name && name.endsWith("(R2's repro)"))}`, async () => {
         test.setTimeout(60_000);
         await launch(mode);
         const page = await open(`/stale${hash}`);
@@ -378,7 +385,7 @@ async function frameSelection(page) {
 }
 
 for (const mode of MODES) {
-  test(`R2-2: a frame slid 2 px per move under a jiggling pointer, 30 px onto it, sends nothing${mode.name}`, async () => {
+  test(`R2-2: a frame slid 2 px per move under a jiggling pointer, 30 px onto it, sends nothing${mode.name}${ci(!mode.name)}`, async () => {
     await launch(mode);
     const page = await open("/fslide?step=2&max=15");
     const {inner, batch} = await frameSelection(page);
@@ -397,7 +404,7 @@ for (const mode of MODES) {
     await sent(0);
   });
 
-  test(`R2-2: a frame's button 1 px beside, slid onto a pointer moving only away, sends nothing${mode.name}`, async () => {
+  test(`R2-2: a frame's button 1 px beside, slid onto a pointer moving only away, sends nothing${mode.name}${ci(!mode.name)}`, async () => {
     await launch(mode);
     const page = await open("/fslide?step=2&max=5");
     const {batch} = await frameSelection(page);

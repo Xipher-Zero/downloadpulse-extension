@@ -6,15 +6,16 @@ import {test, expect, chromium} from "@playwright/test";
 import {mkdtemp, readFile, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
+import {LOCAL_ARGS} from "../e2e/local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
 for (const [lang, folder, dir] of [["de", "de", "ltr"], ["ar", "ar", "rtl"], ["zh-CN", "zh_CN", "ltr"], ["pt-BR", "pt_BR", "ltr"]]) {
-  test(`the popup in ${lang}`, async () => {
+  test(`the popup in ${lang} @ci`, async () => {
     const profile = await mkdtemp(join(tmpdir(), "dp-ext-locale-"));
     const context = await chromium.launchPersistentContext(profile, {
       channel: "chromium", headless: true, locale: lang,
-      args: [`--lang=${lang}`, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+      args: [...LOCAL_ARGS, `--lang=${lang}`, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
     });
     try {
       const catalog = JSON.parse(await readFile(join(EXT, "_locales", folder, "messages.json"), "utf8"));

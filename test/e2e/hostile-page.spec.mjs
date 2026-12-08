@@ -3,34 +3,28 @@
 // custom element the extension's layer once was, restyles it, fakes the person's input and
 // presses whatever it can reach sends nothing; the person's own hover and press still do, on
 // that page too; and the background sends nothing a page's button is not offered for now.
-// Same port rule as onboarding.spec.mjs: run in a private network namespace locally.
+// Same port rule as onboarding.spec.mjs (local.mjs).
 import {test, expect, chromium} from "@playwright/test";
-import net from "node:net";
 import {mkdtemp, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
+import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
-test.beforeAll(async () => {
-  const free = await new Promise((done) => {
-    const probe = net.createServer().once("error", () => done(false))
-      .once("listening", () => probe.close(() => done(true))).listen(8095, "127.0.0.1");
-  });
-  if (!free) throw new Error("127.0.0.1:8095 is in use. Refusing to run where a real DownloadPulse may answer.");
-});
+test.beforeAll(requireLocalPortFree);
 
 let dp, site, context, profile, extensionId, worker;
 
 test.beforeEach(async () => {
-  dp = await fakeDownloadPulse({port: 8095});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});
   site = await fakeSite();
   profile = await mkdtemp(join(tmpdir(), "dp-ext-hostile-"));
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true, viewport: {width: 1100, height: 800},
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   extensionId = new URL(worker.url()).host;
@@ -83,7 +77,7 @@ async function hover(page, selector) {
   return {x: layer.left + layer.width / 2, y: layer.top + layer.height / 2, layer};
 }
 
-test("a page that fakes the person's hover, selection and presses sends nothing (the audit's repro)", async () => {
+test("a page that fakes the person's hover, selection and presses sends nothing (the audit's repro) @ci", async () => {
   await connect();
   const page = await open("/hostile");
   const report = await page.evaluate(() => window.attack());
@@ -95,7 +89,7 @@ test("a page that fakes the person's hover, selection and presses sends nothing 
   expect(report.hosts).toBe(0);
 });
 
-test("on that page, the person's own hover and press still send, and its styles can't hide, scale or blank the button", async () => {
+test("on that page, the person's own hover and press still send, and its styles can't hide, scale or blank the button @ci", async () => {
   await connect();
   const page = await open("/hostile?tamper=inline");
   const {x, y, layer} = await hover(page, "#magnet");
@@ -453,7 +447,7 @@ test("a selection the person makes gets its button and sends, however they make 
   expect(await shownLayers(page)).toEqual([]);
 });
 
-test("the button works from the keyboard (Tab, then Enter or Space); a page's synthetic key does nothing", async () => {
+test("the button works from the keyboard (Tab, then Enter or Space); a page's synthetic key does nothing @ci", async () => {
   await connect();
   for (const key of ["Enter", " "]) {
     const page = await open("/kbd");

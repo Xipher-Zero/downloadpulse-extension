@@ -5,14 +5,15 @@ import { test, expect, chromium } from "@playwright/test";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import {LOCAL_ARGS} from "../e2e/local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
-test("the Chromium package loads, starts its worker and renders the popup", async () => {
+test("the Chromium package loads, starts its worker and renders the popup @ci", async () => {
   const profile = await mkdtemp(join(tmpdir(), "dp-ext-smoke-"));
   const context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true,
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   try {
     const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker", { timeout: 15_000 });

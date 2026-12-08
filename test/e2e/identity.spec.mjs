@@ -3,29 +3,23 @@
 // token (BROWSER_CLIENT.md 2c) is asked to before the token goes to it, and before every send
 // carrying a sign-in; whatever else listens at its address afterwards gets neither. A
 // DownloadPulse before 1.0.8 keeps working, but no sign-in goes to it on this computer. And the
-// approval tab opens only on the server itself (EXT-3). Same port rule as onboarding.spec.mjs:
-// run in a private network namespace locally. Browser downloads (capture) are what carry a
+// approval tab opens only on the server itself (EXT-3). Same port rule as onboarding.spec.mjs
+// (local.mjs). Browser downloads (capture) are what carry a
 // sign-in here, so the build is loaded with "downloads" granted, as in capture.spec.mjs.
 import {test, expect, chromium} from "@playwright/test";
-import net from "node:net";
 import {createHash} from "node:crypto";
 import {cp, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
+import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const BUILT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 const LOCAL = "http://127.0.0.1:8095";
 const identityDigest = createHash("sha256").update("dp_fake-token").digest("hex");
 
-test.beforeAll(async () => {
-  const free = await new Promise((done) => {
-    const probe = net.createServer().once("error", () => done(false))
-      .once("listening", () => probe.close(() => done(true))).listen(8095, "127.0.0.1");
-  });
-  if (!free) throw new Error("127.0.0.1:8095 is in use. Refusing to run where a real DownloadPulse may answer.");
-});
+test.beforeAll(requireLocalPortFree);
 
 let dp, site, context, profile, extension, popup, worker;
 
@@ -40,13 +34,13 @@ async function grantedCopy() {
 }
 
 async function start(options = {}) {
-  dp = await fakeDownloadPulse({port: 8095, ...options});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT, ...options});
   site = await fakeSite();
   profile = await mkdtemp(join(tmpdir(), "dp-ext-identity-"));
   extension = await grantedCopy();
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true, viewport: {width: 1000, height: 800}, acceptDownloads: true,
-    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
   });
   worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   popup = await context.newPage();
@@ -87,7 +81,7 @@ const reachOk = () => worker.evaluate(async () => Object.entries(await chrome.st
 /** Every request that carried the token or a sign-in. */
 const carried = (server) => server.state.requests.filter((item) => item.authorization !== null || item.cookies > 0);
 
-test("a DownloadPulse that proves itself gets the sign-in; an impostor at its address later gets no token and no sign-in", async () => {
+test("a DownloadPulse that proves itself gets the sign-in; an impostor at its address later gets no token and no sign-in @ci", async () => {
   await start();
   await connect();
   // Proven at pairing, and known to prove itself from then on (kept with the token, not in chrome.storage).
@@ -124,7 +118,7 @@ test("a DownloadPulse that proves itself gets the sign-in; an impostor at its ad
   await real.close();
   await expect.poll(reachOk, {timeout: 20_000}).toBe(false);
   for (const options of [{identityToken: "dp_not-the-key"}, {identity: false}]) {
-    dp = await fakeDownloadPulse({port: 8095, ...options});
+    dp = await fakeDownloadPulse({port: LOCAL_PORT, ...options});
     await popup.reload();                    // the open popup lists the downloads: a request with the token
     await download("big");                   // a browser download, with its sign-in
     await expect.poll(() => dp.state.identityChecks.length, {timeout: 15_000}).toBeGreaterThanOrEqual(1);
@@ -136,7 +130,7 @@ test("a DownloadPulse that proves itself gets the sign-in; an impostor at its ad
     await dp.close();
   }
   // DownloadPulse is back: it proves itself and everything goes on.
-  dp = await fakeDownloadPulse({port: 8095});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});
   await popup.reload();
   await expect.poll(reachOk, {timeout: 20_000}).toBe(true);
   expect(carried(dp).length).toBeGreaterThan(0);

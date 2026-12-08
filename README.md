@@ -32,11 +32,14 @@ Requirements:
 npm ci --ignore-scripts
 npx playwright install chromium firefox
 npm run check     # build, TypeScript type check, web-ext lint (Firefox)
-npm test          # smoke tests: Chromium (Playwright), Firefox (web-ext)
+npm test          # the full suite: unit, end-to-end and smoke (Chromium, Playwright; Firefox, web-ext), on several workers
+npm run test:ci   # what CI runs: unit, the @ci end-to-end set, smoke
 npm run package   # web-ext-artifacts/downloadpulse-{chromium,firefox}-<version>.zip
 ```
 
-The onboarding tests (`test/e2e`) need `127.0.0.1:8095` to themselves and refuse to run while a real DownloadPulse holds it. On a computer running DownloadPulse, run them in a private network namespace (Linux):
+What runs where (locally, CI, release): [BUILDING.md](BUILDING.md#tests-what-runs-where).
+
+The extension looks for DownloadPulse on `127.0.0.1:8095`. In the end-to-end tests, each worker's Chromium maps that address to the worker's own port (from 28100, or `DP_TEST_PORT_BASE`; `test/e2e/local.mjs`), where its fake DownloadPulse listens, so a real DownloadPulse on this computer is never asked. The Firefox smoke test has no such mapping; to keep it, and everything else, off this computer's network entirely, run the tests in a private network namespace (Linux):
 
 ```sh
 unshare -rn sh -c 'ip link set lo up && npm test'

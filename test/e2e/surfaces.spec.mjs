@@ -1,34 +1,28 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // WS-E2 submission surfaces in Chromium with the extension loaded, against a
 // fake DownloadPulse (on 127.0.0.1:8095) and a fake website. Same port rule
-// as onboarding.spec.mjs: run in a private network namespace locally.
+// as onboarding.spec.mjs (local.mjs).
 import {test, expect, chromium} from "@playwright/test";
-import net from "node:net";
 import {mkdtemp, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite, TORRENT, NZB} from "./fake-site.mjs";
+import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
-test.beforeAll(async () => {
-  const free = await new Promise((done) => {
-    const probe = net.createServer().once("error", () => done(false))
-      .once("listening", () => probe.close(() => done(true))).listen(8095, "127.0.0.1");
-  });
-  if (!free) throw new Error("127.0.0.1:8095 is in use. Refusing to run where a real DownloadPulse may answer.");
-});
+test.beforeAll(requireLocalPortFree);
 
 let dp, site, context, profile, extensionId;
 
 test.beforeEach(async () => {
-  dp = await fakeDownloadPulse({port: 8095});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT});
   site = await fakeSite();
   profile = await mkdtemp(join(tmpdir(), "dp-ext-surfaces-"));
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: true, viewport: {width: 1100, height: 800},
-    args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
+    args: [...LOCAL_ARGS, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   extensionId = new URL(worker.url()).host;
@@ -91,7 +85,7 @@ async function hoverAndClick(page, selector) {
   await personClick(page, layer.left + layer.width / 2, layer.top + layer.height / 2);
 }
 
-test("the hover icon appears only beside download links and sends them", async () => {
+test("the hover icon appears only beside download links and sends them @ci", async () => {
   await connect();
   const page = await sitePage();
   const about = await page.locator("#about").boundingBox();
@@ -262,7 +256,7 @@ test("content moved with no scroll event (a page's own scroller): the icons leav
   expect(Math.abs(layer.top + layer.height / 2 - end.middle)).toBeLessThanOrEqual(1.5);
 });
 
-test("selected links get a send button with their count, which sends them as one batch", async () => {
+test("selected links get a send button with their count, which sends them as one batch @ci", async () => {
   await connect();
   const page = await sitePage();
   const select = (selector) => page.evaluate((sel) => {
@@ -389,7 +383,7 @@ test("a toast leaves on its own, and at once when clicked", async () => {
   await expect.poll(toastOpen, {timeout: 1500}).toBe(0);
 });
 
-test("a .torrent behind a sign-in is captured with the site's cookie; its URL is never sent", async () => {
+test("a .torrent behind a sign-in is captured with the site's cookie; its URL is never sent @ci", async () => {
   await connect();
   const page = await sitePage();
   await context.addCookies([{name: "site_session", value: "signed-in", url: site.base}]);
@@ -563,7 +557,7 @@ test("a plain-text URL gets the icon beside it", async () => {
   expect(dp.state.jobs[0].body.source).toEqual({kind: "links", links: ["https://203.0.113.20/releases/disc.iso"]});
 });
 
-test("the video button sends the page's own address", async () => {
+test("the video button sends the page's own address @ci", async () => {
   await connect();
   const page = await sitePage();
   const video = await page.locator("#video").boundingBox();
@@ -720,7 +714,7 @@ test("an SVG icon over the video (a player's play glyph) still finds the video (
   await expect.poll(async () => (await openLayers(page)).length).toBe(1);
 });
 
-test("not connected: nothing is offered on any page", async () => {
+test("not connected: nothing is offered on any page @ci", async () => {
   const page = await sitePage();
   for (const selector of ["#zip", "#magnet", "#video"]) {
     const box = await page.locator(selector).boundingBox();
@@ -730,7 +724,7 @@ test("not connected: nothing is offered on any page", async () => {
   expect(await openLayers(page)).toEqual([]);
 });
 
-test("the token is in the extension's own storage, never where a content script can read it", async () => {
+test("the token is in the extension's own storage, never where a content script can read it @ci", async () => {
   const popup = await connect();
   const exposed = await popup.evaluate(async () => JSON.stringify([
     await chrome.storage.local.get(null), await chrome.storage.session.get(null)]));

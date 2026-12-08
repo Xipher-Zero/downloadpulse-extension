@@ -23,11 +23,21 @@ Outside a Git checkout (an unpacked source archive), `npm run package` writes th
 - The build is deterministic for a given source and lockfile.
 - The one difference between two builds of the same commit is `version_name` (Chromium only), which records the commit.
 
+## Tests: what runs where
+
+| Where | Command | What runs | Budget |
+|---|---|---|---|
+| Locally, before tagging | `npm test` | everything: build, unit, every end-to-end and smoke test on several workers, the Firefox smoke test | as fast as the computer allows |
+| CI (`ci.yml`: push to `main`, pull requests, by hand) | `npm run check`, then `npm run test:ci` | build, unit, the end-to-end tests tagged `@ci` in their titles (3 workers, leaving a CPU for the timed pointer checks), the Firefox smoke test, then `npm run package` | 5 minutes for the whole job |
+| Release (`release.yml`: a pushed tag) | none | no tests: it checks that CI passed for the tagged commit, then `npm run check`, package, checksums, attestation, draft release | about 2 minutes |
+
+The full suite is the release qualification: run `npm test` on the commit you will tag, and tag only when it passes. Workers default to half the CPUs; `DP_TEST_WORKERS=<n>` sets them. A test belongs to the `@ci` set when its title carries `@ci` (`npx playwright test --grep @ci` runs only those); keep the set within CI's budget.
+
 ## Releasing
 
 Release zips are built by GitHub Actions, never by hand (`.github/workflows/release.yml`). The version moves in lockstep with DownloadPulse.
 
-1. On `main`, set `version` in `package.json` (and `package-lock.json`) to the release's version, and merge it.
+1. On `main`, set `version` in `package.json` (and `package-lock.json`) to the release's version, and merge it. Run the full suite (`npm test`) on that commit locally, and let CI pass on it.
 2. Tag that commit and push the tag:
 
    ```sh
@@ -36,8 +46,9 @@ Release zips are built by GitHub Actions, never by hand (`.github/workflows/rele
    ```
 
 3. The Release workflow then:
+   - refuses a commit without a successful CI run of exactly that commit (`ci.yml` on a push to `main`, or run by hand on the tag: Actions > CI > Run workflow); a CI run of the commit still in progress is waited for, up to 15 minutes. It runs no tests itself;
    - refuses a tag that doesn't match `package.json`'s version;
-   - runs `npm ci --ignore-scripts`, `npm run check` and `npm test` (unit, end-to-end and smoke);
+   - runs `npm ci --ignore-scripts` and `npm run check`;
    - runs `npm run package`, and writes `SHA256SUMS` over the three zips;
    - attests the zips' build provenance with GitHub's attestations;
    - attaches the zips and `SHA256SUMS` to a **draft pre-release** for the tag.

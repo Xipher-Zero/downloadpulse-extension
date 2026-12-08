@@ -5,10 +5,15 @@
 # (BUILDING.md, "Releasing"). Versions move in lockstep with DownloadPulse: the tag must equal
 # package.json's version.
 #
-# Least privilege, one job each: the build (which runs npm packages and browsers) reads only;
-# only the attest job can mint an OIDC token and write attestations; only the release job can
-# write the release, and it runs nothing from the repository or npm. No cache is read, so no
-# cache another ref wrote can reach a release build.
+# No tests run here: the tagged commit must already have passed CI (ci.yml, on a push to
+# main or run by hand on the tag), and the first job refuses the release otherwise. The full suite
+# runs locally before tagging (BUILDING.md, "Tests: what runs where").
+#
+# Least privilege, one job each: the CI check reads only workflow runs and runs nothing from the
+# repository; the build (which runs npm packages) reads only; only the attest job can mint an
+# OIDC token and write attestations; only the release job can write the release, and it runs
+# nothing from the repository or npm. No cache is read, so no cache another ref wrote can reach a
+# release build.
 name: Release
 
 on:
@@ -22,10 +27,45 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  ci-passed:
     runs-on: ubuntu-latest
-    # The browsers' download alone has taken 11-15 minutes on hosted runners (1.0.3), uncached here.
-    timeout-minutes: 45
+    # Waits at most 15 minutes for a CI run of this commit that is still going.
+    timeout-minutes: 20
+    permissions:
+      actions: read
+    steps:
+      - name: CI passed for the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # CI's runs of exactly this commit, as a push to main or run by hand (workflow_dispatch)
+          # on a ref at this commit. A pull request's run tests a merge, not this commit: not counted.
+          runs() {
+            gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?head_sha=$SHA&per_page=100" \
+              --jq '[.workflow_runs[] | select(.head_sha == env.SHA and (.event == "push" or .event == "workflow_dispatch"))]'
+          }
+          for attempt in $(seq 1 31); do
+            found="$(runs)"
+            if [ "$(jq '[.[] | select(.conclusion == "success")] | length' <<<"$found")" -gt 0 ]; then
+              jq -r '.[] | select(.conclusion == "success") | "CI passed for \(env.SHA): \(.html_url)"' <<<"$found" | head -1
+              exit 0
+            fi
+            if [ "$(jq '[.[] | select(.status != "completed")] | length' <<<"$found")" -eq 0 ] || [ "$attempt" -eq 31 ]; then
+              break
+            fi
+            echo "CI for $SHA is still running; checking again in 30 s"
+            sleep 30
+          done
+          echo "::error::$TAG ($SHA) has no successful CI run (ci.yml on a push to main, or run by hand on $TAG). Runs found: $(jq -c '[.[] | {event, status, conclusion, url: .html_url}]' <<<"$found"). Run CI on $TAG (Actions > CI > Run workflow), then re-run this release."
+          exit 1
+
+  build:
+    needs: ci-passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -47,9 +87,6 @@ jobs:
           fi
       - run: npm ci --ignore-scripts
       - run: npm run check
-      - run: npx playwright install --with-deps chromium firefox
-      - name: Unit, end-to-end and smoke tests
-        run: npm test
       - run: npm run package
       - name: Checksums
         working-directory: web-ext-artifacts
