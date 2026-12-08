@@ -6,6 +6,13 @@
 // cleared download again. A cleared download comes back only when it is
 // active again in DownloadPulse (a retry) or sent again from this browser;
 // a settled one that merely changes (renamed, a later status) stays off.
+//
+// One writer (1.0.15, audit R2-D1): the background. The popup only asks it
+// (``markCleared``), and the background writes while the server is still
+// connected with the token it holds, in turn with every connection change
+// (``whileConnectedWith``), as the monitor's ``unmarkCleared`` and a send's
+// re-listing do. A popup still drawing a server that was just disconnected
+// therefore never writes that server's list back after it was deleted.
 
 import {stateKey} from "./server-state";
 
@@ -30,14 +37,27 @@ export const isCleared = (cleared: Cleared, job: {id: string; cursor: number}, s
 const trimmed = (cleared: Cleared): Cleared =>
   Object.fromEntries(Object.entries(cleared).sort((a, b) => b[1] - a[1]).slice(0, KEEP));
 
-/** These downloads leave the list (each at its cursor now). */
-export async function markCleared(entries: readonly {server: string; id: string; cursor: number}[]): Promise<void> {
+export type ClearedEntry = {server: string; id: string; cursor: number};
+
+/**
+ * The popup's Clear and Remove from list: these downloads leave the list, written by the
+ * background (``dp-mark-cleared``), and answered once written (or refused: not connected).
+ */
+export async function markCleared(entries: readonly ClearedEntry[]): Promise<void> {
+  await chrome.runtime.sendMessage({type: "dp-mark-cleared", entries});
+}
+
+/**
+ * These downloads leave the list (each at its cursor now). The background only, under
+ * ``whileConnectedWith`` (background/monitor.ts ``keepCleared``).
+ */
+export async function writeCleared(entries: readonly ClearedEntry[]): Promise<void> {
   const all = await clearedFor([...new Set(entries.map((entry) => entry.server))]);
   for (const {server, id, cursor} of entries) all[server]![id] = cursor;
   await chrome.storage.local.set(Object.fromEntries(Object.entries(all).map(([server, cleared]) => [clearedKey(server), trimmed(cleared)])));
 }
 
-/** These downloads are listed again (sent again, or active again in DownloadPulse). */
+/** These downloads are listed again (sent again, or active again in DownloadPulse). The background only, under ``whileConnectedWith``. */
 export async function unmarkCleared(server: string, ids: readonly string[]): Promise<void> {
   const cleared = (await clearedFor([server]))[server]!;
   const gone = ids.filter((id) => id in cleared);

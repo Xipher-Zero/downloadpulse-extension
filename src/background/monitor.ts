@@ -8,7 +8,7 @@
 
 import {connections, forgetConnectionRefused, servers, token, whileConnectedWith} from "../shared/connection";
 import {stateKey} from "../shared/server-state";
-import {clearedFor, unmarkCleared} from "../shared/cleared";
+import {clearedFor, unmarkCleared, writeCleared, type ClearedEntry} from "../shared/cleared";
 import {settings} from "../shared/settings";
 import {message} from "../shared/i18n";
 import {jobName} from "../shared/job-name";
@@ -178,6 +178,23 @@ async function pollServer(server: string): Promise<boolean> {
   return whileConnectedWith(server, browserToken, () => chrome.storage.session.set({
     [JOBS]: Object.fromEntries(kept.map((job) => [job.id, job])), [CURSOR]: cursor,
     [REACH]: {ok: true, at: Date.now()}}));
+}
+
+/**
+ * The popup's Clear or Remove from list (``dp-mark-cleared``): each server's entries are written
+ * only while it is still connected, with the token it has now, in turn with every connection
+ * change. A popup still showing a server disconnected since writes nothing for it (R2-D1).
+ */
+export async function keepCleared(entries: unknown): Promise<void> {
+  if (!Array.isArray(entries)) return;
+  const valid = entries.filter((entry): entry is ClearedEntry => typeof entry === "object" && entry !== null
+    && typeof entry.server === "string" && typeof entry.id === "string" && entry.id !== ""
+    && typeof entry.cursor === "number" && Number.isFinite(entry.cursor));
+  for (const server of new Set(valid.map((entry) => entry.server))) {
+    const browserToken = await token(server);
+    if (!browserToken) continue;
+    await whileConnectedWith(server, browserToken, () => writeCleared(valid.filter((entry) => entry.server === server)));
+  }
 }
 
 async function loop(): Promise<void> {

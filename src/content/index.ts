@@ -38,7 +38,8 @@ const STILL_MS = 200;
 const INPUT_WINDOW_MS = 1000;
 /** A server as the ▾ list shows it (WS-X1): an ID that means nothing outside the extension, never an address. */
 interface PageServer { id: string; name: string; reachable: boolean; isDefault: boolean }
-interface Offer { hover: boolean; video: boolean; colours: PageColours; servers: PageServer[] }
+/** ``zoom``: the tab's zoom (1.0.15), to read the pointer's movement (screen pixels) in the page's pixels. */
+interface Offer { hover: boolean; video: boolean; colours: PageColours; servers: PageServer[]; zoom: number }
 const prefersDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 let offer: Offer | null = null;
 let askedAt = 0;
@@ -56,18 +57,20 @@ async function ask(): Promise<Offer> {
   let fresh: Offer;
   try {
     const state = await chrome.runtime.sendMessage({type: "dp-state"}) as
-      {hover?: boolean; video?: boolean; appearance?: unknown; servers?: unknown} | undefined;
+      {hover?: boolean; video?: boolean; appearance?: unknown; servers?: unknown; zoom?: unknown} | undefined;
+    const zoom = typeof state?.zoom === "number" && state.zoom >= 0.25 && state.zoom <= 5 ? state.zoom : 1;
     fresh = {hover: Boolean(state?.hover), video: Boolean(state?.video),
       colours: pageColours(parseAppearance(state?.appearance), prefersDark() ? "dark" : "light"),
-      servers: pageServers(state?.servers)};
+      servers: pageServers(state?.servers), zoom};
   } catch {
-    fresh = {hover: false, video: false, colours: pageColours(null, prefersDark() ? "dark" : "light"), servers: []};
+    fresh = {hover: false, video: false, colours: pageColours(null, prefersDark() ? "dark" : "light"), servers: [], zoom: 1};
   }
   offer = fresh;
   askedAt = Date.now();
   paint(fresh.colours);
   return fresh;
 }
+
 
 /** The background's list of servers, as far as it is well formed (two or more, or none). */
 function pageServers(value: unknown): PageServer[] {
@@ -270,27 +273,100 @@ function layer(): Layer {
  * after the person's click, where they will click again -- is never pressed by that next click,
  * nor by a tremble on the spot. Fails closed: a page that keeps the pointer's moves from this
  * listener (its own capture listener, registered first, stopping them) only keeps every press from
- * counting. Leaving a button takes its entry back, and a frame that moves on the screen (the page
- * around it sliding it, read from where its viewport is on the screen) starts every button anew.
+ * counting. Leaving a button takes its entry back, and a frame the page around it slides under the
+ * pointer (judged against the pointer's own movement, below) starts its buttons anew.
  */
 interface Approach { leftAt?: number; enteredAt?: number }
 const approach = new WeakMap<Element, Approach>();
 const drawnAt = new WeakMap<Element, string>();
-let pointerInFrame: {x: number; y: number} | null = null;
+/**
+ * Where the pointer was last seen in the page, and when (a move, or a press or release with a mouse or a
+ * pen). ``stale``: seen too long before a button was placed to say where the pointer is now (R2-1).
+ */
+let pointerInFrame: {x: number; y: number; at: number; stale?: boolean} | null = null;
 let pointerOnScreen: string | null = null;
 /**
- * How far the frame may seem to move under the pointer between two moves and still be standing still: the
- * browser rounds ``movementX/Y`` to whole pixels and a scaled display reports half pixels (1.0.11).
+ * How far the frame may seem to move under the pointer and still be standing still: the browser
+ * rounds ``movementX/Y`` to whole pixels and a scaled display reports half pixels (1.0.11). Per move;
+ * in total since the button was placed, FRAME_DRIFT.
  */
 const FRAME_SLACK = 2;
+/**
+ * The top frame (1.0.15, AUDIT 1.0.12 R2-1). A page can keep the pointer's moves from this listener,
+ * so where it was last seen may be long out of date. When a button is placed, that place still counts
+ * as where the next move starts only if it was seen at most this long before what brought the button
+ * up (``placeCause``): the move onto a link for its icon, the release or key that made a selection
+ * for its button. Seen earlier, it is stale: a move counts from it only as a nudge (NUDGE_PX), the
+ * person's resting hand, never as a pointer that came from afar. No age limit otherwise: a person may
+ * rest beside a button for as long as they like and then nudge onto it (G9-R, round 1).
+ */
+const SEEN_BEFORE_CAUSE_MS = 150;
+/**
+ * How far a move from a stale place may go and still count from it: a resting hand's nudge. The edge a
+ * page could put that close to the pointer is AUDIT-1.0.9's accepted limitation (a tremble of a few px).
+ */
+const NUDGE_PX = 4;
+/** When what is being placed now was brought up (``track``, ``offerSelection``); null: just now. */
+let placeCause: number | null = null;
+function placing(cause: number | null, place: () => void): void {
+  placeCause = cause;
+  try {
+    place();
+  } finally {
+    placeCause = null;
+  }
+}
+/**
+ * In a frame, how far in all (in the screen's pixels) the frame may have moved under the pointer since a
+ * button was placed and the button still count it as the pointer's own approach (1.0.15, AUDIT 1.0.12
+ * R2-2). Added up since placement, the browser's whole-pixel truncation of the movement cancels out (it
+ * stays under 1 px however long the hover, measured); a page walking the frame a pixel or two per move does not.
+ * Only moves within FRAME_SLACK are added: one larger jump (a banner pushing the frame down) is judged on
+ * its own (``shifted``) and starts the total again (G9-R, round 1).
+ */
+const FRAME_DRIFT = 1.5;
+/** A frame's unexplained drift under each button since it was placed, in the page's pixels, and for which zoom. */
+const drift = new WeakMap<Element, {x: number; y: number; zoom: number}>();
+/** The tab's zoom changed, and the background's answer for the new one hasn't come: nothing is added meanwhile. */
+let zoomPending = false;
+let zoomEpoch = 0;
+function watchZoom(): void {
+  // The tab zoomed: the frame's pixels per screen pixel change (devicePixelRatio does; a frame need not resize).
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => {
+    zoomPending = true;
+    zoomEpoch += 1;
+    askedAt = 0;
+    void mayOffer().finally(() => { zoomPending = false; zoomEpoch += 1; });
+    watchZoom();
+  }, {once: true});
+}
+watchZoom();
 function placedNow(target: Layer, fresh = false): void {
   target.placedAt = performance.now();
+  let anew = false;
   for (const button of target.root.querySelectorAll("button")) {
     const box = button.getBoundingClientRect();
     const where = [box.left, box.top, box.width, box.height].map(Math.round).join(",");
-    if (fresh || drawnAt.get(button) !== where) approach.set(button, {});
+    if (fresh || drawnAt.get(button) !== where) {
+      approach.set(button, {});
+      drift.set(button, {x: 0, y: 0, zoom: zoomEpoch});
+      anew = true;
+    }
     drawnAt.set(button, where);
   }
+  // Seen long before it was placed, where the pointer was is not known any more (R2-1): a page kept
+  // its moves away while the person went on to its own button, and drew this one under the pointer there.
+  if (anew && window === window.top && pointerInFrame && (placeCause ?? target.placedAt) - pointerInFrame.at > SEEN_BEFORE_CAUSE_MS) {
+    pointerInFrame = {...pointerInFrame, stale: true};
+  }
+}
+// A press or release with a mouse or a pen says where the pointer is as truly as a move does.
+for (const type of ["pointerdown", "pointerup"]) {
+  addEventListener(type, (event) => {
+    const pointer = event as PointerEvent;
+    if (!pointer.isTrusted || window !== window.top || (pointer.pointerType !== "mouse" && pointer.pointerType !== "pen")) return;
+    pointerInFrame = {x: pointer.clientX, y: pointer.clientY, at: performance.now()};
+  }, {capture: true, passive: true});
 }
 addEventListener("pointermove", (event) => {
   if (!event.isTrusted || event.pointerType === "touch") return;
@@ -307,27 +383,47 @@ addEventListener("pointermove", (event) => {
   // pointer travels -- which read as the frame sliding under a still pointer and took every entry back
   // (1.0.9 and 1.0.10: a press with a mouse counted only now and then, or never).
   const before = pointerInFrame;
-  pointerInFrame = {x: event.clientX, y: event.clientY};
+  pointerInFrame = {x: event.clientX, y: event.clientY, at: now};
   let moved: boolean;
   let shifted = false;
   let fromX: number;
   let fromY: number;
+  // In a frame: this move's place in the frame unexplained by the pointer's own movement.
+  let glideX = 0;
+  let glideY = 0;
+  // A move that goes no further from where the pointer was last seen than a nudge.
+  const nudge = before !== null && Math.hypot(event.clientX - before.x, event.clientY - before.y) <= NUDGE_PX;
   if (window === window.top) {
-    moved = before !== null && (event.clientX !== before.x || event.clientY !== before.y);
-    [fromX, fromY] = before ? [before.x, before.y] : [event.clientX, event.clientY];
+    // A stale place (``placedNow``) counts only for a nudge from it: R2-1.
+    const seen = before !== null && (!before.stale || nudge) ? before : null;
+    moved = seen !== null && (event.clientX !== seen.x || event.clientY !== seen.y);
+    [fromX, fromY] = seen ? [seen.x, seen.y] : [event.clientX, event.clientY];
   } else {
     // A frame the page around it can slide: moved by the screen place, and slid when its place in the
     // frame changed by other than the pointer's own movement (within FRAME_SLACK while it moves, not
     // at all while it stands still: a page sliding the frame a pixel at a time). Where these readings
     // are stale, the frame's buttons fail closed: a press refused, never one let through.
+    // ``movementX/Y`` are the screen's pixels, the page's are zoomed (the tab's zoom, as the background says).
+    const zoom = offer?.zoom ?? 1;
     const at = `${event.screenX},${event.screenY}`;
     moved = pointerOnScreen !== null && at !== pointerOnScreen;
     pointerOnScreen = at;
     const slack = moved ? FRAME_SLACK : 0.5;
-    shifted = before !== null
-      && (Math.abs(event.clientX - before.x - (moved ? event.movementX : 0)) > slack
-          || Math.abs(event.clientY - before.y - (moved ? event.movementY : 0)) > slack);
-    [fromX, fromY] = [event.clientX - event.movementX, event.clientY - event.movementY];
+    if (before !== null) {
+      const unexplainedX = event.clientX - before.x - (moved ? event.movementX / zoom : 0);
+      const unexplainedY = event.clientY - before.y - (moved ? event.movementY / zoom : 0);
+      shifted = Math.abs(unexplainedX) > slack || Math.abs(unexplainedY) > slack;
+      // Added up (R2-2), but never a stale reading: the browser truncates the screen place to whole
+      // pixels for the movement, so a move of a whole pixel or more that reads 0 is stale (judged on its
+      // own as above). Every other reading is added, so the truncation cancels out over the moves. Nor
+      // while the zoom it is read with is out of date.
+      if (moved && !shifted && !zoomPending) {
+        const stale = (movement: number, change: number) => movement === 0 && Math.abs(change) * zoom >= 1;
+        if (!stale(event.movementX, event.clientX - before.x)) glideX = unexplainedX;
+        if (!stale(event.movementY, event.clientY - before.y)) glideY = unexplainedY;
+      }
+    }
+    [fromX, fromY] = [event.clientX - event.movementX / zoom, event.clientY - event.movementY / zoom];
   }
   for (const made of layers) {
     if (!made.shown || !made.host.isConnected) continue;
@@ -338,6 +434,24 @@ addEventListener("pointermove", (event) => {
       const where = [box.left, box.top, box.width, box.height].map(Math.round).join(",");
       const redrawn = drawnAt.get(button) !== where;          // moved within its layer: placed anew
       drawnAt.set(button, where);
+      // A frame slid under the pointer more than FRAME_DRIFT in all since the button was placed -- a
+      // pixel or two at a time, each within the slack (R2-2): nothing about the pointer's approach
+      // counts any more, until the button is placed again (shown anew, moved, or its frame redrawn).
+      const kept = drift.get(button);
+      const total = redrawn || shifted || !kept || kept.zoom !== zoomEpoch ? {x: 0, y: 0, zoom: zoomEpoch} : kept;
+      total.x += glideX;
+      total.y += glideY;
+      drift.set(button, total);
+      // In the top frame, a button re-laid within its layer since the pointer was last seen: that place
+      // counts only if it was seen just now, or for a nudge (R2-1, as ``placedNow``).
+      if (redrawn && window === window.top && before !== null && now - before.at > SEEN_BEFORE_CAUSE_MS && !nudge) {
+        approach.set(button, {});
+        continue;
+      }
+      if (Math.max(Math.abs(total.x), Math.abs(total.y)) * (offer?.zoom ?? 1) > FRAME_DRIFT) {
+        approach.set(button, {});
+        continue;
+      }
       const was: Approach = shifted || redrawn ? {} : approach.get(button) ?? {};
       const inBox = (x: number, y: number) => box.width > 0 && x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
       const on = inBox(event.clientX, event.clientY);
@@ -775,7 +889,7 @@ let hideTimer = 0;
 
 /** A pointer position and the path it was dispatched along, captured during dispatch
  * (``composedPath()`` is empty once dispatch has finished). */
-interface Pointer { clientX: number; clientY: number; path: EventTarget[] }
+interface Pointer { clientX: number; clientY: number; path: EventTarget[]; at: number }
 
 function overHover(event: Pointer): boolean {
   return Boolean(hover && event.path.includes(hover.host));
@@ -995,7 +1109,7 @@ async function track(event: Pointer): Promise<void> {
   if (found) {
     clearTimeout(hideTimer);
     hideTimer = 0;
-    showHover(found);
+    placing(event.at, () => showHover(found));
   } else {
     scheduleHide(event);
   }
@@ -1003,7 +1117,7 @@ async function track(event: Pointer): Promise<void> {
   const element = under && !isPreview(under, event) ? under : null;
   if (element) {
     announceVideo();
-    showVideo(element);
+    placing(event.at, () => showVideo(element));
   } else if (!nearVideo(event)) {
     withdraw(video);
   }
@@ -1019,7 +1133,7 @@ document.addEventListener("pointermove", (event) => {
     pending = null;
     if (latest) void track(latest);
   });
-  pending = {clientX: event.clientX, clientY: event.clientY, path: event.composedPath()};
+  pending = {clientX: event.clientX, clientY: event.clientY, path: event.composedPath(), at: performance.now()};
 }, {passive: true, capture: true});
 
 // The icons follow the pointer; where it can no longer be followed -- the page
@@ -1112,7 +1226,7 @@ function anySelection(): boolean {
  * otherwise only again for that same one (after a scroll or a move) -- never for a selection a
  * page's script made on its own (1.0.8, WS-A3).
  */
-async function offerSelection(byPerson: boolean): Promise<void> {
+async function offerSelection(byPerson: boolean, cause: number | null = null): Promise<void> {
   const may = await mayOffer();
   const found = may.hover ? selected() : null;
   const urls = found ? extractUrls(found.text) : [];
@@ -1141,7 +1255,7 @@ async function offerSelection(byPerson: boolean): Promise<void> {
   }
   count.textContent = String(urls.length);
   const left = found.rtl ? found.rect.left - BUTTON - GAP : found.rect.right + GAP;
-  place(batch, left, found.rect.top + found.rect.height / 2 - BUTTON / 2);
+  placing(cause, () => place(batch!, left, found.rect.top + found.rect.height / 2 - BUTTON / 2));
   batchAt = found.rect;
   watch();
 }
@@ -1156,14 +1270,17 @@ const input = (event: Event) => { if (event.isTrusted) lastInput = performance.n
 for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "keydown", "keyup", "touchstart", "touchend"]) {
   document.addEventListener(type, input, {passive: true, capture: true});
 }
+/** When the selection last changed, or the person's release or key that may have made it. */
+let selectionAt = -Infinity;
 function selectionChanged(event: Event): void {
+  selectionAt = performance.now();
   const direct = event.type === "mouseup" || event.type === "keyup";
   selectionByPerson ||= event.isTrusted && (direct || performance.now() - lastInput < INPUT_WINDOW_MS);
   clearTimeout(selectionTimer);
   selectionTimer = window.setTimeout(() => {
     const byPerson = selectionByPerson;
     selectionByPerson = false;
-    void offerSelection(byPerson);
+    void offerSelection(byPerson, selectionAt);
   }, 250);
 }
 document.addEventListener("selectionchange", selectionChanged);

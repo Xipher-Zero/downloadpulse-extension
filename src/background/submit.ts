@@ -6,7 +6,7 @@
 // is never sent, stored or logged. Feedback goes to the frame the gesture
 // came from, else to the toolbar badge (B6).
 
-import {capabilities, defaultServer, forgetConnectionRefused, forgetCapabilities, servers, token} from "../shared/connection";
+import {capabilities, defaultServer, forgetConnectionRefused, forgetCapabilities, servers, token, whileConnectedWith} from "../shared/connection";
 import {message} from "../shared/i18n";
 import {capturedName, isIndexerRefusal} from "../shared/capture";
 import {captureKind, extractUrls, type CaptureKind} from "../shared/classify";
@@ -181,7 +181,7 @@ async function send(source: Source, server: string, cookies: Cookie[] = [], refe
       try {
         const decision = await controlJob(connected.server, browserToken, known.id, "resume");
         if (decision.disposition === "honored") {
-          await reshow(connected.server, known.id);
+          await reshow(connected.server, browserToken, known.id);
           wake();
           return {server: connected.server, browserToken, job: known.id};
         }
@@ -192,7 +192,7 @@ async function send(source: Source, server: string, cookies: Cookie[] = [], refe
     await forgetDigest(digest);
     ({digest, key} = await keyFor(connected.server, source, cookies));
   } else if (known) {
-    await reshow(connected.server, known.id);
+    await reshow(connected.server, browserToken, known.id);
   }
   const name = displayName(source);
   // A request that timed out or lost its connection may still have arrived: it is retried
@@ -227,8 +227,13 @@ async function send(source: Source, server: string, cookies: Cookie[] = [], refe
   return {server: connected.server, browserToken, job: answer.id ?? ""};
 }
 
-/** ``id`` back in the list if the person had cleared it there: they just sent it again. */
-const reshow = (server: string, id: string): Promise<void> => unmarkCleared(server, [id]);
+/**
+ * ``id`` back in the list if the person had cleared it there: they just sent it again. Only
+ * while still connected with ``browserToken``: a list deleted with its connection stays deleted.
+ */
+async function reshow(server: string, browserToken: string, id: string): Promise<void> {
+  await whileConnectedWith(server, browserToken, () => unmarkCleared(server, [id]));
+}
 
 async function sourceFor(href: string): Promise<Source> {
   if (/^magnet:\?/i.test(href)) return {kind: "magnet", magnet: href};

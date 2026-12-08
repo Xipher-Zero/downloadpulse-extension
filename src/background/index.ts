@@ -19,7 +19,7 @@ import {downloadsUsable} from "../shared/downloads";
 import {appearance, type Appearance} from "../shared/appearance";
 import {refreshAppearance} from "./appearance";
 import {restIcon} from "./icon";
-import {popupOpen, wake} from "./monitor";
+import {keepCleared, popupOpen, wake} from "./monitor";
 import {message} from "../shared/i18n";
 import {cancel, connectLocal, connectRemote, pairLocal} from "./pairing";
 import {feedback, sendSelection, sendUrl, quickAdd, sendVideo, type Origin} from "./submit";
@@ -37,7 +37,8 @@ type Request =
   | {type: "dp-popup-open"} | {type: "dp-quick-add"; text: string; server?: string}
   | {type: "dp-control"; id: string; kind: "pause" | "resume"; server: string} | {type: "dp-withdraw"; id: string; server: string}
   | {type: "dp-disconnect"; server: string; force?: boolean} | {type: "dp-settle-held"} | {type: "dp-capture-usable"}
-  | {type: "dp-confirm-get"; id: string} | {type: "dp-confirm-answer"; id: string; send: boolean};
+  | {type: "dp-confirm-get"; id: string} | {type: "dp-confirm-answer"; id: string; send: boolean}
+  | {type: "dp-mark-cleared"; entries: unknown};
 
 /** The server an extension page named (by origin, as the popup knows them), if it is a saved one; else the default. */
 async function named(server: unknown): Promise<string | null> {
@@ -114,7 +115,7 @@ async function pageServers(): Promise<PageServer[]> {
 }
 
 async function frameState(sender: chrome.runtime.MessageSender):
-    Promise<{connected: boolean; hover: boolean; video: boolean; appearance: Appearance | null; servers: PageServer[]}> {
+    Promise<{connected: boolean; hover: boolean; video: boolean; appearance: Appearance | null; servers: PageServer[]; zoom?: number}> {
   // A connection held by the gate (connection.ts connectionState) offers nothing on a page.
   // A page's buttons send to the default server, or one chosen from their ▾ list (WS-X1).
   const server = await defaultServer();
@@ -125,7 +126,20 @@ async function frameState(sender: chrome.runtime.MessageSender):
   // The master switch first: off, the page offers nothing (its own choices are kept for when it is on).
   const on = chosen.inPage && !off;
   return {connected: true, hover: on && chosen.hover, video: on && chosen.video, appearance: await appearance(),
-    servers: on ? await pageServers() : []};
+    servers: on ? await pageServers() : [], zoom: await tabZoom(sender.tab?.id)};
+}
+
+/**
+ * The tab's zoom (1.0.15, AUDIT 1.0.12 R2-2): a frame reads the pointer's movement, in the screen's
+ * pixels, in its own zoomed ones by it. 1 where it can't be read.
+ */
+async function tabZoom(tabId: number | undefined): Promise<number> {
+  if (tabId === undefined || !chrome.tabs?.getZoom) return 1;
+  try {
+    return await chrome.tabs.getZoom(tabId);
+  } catch {
+    return 1;
+  }
 }
 
 /**
@@ -256,6 +270,11 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
       // Turned off in the popup: the held downloads resume while the permission is still there.
       if (fromPage) return undefined;
       void settleHeld().then(() => respond({}), () => respond({}));
+      return true;
+    case "dp-mark-cleared":
+      // The popup's Clear or Remove from list: written here only, while still connected (R2-D1).
+      if (fromPage) return undefined;
+      void keepCleared(request.entries).then(() => respond({}), () => respond({}));
       return true;
     case "dp-control":
     case "dp-withdraw":
