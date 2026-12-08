@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "Entfernen"
   },
+  "jobStop": {
+    "message": "Stoppen"
+  },
+  "jobStopTooltip": {
+    "message": "Diesen Download stoppen. Er kann nicht fortgesetzt werden und beginnt deshalb wieder von vorn"
+  },
+  "jobRestart": {
+    "message": "Neu starten"
+  },
+  "jobRestartTooltip": {
+    "message": "Diesen Download von vorn neu starten; sein bisheriger Fortschritt wurde verworfen"
+  },
   "controlSharedInterest": {
     "message": "Andere Anfragen benötigen diesen Download, daher kann er hier nicht pausiert werden."
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "Trotzdem entfernen"
+  },
+  "dialogStopTitle": {
+    "message": "Diesen Download stoppen?"
+  },
+  "dialogStopMessage": {
+    "message": "Dieser Download kann nicht fortgesetzt werden. Wenn Sie ihn stoppen, wird sein bisheriger Download-Fortschritt verworfen. Sie können ihn erneut starten, aber er beginnt dann wieder von vorn."
+  },
+  "dialogStopConfirm": {
+    "message": "Download stoppen"
   },
   "noteDisconnectedFrom": {
     "message": "Von $NAME$ getrennt. Dieser Server akzeptiert diesen Browser nicht mehr.",

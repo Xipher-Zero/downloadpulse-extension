@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "Quitar"
   },
+  "jobStop": {
+    "message": "Detener"
+  },
+  "jobStopTooltip": {
+    "message": "Detener esta descarga. No se puede reanudar, así que volverá a empezar desde el principio"
+  },
+  "jobRestart": {
+    "message": "Reiniciar"
+  },
+  "jobRestartTooltip": {
+    "message": "Reiniciar esta descarga desde el principio; su progreso anterior se descartó"
+  },
   "controlSharedInterest": {
     "message": "Otras solicitudes necesitan esta descarga, así que no se puede pausar desde aquí."
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "Quitar de todos modos"
+  },
+  "dialogStopTitle": {
+    "message": "¿Detener esta descarga?"
+  },
+  "dialogStopMessage": {
+    "message": "Esta descarga no se puede reanudar. Si la detiene, se descartará su progreso de descarga actual. Puede iniciarla de nuevo, pero volverá a empezar desde el principio."
+  },
+  "dialogStopConfirm": {
+    "message": "Detener descarga"
   },
   "noteDisconnectedFrom": {
     "message": "Desconectado de $NAME$. Ya no acepta este navegador.",

@@ -519,6 +519,38 @@
         "ai-review"
       ]
     },
+    "jobStop": {
+      "source": "cae7d57bc067a514",
+      "translation": "ca4d973c0b006b75",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "jobStopTooltip": {
+      "source": "8f46d07f6a33dab5",
+      "translation": "9bc812b1f8b4ba85",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "jobRestart": {
+      "source": "6b983a81e5e8099e",
+      "translation": "cc92cb4b8980dc15",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "jobRestartTooltip": {
+      "source": "da7deeed975e6bc3",
+      "translation": "aedbd592a6b47d91",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
     "controlSharedInterest": {
       "source": "7765fd9dbb9de5ab",
       "translation": "9a0fb8ad1c1ca25d",
@@ -1520,6 +1552,30 @@
     "dialogRemoveAnyway": {
       "source": "ec52bdc0ffac0ce0",
       "translation": "abab5ff0c91071a4",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "dialogStopTitle": {
+      "source": "3faf3c09c9b25c37",
+      "translation": "673279885381c33a",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "dialogStopMessage": {
+      "source": "aa4170908460830f",
+      "translation": "215d1c3929277ba4",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "dialogStopConfirm": {
+      "source": "dcf1c9290704a2be",
+      "translation": "fbe4a2580083f256",
       "provenance": [
         "ai-generated",
         "ai-review"

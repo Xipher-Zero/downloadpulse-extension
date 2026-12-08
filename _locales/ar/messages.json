@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "إزالة"
   },
+  "jobStop": {
+    "message": "إيقاف"
+  },
+  "jobStopTooltip": {
+    "message": "إيقاف هذا التنزيل. لا يمكن استئنافه، لذا سيُعاد من البداية"
+  },
+  "jobRestart": {
+    "message": "إعادة البدء"
+  },
+  "jobRestartTooltip": {
+    "message": "إعادة بدء هذا التنزيل من البداية؛ فقد تم تجاهل تقدمه السابق"
+  },
   "controlSharedInterest": {
     "message": "تحتاج طلبات أخرى إلى هذا التنزيل، لذا لا يمكن إيقافه مؤقتًا من هنا."
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "الإزالة على أي حال"
+  },
+  "dialogStopTitle": {
+    "message": "هل تريد إيقاف هذا التنزيل؟"
+  },
+  "dialogStopMessage": {
+    "message": "لا يمكن استئناف هذا التنزيل. سيؤدي إيقافه إلى تجاهل تقدم التنزيل الحالي. يمكنك بدء تشغيله مرة أخرى، لكنه سيُعاد من البداية."
+  },
+  "dialogStopConfirm": {
+    "message": "إيقاف التنزيل"
   },
   "noteDisconnectedFrom": {
     "message": "تم إلغاء الربط بـ $NAME$. لم يعد يقبل هذا المتصفح.",

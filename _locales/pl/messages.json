@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "Usuń"
   },
+  "jobStop": {
+    "message": "Zatrzymaj"
+  },
+  "jobStopTooltip": {
+    "message": "Zatrzymaj to pobieranie. Nie można go wznowić, więc rozpocznie się od początku"
+  },
+  "jobRestart": {
+    "message": "Uruchom ponownie"
+  },
+  "jobRestartTooltip": {
+    "message": "Uruchom to pobieranie ponownie od początku; jego wcześniejszy postęp został odrzucony"
+  },
   "controlSharedInterest": {
     "message": "Inne żądania potrzebują tego pobierania, więc nie można go wstrzymać z tego miejsca."
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "Usuń mimo to"
+  },
+  "dialogStopTitle": {
+    "message": "Zatrzymać to pobieranie?"
+  },
+  "dialogStopMessage": {
+    "message": "Tego pobierania nie można wznowić. Zatrzymanie go odrzuci jego bieżący postęp pobierania. Możesz uruchomić je ponownie, ale rozpocznie się od początku."
+  },
+  "dialogStopConfirm": {
+    "message": "Zatrzymaj pobieranie"
   },
   "noteDisconnectedFrom": {
     "message": "Rozłączono z $NAME$. Serwer nie akceptuje już tej przeglądarki.",

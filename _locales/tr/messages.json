@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "Kaldır"
   },
+  "jobStop": {
+    "message": "Durdur"
+  },
+  "jobStopTooltip": {
+    "message": "Bu indirmeyi durdurun. Sürdürülemediği için en baştan yeniden başlayacak"
+  },
+  "jobRestart": {
+    "message": "Yeniden başlat"
+  },
+  "jobRestartTooltip": {
+    "message": "Bu indirmeyi en baştan yeniden başlat; önceki ilerlemesi atıldı"
+  },
   "controlSharedInterest": {
     "message": "Bu indirmeye başka istekler de ihtiyaç duyuyor, bu yüzden buradan duraklatılamaz."
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "Yine de kaldır"
+  },
+  "dialogStopTitle": {
+    "message": "Bu indirme durdurulsun mu?"
+  },
+  "dialogStopMessage": {
+    "message": "Bu indirme sürdürülemez. Durdurulursa mevcut indirme ilerlemesi silinir. İndirmeyi yeniden başlatabilirsiniz, ancak en baştan başlar."
+  },
+  "dialogStopConfirm": {
+    "message": "İndirmeyi durdur"
   },
   "noteDisconnectedFrom": {
     "message": "$NAME$ ile bağlantı kesildi. Artık bu tarayıcıyı kabul etmiyor.",

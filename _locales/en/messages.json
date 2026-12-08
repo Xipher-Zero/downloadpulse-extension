@@ -279,6 +279,22 @@
     "message": "Remove",
     "description": "Button on a download: withdraw this browser's request."
   },
+  "jobStop": {
+    "message": "Stop",
+    "description": "Button on a download whose Pause would discard its progress (DownloadPulse's Stop); it asks first."
+  },
+  "jobStopTooltip": {
+    "message": "Stop this download. It cannot resume, so it will restart from the beginning",
+    "description": "Tooltip of the Stop button (DownloadPulse's own)."
+  },
+  "jobRestart": {
+    "message": "Restart",
+    "description": "Button on a paused download that starts over when resumed (DownloadPulse's Restart)."
+  },
+  "jobRestartTooltip": {
+    "message": "Restart this download from the beginning; its earlier progress was discarded",
+    "description": "Tooltip of the Restart button (DownloadPulse's own)."
+  },
   "controlSharedInterest": {
     "message": "Other requests need this download, so it can't be paused from here.",
     "description": "Beneath a download after a declined pause."
@@ -922,6 +938,18 @@
   "dialogRemoveAnyway": {
     "message": "Remove anyway",
     "description": "Disconnect dialog, 'can't be reached' state: the red button that removes the server from this browser only."
+  },
+  "dialogStopTitle": {
+    "message": "Stop This Download?",
+    "description": "Title of the dialog Stop opens (DownloadPulse's own wording)."
+  },
+  "dialogStopMessage": {
+    "message": "This download cannot be resumed. Stopping it will discard its current download progress. You can start it again, but it will restart from the beginning.",
+    "description": "Text of the dialog Stop opens (DownloadPulse's own wording)."
+  },
+  "dialogStopConfirm": {
+    "message": "Stop Download",
+    "description": "The dialog's red button: stops the download (DownloadPulse's own wording)."
   },
   "noteDisconnectedFrom": {
     "message": "Disconnected from $NAME$. It no longer accepts this browser.",

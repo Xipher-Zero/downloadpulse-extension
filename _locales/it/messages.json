@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "Rimuovi"
   },
+  "jobStop": {
+    "message": "Interrompi"
+  },
+  "jobStopTooltip": {
+    "message": "Interrompi questo download. Non può essere ripreso, quindi ricomincerà dall’inizio"
+  },
+  "jobRestart": {
+    "message": "Ricomincia"
+  },
+  "jobRestartTooltip": {
+    "message": "Ricomincia questo download dall’inizio; i progressi precedenti sono stati scartati"
+  },
   "controlSharedInterest": {
     "message": "Altre richieste usano questo download, quindi non può essere messo in pausa da qui."
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "Rimuovi comunque"
+  },
+  "dialogStopTitle": {
+    "message": "Interrompere questo download?"
+  },
+  "dialogStopMessage": {
+    "message": "Questo download non può essere ripreso. Interromperlo eliminerà l’avanzamento del download attuale. Puoi avviarlo di nuovo, ma ricomincerà dall’inizio."
+  },
+  "dialogStopConfirm": {
+    "message": "Interrompi download"
   },
   "noteDisconnectedFrom": {
     "message": "Disconnesso da $NAME$. Non accetta più questo browser.",

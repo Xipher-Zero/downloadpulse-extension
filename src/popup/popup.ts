@@ -18,6 +18,7 @@ import {clearedFor, isCleared, markCleared} from "../shared/cleared";
 import {glyph, placeGlyphs, type GlyphName} from "../shared/glyphs";
 import {localize, message} from "../shared/i18n";
 import {jobName} from "../shared/job-name";
+import {jobControl, type JobControl} from "../shared/job-control";
 import {consented, recordConsent} from "../shared/consent";
 import {active, effectiveAddress, isLocal, isSharedAddressRange, LOCAL_ORIGINS, unsettled, type Failure, type Job} from "../shared/server";
 import {fileTypes, isOffSite, saveSettings, settings, siteOf, type Settings} from "../shared/settings";
@@ -466,6 +467,22 @@ function glyphButton(name: GlyphName, label: string, tone: string, data: Record<
   return element;
 }
 
+const CONTROLS: Record<JobControl, {glyph: GlyphName; label: string; tip?: string}> = {
+  pause: {glyph: "pause", label: "jobPause"},
+  stop: {glyph: "stop", label: "jobStop", tip: "jobStopTooltip"},
+  resume: {glyph: "play", label: "jobResume"},
+  restart: {glyph: "refresh", label: "jobRestart", tip: "jobRestartTooltip"},
+};
+
+/** A row's Pause/Stop/Resume/Restart. Stop asks first (openStop), then sends the pause;
+ *  Restart sends the resume. */
+function controlButton(control: JobControl, id: string, server: string): HTMLButtonElement {
+  const {glyph: name, label, tip} = CONTROLS[control];
+  const button = glyphButton(name, label, "blue", {job: id, server, jobAction: control});
+  if (tip) button.title = message(tip);
+  return button;
+}
+
 function span(className: string, value: string): HTMLSpanElement {
   const element = document.createElement("span");
   element.className = className;
@@ -540,13 +557,11 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
     if (unsettled(job)) {
       const controls = document.createElement("span");
       controls.className = "dp-job__controls";
-      // The person may resume any paused download of theirs, whoever paused it, as they can
-      // in DownloadPulse -- not everything paused at once (operator, 2026-11-22).
-      const resumable = job.reason === "paused" && job.paused_by !== "administrator";
-      controls.append(
-        glyphButton(resumable ? "play" : "pause", resumable ? "jobResume" : "jobPause", "blue",
-          {job: job.id, server, jobAction: resumable ? "resume" : "pause"}),
-        glyphButton("trash2", "jobRemove", "danger", {job: job.id, server, jobAction: "remove"}));
+      // Pause or Resume; Stop and Restart where DownloadPulse says the download starts over
+      // (job-control.ts), in Pause's and Resume's own colour, as its Downloads row shows them.
+      const control = jobControl(job);
+      if (control) controls.append(controlButton(control, job.id, server));
+      controls.append(glyphButton("trash2", "jobRemove", "danger", {job: job.id, server, jobAction: "remove"}));
       line.append(controls);
       const value = percent(job);
       const progress = document.createElement("div");
@@ -592,8 +607,10 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
 
 /** A row's control, sent to that job's own server (WS-X1). */
 async function act(id: string, server: string, action: string): Promise<void> {
+  if (action === "stop") return openStop(id, server);
   notes.delete(noteKey(server, id));
   if (action === "forget") return forget(id, server);
+  if (action === "restart") action = "resume";
   const request = action === "remove" ? {type: "dp-withdraw", id, server} : {type: "dp-control", id, kind: action, server};
   const answer = await chrome.runtime.sendMessage(request) as {ok: boolean; reason?: string} | undefined;
   if (answer && !answer.ok) notes.set(noteKey(server, id), message(DECLINED[answer.reason ?? ""] ?? "controlFailed"));
@@ -871,6 +888,33 @@ function note(said: string): void {
 // ── Disconnect (WS-X1): the confirmation dialog, for every server ──────
 
 let dialogFor: {server: string; name: string; next: string | null; from: HTMLElement | null; index: number} | null = null;
+/** Stop's confirmation (1.0.12): the same dialog, for one download, in DownloadPulse's words. */
+let stopFor: {id: string; server: string} | null = null;
+
+/** Stop: DownloadPulse's destructive confirmation first -- Cancel (or Esc) changes nothing. */
+function openStop(id: string, server: string): void {
+  dialogFor = null;
+  stopFor = {id, server};
+  const dialog = $<HTMLDialogElement>("dialog.dp-dialog");
+  dialog.dataset["step"] = "stop";
+  text('[data-testid="dialog-title"]', message("dialogStopTitle"));
+  text('[data-testid="dialog-account"]', message("dialogStopMessage"));
+  $('[data-testid="dialog-after"]').hidden = true;
+  $('[data-testid="dialog-default"]').hidden = true;
+  const cancel = $<HTMLButtonElement>('[data-testid="dialog-cancel"]');
+  const go = $<HTMLButtonElement>('[data-testid="dialog-confirm"]');
+  cancel.disabled = go.disabled = false;
+  go.textContent = message("dialogStopConfirm");
+  if (!dialog.open) dialog.showModal();
+  cancel.focus();
+}
+
+/** Stop confirmed: the ordinary pause, as DownloadPulse's own Stop sends. */
+function confirmStop(): void {
+  const target = stopFor;
+  $<HTMLDialogElement>("dialog.dp-dialog").close();
+  if (target) void act(target.id, target.server, "pause");
+}
 
 function dialogStep(step: "confirm" | "busy" | "unreachable"): void {
   const dialog = $<HTMLDialogElement>("dialog.dp-dialog");
@@ -890,7 +934,9 @@ async function openDisconnect(server: string, from: HTMLElement | null): Promise
   const name = many ? target.name : message("extName");
   const nextServer = many && target.isDefault ? successor(list.map((item) => item.server), server) : null;
   const next = list.find((item) => item.server === nextServer)?.name ?? null;
+  stopFor = null;
   dialogFor = {server, name, next, from, index: list.indexOf(target)};
+  $('[data-testid="dialog-after"]').hidden = false;
   fillDialog("confirm", target);
   dialogStep("confirm");
   const dialog = $<HTMLDialogElement>("dialog.dp-dialog");
@@ -955,6 +1001,15 @@ async function confirmDisconnect(): Promise<void> {
 
 /** When the dialog closes: back on the trash icon, or the next block's if that server was removed. */
 function returnFocus(): void {
+  if (stopFor) {
+    // Back on the row's control (Pause once confirmed, Stop if not), redrawn or not.
+    const {id, server} = stopFor;
+    stopFor = null;
+    document.querySelector<HTMLElement>(`[data-job="${CSS.escape(id)}"][data-server="${CSS.escape(server)}"]`
+      + ':is([data-job-action="stop"], [data-job-action="pause"], [data-job-action="resume"], [data-job-action="restart"])')
+      ?.focus();
+    return;
+  }
   if (!dialogFor) return;
   const {server, from, index} = dialogFor;
   dialogFor = null;
@@ -1300,7 +1355,8 @@ document.addEventListener("click", (event) => {
   } else if (action === "dialog-cancel") {
     $<HTMLDialogElement>("dialog.dp-dialog").close();
   } else if (action === "dialog-confirm") {
-    void confirmDisconnect();
+    if ($<HTMLDialogElement>("dialog.dp-dialog").dataset["step"] === "stop") confirmStop();
+    else void confirmDisconnect();
   } else if (action === "connect-chosen") {
     if (chosen === "remote") {
       const form = $<HTMLFormElement>("#remote-found");

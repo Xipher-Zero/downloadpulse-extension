@@ -195,6 +195,59 @@ test("pause and resume are this browser's own glyph buttons, on the status line;
   await expect(row(id).locator(".dp-job__note")).toHaveText("Other requests need this download, so it can't be paused from here.");
 });
 
+test("Stop asks first in DownloadPulse's words, then pauses; Cancel and Esc send nothing; Restart resumes (1.0.12)", async () => {
+  const id = await sendArchive();
+  const line = row(id).locator(".dp-job__line");
+  // An older DownloadPulse says neither fact: Pause, exactly as before.
+  dp.setJob(id, {phase: "processing", reason: "downloading"});
+  await expect(line.getByRole("button", {name: "Pause"}).locator("svg[data-glyph='pause']")).toHaveCount(1);
+  // A video that cannot resume: Stop, Pause's own colour, DownloadPulse's square.
+  dp.setJob(id, {pause_discards_progress: true, resume_restarts: false});
+  const stop = line.getByRole("button", {name: "Stop", exact: true});
+  await expect(stop.locator("svg[data-glyph='stop']")).toHaveCount(1);
+  await expect(stop).toHaveClass(/dp-glyph-btn--blue/);
+  await expect(stop).toHaveAttribute("title", "Stop this download. It cannot resume, so it will restart from the beginning");
+  await expect(line.getByRole("button", {name: "Pause"})).toHaveCount(0);
+  const dialog = popup.getByTestId("disconnect-dialog");
+  // Cancel: nothing sent, the focus back on Stop.
+  await stop.click();
+  await expect(dialog).toBeVisible();
+  await expect(popup.getByTestId("dialog-title")).toHaveText("Stop This Download?");
+  await expect(popup.getByTestId("dialog-account")).toHaveText("This download cannot be resumed. Stopping it will discard its current download progress. You can start it again, but it will restart from the beginning.");
+  await expect(popup.getByTestId("dialog-after")).toBeHidden();
+  await expect(popup.getByTestId("dialog-confirm")).toHaveText("Stop Download");
+  await expect(popup.getByTestId("dialog-confirm")).toHaveClass(/dp-btn--danger/);
+  await expect(popup.getByTestId("dialog-cancel")).toBeFocused();
+  await popup.getByTestId("dialog-cancel").click();
+  await expect(dialog).toBeHidden();
+  await expect(stop).toBeFocused();
+  // Esc: the same.
+  await stop.click();
+  await expect(dialog).toBeVisible();
+  await popup.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await popup.waitForTimeout(300);
+  expect(dp.state.controls).toHaveLength(0);
+  await expect.poll(() => stateOf(id)).toBe("Downloading");
+  // Confirm: the ordinary pause.
+  await stop.click();
+  await popup.getByTestId("dialog-confirm").click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => dp.state.controls.map((c) => c.kind)).toEqual(["pause"]);
+  await expect.poll(() => stateOf(id)).toBe("Paused from this browser");
+  // Its progress discarded: Resume reads Restart, with the refresh glyph, and sends the resume.
+  dp.setJob(id, {pause_discards_progress: false, resume_restarts: true});
+  const restart = line.getByRole("button", {name: "Restart", exact: true});
+  await expect(restart.locator("svg[data-glyph='refresh']")).toHaveCount(1);
+  await expect(line.getByRole("button", {name: "Resume"})).toHaveCount(0);
+  await restart.click();
+  await expect.poll(() => dp.state.controls.map((c) => c.kind)).toEqual(["pause", "resume"]);
+  await expect.poll(() => stateOf(id)).toBe("Downloading");
+  // An older DownloadPulse again: paused, plain Resume.
+  dp.setJob(id, {reason: "paused", paused_by: "client", pause_discards_progress: undefined, resume_restarts: undefined});
+  await expect(line.getByRole("button", {name: "Resume"}).locator("svg[data-glyph='play']")).toHaveCount(1);
+});
+
 test("sent again while paused here, the one download resumes; paused in DownloadPulse, it goes as a new request", async () => {
   // Operator, 2026-11-22: the same send repeated within 10 minutes was a silent replay of a paused job.
   const id = await sendArchive();

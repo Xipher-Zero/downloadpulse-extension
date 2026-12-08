@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "Retirer"
   },
+  "jobStop": {
+    "message": "Arrêter"
+  },
+  "jobStopTooltip": {
+    "message": "Arrêter ce téléchargement. Il ne peut pas reprendre et recommencera donc depuis le début"
+  },
+  "jobRestart": {
+    "message": "Redémarrer"
+  },
+  "jobRestartTooltip": {
+    "message": "Redémarrer ce téléchargement depuis le début ; sa progression précédente a été abandonnée"
+  },
   "controlSharedInterest": {
     "message": "D’autres demandes ont besoin de ce téléchargement, il ne peut donc pas être suspendu d’ici."
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "Retirer quand même"
+  },
+  "dialogStopTitle": {
+    "message": "Arrêter ce téléchargement ?"
+  },
+  "dialogStopMessage": {
+    "message": "Ce téléchargement ne peut pas être repris. L’arrêter supprimera sa progression de téléchargement actuelle. Vous pourrez le relancer, mais il recommencera depuis le début."
+  },
+  "dialogStopConfirm": {
+    "message": "Arrêter le téléchargement"
   },
   "noteDisconnectedFrom": {
     "message": "Déconnecté de $NAME$. Il n’accepte plus ce navigateur.",

@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "Remover"
   },
+  "jobStop": {
+    "message": "Parar"
+  },
+  "jobStopTooltip": {
+    "message": "Parar este download. Ele não pode ser retomado, então recomeçará do início"
+  },
+  "jobRestart": {
+    "message": "Reiniciar"
+  },
+  "jobRestartTooltip": {
+    "message": "Reiniciar este download do início; o progresso anterior foi descartado"
+  },
   "controlSharedInterest": {
     "message": "Outras solicitações precisam deste download, então ele não pode ser pausado daqui."
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "Remover mesmo assim"
+  },
+  "dialogStopTitle": {
+    "message": "Parar este download?"
+  },
+  "dialogStopMessage": {
+    "message": "Este download não pode ser retomado. Pará-lo descartará o progresso atual do download. É possível iniciá-lo de novo, mas ele recomeçará do início."
+  },
+  "dialogStopConfirm": {
+    "message": "Parar download"
   },
   "noteDisconnectedFrom": {
     "message": "Desconectado de $NAME$. Ele não aceita mais este navegador.",

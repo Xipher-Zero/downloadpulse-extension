@@ -15,6 +15,9 @@ const GEOMETRY = {
     ["rect", {x: "14", y: "3", width: "5", height: "18", rx: "1"}],
     ["rect", {x: "5", y: "3", width: "5", height: "18", rx: "1"}],
   ],
+  // Stop and Restart (1.0.12): DownloadPulse's own, as its Downloads row draws them.
+  stop: [["rect", {width: "18", height: "18", x: "3", y: "3", rx: "2"}]],
+  refresh: [["path", {d: "M20 11a8.1 8.1 0 0 0-15.5-2M4 4v5h5"}], ["path", {d: "M4 13a8.1 8.1 0 0 0 15.5 2M20 20v-5h-5"}]],
   play: [["path", {d: "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"}]],
   trash2: [
     ["path", {d: "M3 6h18"}], ["path", {d: "M8 6V4h8v2"}], ["path", {d: "m19 6-1 14H6L5 6"}],

@@ -37,6 +37,27 @@ for (const [lang, folder, dir] of [["de", "de", "ltr"], ["ar", "ar", "rtl"], ["z
       expect(pending).toEqual([catalog.jobNamePendingSite.message.replace("$SITE$", "YouTube"), catalog.jobNamePending.message]);
       expect(pending[0]).toContain("YouTube");
       expect(pending[1]).not.toBe(english.jobNamePending.message);
+      // Stop's confirmation (1.0.12), in the language, fits a narrow popup in either direction:
+      // the dialog filled as the popup fills it, then measured.
+      await popup.setViewportSize({width: 300, height: 560});
+      const fit = await popup.evaluate(() => {
+        const dialog = document.querySelector("dialog.dp-dialog");
+        const say = (id, key) => { document.querySelector(`[data-testid="${id}"]`).textContent = chrome.i18n.getMessage(key); };
+        say("dialog-title", "dialogStopTitle");
+        say("dialog-account", "dialogStopMessage");
+        say("dialog-confirm", "dialogStopConfirm");
+        document.querySelector('[data-testid="dialog-after"]').hidden = true;
+        dialog.showModal();
+        const box = dialog.getBoundingClientRect();
+        const buttons = [...dialog.querySelectorAll("button")].map((button) => button.getBoundingClientRect());
+        const result = {inside: box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight,
+          noOverflow: dialog.scrollWidth <= dialog.clientWidth,
+          buttonsInside: buttons.every((b) => b.left >= box.left && b.right <= box.right),
+          confirmText: document.querySelector('[data-testid="dialog-confirm"]').textContent};
+        dialog.close();
+        return result;
+      });
+      expect(fit).toEqual({inside: true, noOverflow: true, buttonsInside: true, confirmText: catalog.dialogStopConfirm.message});
     } finally {
       await context.close();
       await rm(profile, {recursive: true, force: true});

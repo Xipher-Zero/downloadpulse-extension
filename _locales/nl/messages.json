@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "Weghalen"
   },
+  "jobStop": {
+    "message": "Stoppen"
+  },
+  "jobStopTooltip": {
+    "message": "Deze download stoppen. Hij kan niet worden hervat en begint daarom opnieuw vanaf het begin"
+  },
+  "jobRestart": {
+    "message": "Opnieuw starten"
+  },
+  "jobRestartTooltip": {
+    "message": "Deze download opnieuw vanaf het begin starten; de eerdere voortgang is verworpen"
+  },
   "controlSharedInterest": {
     "message": "Andere verzoeken hebben deze download nodig, dus hij kan hier niet worden gepauzeerd."
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "Toch weghalen"
+  },
+  "dialogStopTitle": {
+    "message": "Deze download stoppen?"
+  },
+  "dialogStopMessage": {
+    "message": "Deze download kan niet worden hervat. Als u hem stopt, wordt de huidige downloadvoortgang verwijderd. U kunt hem opnieuw starten, maar hij begint dan weer vanaf het begin."
+  },
+  "dialogStopConfirm": {
+    "message": "Download stoppen"
   },
   "noteDisconnectedFrom": {
     "message": "Losgekoppeld van $NAME$. Die server accepteert deze browser niet meer.",

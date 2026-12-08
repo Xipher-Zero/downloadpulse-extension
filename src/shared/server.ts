@@ -484,6 +484,12 @@ export interface Job {
   paused_by: string | null;
   progress: {percent?: number | null; effective?: {percent?: number | null} | null} | null;
   estimate: {seconds: number | null; indeterminate: boolean} | null;
+  /** A Pause now would discard the progress made (the download starts over): Pause is Stop,
+   *  and asks first. Absent from a DownloadPulse before 1.0.12. */
+  pause_discards_progress?: boolean;
+  /** Paused, its Resume starts over (a Stop discarded its progress): Resume is Restart.
+   *  Absent from a DownloadPulse before 1.0.12. */
+  resume_restarts?: boolean;
 }
 
 /** A download still on its way: accepted, queued or being processed (the monitor follows it). */

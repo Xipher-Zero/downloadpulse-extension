@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "移除"
   },
+  "jobStop": {
+    "message": "停止"
+  },
+  "jobStopTooltip": {
+    "message": "停止此下载。它无法继续，因此将从头重新开始"
+  },
+  "jobRestart": {
+    "message": "重新开始"
+  },
+  "jobRestartTooltip": {
+    "message": "从头重新开始此下载；之前的进度已被丢弃"
+  },
   "controlSharedInterest": {
     "message": "其他请求也需要此下载，因此无法从这里暂停。"
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "仍然移除"
+  },
+  "dialogStopTitle": {
+    "message": "停止此下载？"
+  },
+  "dialogStopMessage": {
+    "message": "此下载无法继续。停止它将丢弃当前的下载进度。您可以再次开始它，但它将从头重新开始。"
+  },
+  "dialogStopConfirm": {
+    "message": "停止下载"
   },
   "noteDisconnectedFrom": {
     "message": "已断开与$NAME$的连接。它不再接受此浏览器。",

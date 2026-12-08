@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "Keluarkan"
   },
+  "jobStop": {
+    "message": "Hentikan"
+  },
+  "jobStopTooltip": {
+    "message": "Hentikan unduhan ini. Unduhan ini tidak dapat dilanjutkan, jadi akan dimulai ulang dari awal"
+  },
+  "jobRestart": {
+    "message": "Mulai ulang"
+  },
+  "jobRestartTooltip": {
+    "message": "Mulai ulang unduhan ini dari awal; progres sebelumnya telah dibuang"
+  },
   "controlSharedInterest": {
     "message": "Permintaan lain membutuhkan unduhan ini, jadi unduhan ini tidak dapat dijeda dari sini."
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "Tetap keluarkan"
+  },
+  "dialogStopTitle": {
+    "message": "Hentikan unduhan ini?"
+  },
+  "dialogStopMessage": {
+    "message": "Unduhan ini tidak dapat dilanjutkan. Menghentikannya akan membuang progres unduhan saat ini. Anda dapat memulainya lagi, tetapi unduhan akan dimulai ulang dari awal."
+  },
+  "dialogStopConfirm": {
+    "message": "Hentikan unduhan"
   },
   "noteDisconnectedFrom": {
     "message": "Sambungan dari $NAME$ diputus. Server itu tidak lagi menerima peramban ini.",

@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "移除"
   },
+  "jobStop": {
+    "message": "停止"
+  },
+  "jobStopTooltip": {
+    "message": "停止此下載。它無法繼續，因此將從頭重新開始"
+  },
+  "jobRestart": {
+    "message": "重新開始"
+  },
+  "jobRestartTooltip": {
+    "message": "從頭重新開始此下載；先前的進度已被捨棄"
+  },
   "controlSharedInterest": {
     "message": "其他要求也需要此下載，因此無法從這裡暫停。"
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "仍要移除"
+  },
+  "dialogStopTitle": {
+    "message": "要停止此下載嗎？"
+  },
+  "dialogStopMessage": {
+    "message": "此下載無法繼續。停止後將捨棄目前的下載進度。您可以再次開始，但它將從頭重新開始。"
+  },
+  "dialogStopConfirm": {
+    "message": "停止下載"
   },
   "noteDisconnectedFrom": {
     "message": "已中斷與$NAME$的連線。它不再接受此瀏覽器。",

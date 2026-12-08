@@ -213,6 +213,18 @@
   "jobRemove": {
     "message": "除去"
   },
+  "jobStop": {
+    "message": "停止"
+  },
+  "jobStopTooltip": {
+    "message": "このダウンロードを停止します。再開できないため、最初からやり直しになります"
+  },
+  "jobRestart": {
+    "message": "やり直す"
+  },
+  "jobRestartTooltip": {
+    "message": "このダウンロードを最初からやり直します。以前の進行状況は破棄されました"
+  },
   "controlSharedInterest": {
     "message": "ほかの要求もこのダウンロードを必要としているため、ここから一時停止できません。"
   },
@@ -730,6 +742,15 @@
   },
   "dialogRemoveAnyway": {
     "message": "それでも除去"
+  },
+  "dialogStopTitle": {
+    "message": "このダウンロードを停止しますか？"
+  },
+  "dialogStopMessage": {
+    "message": "このダウンロードは再開できません。停止すると、現在のダウンロードの進行状況は破棄されます。もう一度開始できますが、最初からやり直しになります。"
+  },
+  "dialogStopConfirm": {
+    "message": "ダウンロードを停止"
   },
   "noteDisconnectedFrom": {
     "message": "$NAME$ との接続を解除しました。$NAME$ はこのブラウザーを受け付けなくなりました。",
