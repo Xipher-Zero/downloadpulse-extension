@@ -522,8 +522,8 @@
     "description": "A download's current speed below 1 KB/s (DownloadPulse's own format.rate.below_one_kb)."
   },
   "jobNamePendingSite": {
-    "message": "$SITE$ Download — Name Pending",
-    "description": "A media download's provisional title (a video or audio link) in the download list while DownloadPulse has not read its real title yet. SITE is the website's own name, never translated. Replaced by the real title when it is known.",
+    "message": "$SITE$ Download (Name Pending)",
+    "description": "A media download's provisional title (a video or audio link) in the download list while DownloadPulse has not read its real title yet. SITE is the website's own name, never translated. The state is in parentheses, never after a dash. Replaced by the real title when it is known.",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -532,8 +532,22 @@
     }
   },
   "jobNamePending": {
-    "message": "Media Download — Name Pending",
-    "description": "A media download's provisional title (a video or audio link) in the download list while DownloadPulse has not read its real title yet and its website has no known name: 'Media' as in audio or video media, not a particular kind. Replaced by the real title when it is known."
+    "message": "Media Download (Name Pending)",
+    "description": "A media download's provisional title (a video or audio link) in the download list while DownloadPulse has not read its real title yet and its website has no known name: 'Media' as in audio or video media, not a particular kind. The state is in parentheses, never after a dash. Replaced by the real title when it is known."
+  },
+  "jobNameUnavailableSite": {
+    "message": "$SITE$ Download (Name Unavailable)",
+    "description": "A media download's title in the download list once DownloadPulse has definitively stopped reading its real title without one (it failed, or the download was cancelled). SITE is the website's own name, never translated. A Retry that reads the title again shows the Name Pending title instead. The state is in parentheses, never after a dash.",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "Media Download (Name Unavailable)",
+    "description": "A media download's title in the download list once DownloadPulse has definitively stopped reading its real title without one and its website has no known name: 'Media' as in audio or video media. A Retry that reads the title again shows the Name Pending title instead. The state is in parentheses, never after a dash."
   },
   "listClear": {
     "message": "Clear finished downloads",

@@ -1816,20 +1816,36 @@
       ]
     },
     "jobNamePendingSite": {
-      "source": "719c76cab62d3b59",
-      "translation": "beb9518ce8b94e82",
+      "source": "8f8b11a9efa13b69",
+      "translation": "d06f268b01047707",
       "provenance": [
         "ai-generated",
         "ai-review"
       ]
     },
     "jobNamePending": {
-      "source": "a169dbed6cdc9872",
-      "translation": "962a9daf60ee62a3",
+      "source": "bd62407cae199b11",
+      "translation": "27487cf7e510a2a4",
       "provenance": [
         "ai-generated",
         "ai-review"
       ]
+    },
+    "jobNameUnavailableSite": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "7b4d8dbd6e7b98ac",
+      "translation": "5eed2b5bf3acecd2"
+    },
+    "jobNameUnavailable": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "597589322cd5835e",
+      "translation": "4050271da4f388c3"
     }
   }
 }

@@ -409,7 +409,7 @@
     "message": "<1 KB/s"
   },
   "jobNamePendingSite": {
-    "message": "$SITE$-download — naam volgt",
+    "message": "$SITE$-download (naam volgt)",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -418,7 +418,19 @@
     }
   },
   "jobNamePending": {
-    "message": "Mediadownload — naam volgt"
+    "message": "Mediadownload (naam volgt)"
+  },
+  "jobNameUnavailableSite": {
+    "message": "$SITE$-download (naam niet beschikbaar)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "Mediadownload (naam niet beschikbaar)"
   },
   "listClear": {
     "message": "Afgeronde downloads wissen"

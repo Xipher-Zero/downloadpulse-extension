@@ -409,7 +409,7 @@
     "message": "<1 KB/s"
   },
   "jobNamePendingSite": {
-    "message": "$SITE$ indirmesi — ad bekleniyor",
+    "message": "$SITE$ indirmesi (ad bekleniyor)",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -418,7 +418,19 @@
     }
   },
   "jobNamePending": {
-    "message": "Medya indirmesi — ad bekleniyor"
+    "message": "Medya indirmesi (ad bekleniyor)"
+  },
+  "jobNameUnavailableSite": {
+    "message": "$SITE$ indirmesi (ad alınamadı)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "Medya indirmesi (ad alınamadı)"
   },
   "listClear": {
     "message": "Biten indirmeleri temizle"

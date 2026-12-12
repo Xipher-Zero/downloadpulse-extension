@@ -409,7 +409,7 @@
     "message": "أقل من 1 KB/s"
   },
   "jobNamePendingSite": {
-    "message": "تنزيل من $SITE$ — الاسم قيد الانتظار",
+    "message": "تنزيل من $SITE$ (الاسم قيد الانتظار)",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -418,7 +418,19 @@
     }
   },
   "jobNamePending": {
-    "message": "تنزيل وسائط — الاسم قيد الانتظار"
+    "message": "تنزيل وسائط (الاسم قيد الانتظار)"
+  },
+  "jobNameUnavailableSite": {
+    "message": "تنزيل من $SITE$ (الاسم غير متاح)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "تنزيل وسائط (الاسم غير متاح)"
   },
   "listClear": {
     "message": "مسح التنزيلات المنتهية"

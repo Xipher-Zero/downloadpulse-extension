@@ -409,7 +409,7 @@
     "message": "<1 KB/s"
   },
   "jobNamePendingSite": {
-    "message": "$SITE$-Download — Name ausstehend",
+    "message": "$SITE$-Download (Name ausstehend)",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -418,7 +418,19 @@
     }
   },
   "jobNamePending": {
-    "message": "Medien-Download — Name ausstehend"
+    "message": "Medien-Download (Name ausstehend)"
+  },
+  "jobNameUnavailableSite": {
+    "message": "$SITE$-Download (Name nicht verfügbar)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "Medien-Download (Name nicht verfügbar)"
   },
   "listClear": {
     "message": "Liste beendeter Downloads leeren"

@@ -409,7 +409,7 @@
     "message": "менее 1 KB/s"
   },
   "jobNamePendingSite": {
-    "message": "Загрузка с $SITE$ — название ожидается",
+    "message": "Загрузка с $SITE$ (название ожидается)",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -418,7 +418,19 @@
     }
   },
   "jobNamePending": {
-    "message": "Загрузка медиа — название ожидается"
+    "message": "Загрузка медиа (название ожидается)"
+  },
+  "jobNameUnavailableSite": {
+    "message": "Загрузка с $SITE$ (название недоступно)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "Загрузка медиа (название недоступно)"
   },
   "listClear": {
     "message": "Очистить завершённые загрузки"

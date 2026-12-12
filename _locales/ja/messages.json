@@ -409,7 +409,7 @@
     "message": "<1 KB/s"
   },
   "jobNamePendingSite": {
-    "message": "$SITE$ のダウンロード — 名前は取得待ち",
+    "message": "$SITE$ のダウンロード（名前は取得待ち）",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -418,7 +418,19 @@
     }
   },
   "jobNamePending": {
-    "message": "メディアのダウンロード — 名前は取得待ち"
+    "message": "メディアのダウンロード（名前は取得待ち）"
+  },
+  "jobNameUnavailableSite": {
+    "message": "$SITE$ のダウンロード（名前を取得できません）",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "メディアのダウンロード（名前を取得できません）"
   },
   "listClear": {
     "message": "終了したダウンロードをクリア"

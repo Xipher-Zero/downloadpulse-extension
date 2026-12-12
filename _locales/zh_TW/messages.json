@@ -409,7 +409,7 @@
     "message": "低於1 KB/s"
   },
   "jobNamePendingSite": {
-    "message": "$SITE$ 下載 — 名稱待定",
+    "message": "$SITE$ 下載（名稱待定）",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -418,7 +418,19 @@
     }
   },
   "jobNamePending": {
-    "message": "媒體下載 — 名稱待定"
+    "message": "媒體下載（名稱待定）"
+  },
+  "jobNameUnavailableSite": {
+    "message": "$SITE$ 下載（名稱無法取得）",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "媒體下載（名稱無法取得）"
   },
   "listClear": {
     "message": "清除已結束的下載"

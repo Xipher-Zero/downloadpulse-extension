@@ -409,7 +409,7 @@
     "message": "<1 KB/s"
   },
   "jobNamePendingSite": {
-    "message": "Download da $SITE$ — nome in attesa",
+    "message": "Download da $SITE$ (nome in attesa)",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -418,7 +418,19 @@
     }
   },
   "jobNamePending": {
-    "message": "Download multimediale — nome in attesa"
+    "message": "Download multimediale (nome in attesa)"
+  },
+  "jobNameUnavailableSite": {
+    "message": "Download da $SITE$ (nome non disponibile)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "Download multimediale (nome non disponibile)"
   },
   "listClear": {
     "message": "Cancella download terminati"

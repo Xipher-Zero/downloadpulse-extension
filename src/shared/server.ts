@@ -477,6 +477,10 @@ export interface Job {
   /** While ``name`` is provisional (the link's title is not read yet): the site it is on, ``null``
    *  when none is named. Absent from a DownloadPulse before 1.0.12 and once the title is known. */
   name_pending?: {site: string | null} | null;
+  /** In ``name_pending``'s place once reading that title has definitively stopped without one
+   *  (it failed, or the download was cancelled); a Retry that reads it again makes it
+   *  ``name_pending`` again. Absent from a DownloadPulse before 1.0.15, whose ``name`` says it. */
+  name_unavailable?: {site: string | null} | null;
   source: Record<string, unknown>;
   phase: "accepted" | "queued" | "processing" | "completed" | "failed" | "withdrawn";
   reason: string | null;

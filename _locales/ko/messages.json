@@ -409,7 +409,7 @@
     "message": "1 KB/s 미만"
   },
   "jobNamePendingSite": {
-    "message": "$SITE$ 다운로드 — 이름 대기 중",
+    "message": "$SITE$ 다운로드 (이름 대기 중)",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -418,7 +418,19 @@
     }
   },
   "jobNamePending": {
-    "message": "미디어 다운로드 — 이름 대기 중"
+    "message": "미디어 다운로드 (이름 대기 중)"
+  },
+  "jobNameUnavailableSite": {
+    "message": "$SITE$ 다운로드 (이름을 가져올 수 없음)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "미디어 다운로드 (이름을 가져올 수 없음)"
   },
   "listClear": {
     "message": "끝난 다운로드 지우기"

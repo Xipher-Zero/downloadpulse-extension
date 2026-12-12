@@ -409,7 +409,7 @@
     "message": "<1 KB/s"
   },
   "jobNamePendingSite": {
-    "message": "Unduhan $SITE$ — nama menyusul",
+    "message": "Unduhan $SITE$ (nama menyusul)",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -418,7 +418,19 @@
     }
   },
   "jobNamePending": {
-    "message": "Unduhan media — nama menyusul"
+    "message": "Unduhan media (nama menyusul)"
+  },
+  "jobNameUnavailableSite": {
+    "message": "Unduhan $SITE$ (nama tidak tersedia)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "Unduhan media (nama tidak tersedia)"
   },
   "listClear": {
     "message": "Bersihkan unduhan selesai"

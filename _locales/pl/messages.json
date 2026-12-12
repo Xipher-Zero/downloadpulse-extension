@@ -409,7 +409,7 @@
     "message": "<1 KB/s"
   },
   "jobNamePendingSite": {
-    "message": "Pobieranie z $SITE$ — nazwa jeszcze nieznana",
+    "message": "Pobieranie z $SITE$ (nazwa jeszcze nieznana)",
     "placeholders": {
       "site": {
         "content": "$1",
@@ -418,7 +418,19 @@
     }
   },
   "jobNamePending": {
-    "message": "Pobieranie multimediów — nazwa jeszcze nieznana"
+    "message": "Pobieranie multimediów (nazwa jeszcze nieznana)"
+  },
+  "jobNameUnavailableSite": {
+    "message": "Pobieranie z $SITE$ (nazwa niedostępna)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "Pobieranie multimediów (nazwa niedostępna)"
   },
   "listClear": {
     "message": "Wyczyść zakończone pobrania"

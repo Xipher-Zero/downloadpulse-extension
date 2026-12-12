@@ -74,7 +74,7 @@ const row = (id) => popup.locator(`li[data-job-id="${id}"]`);
 const stateOf = (id) => row(id).locator("[data-testid='state']").evaluate((el) => el.textContent.replace(/[\u2066\u2069]/g, ""));
 const colour = (locator) => locator.evaluate((el) => getComputedStyle(el).color);
 
-test("a provisional title is said in the browser's language; a DownloadPulse that does not say one is shown as before", async () => {
+test("a provisional or unavailable title is said in the browser's language; a DownloadPulse that does not say one is shown as before", async () => {
   const id = await sendArchive();
   const title = () => row(id).locator(".dp-job__name");
   // DownloadPulse 1.0.12: the title is provisional and names its site. It is said from
@@ -82,11 +82,24 @@ test("a provisional title is said in the browser's language; a DownloadPulse tha
   // (here deliberately different words, so the two cannot be confused).
   dp.setJob(id, {name: "server words, not shown", name_pending: {site: "YouTube"}});
   await expect(title()).toHaveText(await popup.evaluate(() => chrome.i18n.getMessage("jobNamePendingSite", ["YouTube"])));
-  await expect(title()).toHaveText("YouTube Download — Name Pending");
+  await expect(title()).toHaveText("YouTube Download (Name Pending)");
   // No site named: the generic provisional title.
   dp.setJob(id, {name: "server words, not shown", name_pending: {site: null}});
   await expect(title()).toHaveText(await popup.evaluate(() => chrome.i18n.getMessage("jobNamePending")));
-  await expect(title()).toHaveText("Media Download — Name Pending");
+  await expect(title()).toHaveText("Media Download (Name Pending)");
+  // DownloadPulse 1.0.15: reading the title has definitively stopped without one. Said from
+  // name_unavailable, never from ``name``; a Retry that reads it again is name_pending again.
+  dp.setJob(id, {name: "server words, not shown", name_pending: undefined, name_unavailable: {site: "YouTube"}});
+  await expect(title()).toHaveText(await popup.evaluate(() => chrome.i18n.getMessage("jobNameUnavailableSite", ["YouTube"])));
+  await expect(title()).toHaveText("YouTube Download (Name Unavailable)");
+  dp.setJob(id, {name: "server words, not shown", name_unavailable: {site: null}});
+  await expect(title()).toHaveText("Media Download (Name Unavailable)");
+  dp.setJob(id, {name: "server words, not shown", name_pending: {site: "YouTube"}, name_unavailable: undefined});
+  await expect(title()).toHaveText("YouTube Download (Name Pending)");
+  // An older extension's view of 1.0.15 is its English ``name``, which already says the state:
+  // shown here by a DownloadPulse before 1.0.15 (neither field), exactly as before.
+  dp.setJob(id, {name: "YouTube Download (Name Unavailable)", name_pending: undefined});
+  await expect(title()).toHaveText("YouTube Download (Name Unavailable)");
   // The real title arrives: the field is gone and the title wins.
   dp.setJob(id, {name: "The Real Title [abc123].webm", name_pending: undefined});
   await expect(title()).toHaveText("The Real Title [abc123].webm");

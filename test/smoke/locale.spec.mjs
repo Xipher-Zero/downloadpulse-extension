@@ -38,6 +38,14 @@ for (const [lang, folder, dir] of [["de", "de", "ltr"], ["ar", "ar", "rtl"], ["z
       expect(pending).toEqual([catalog.jobNamePendingSite.message.replace("$SITE$", "YouTube"), catalog.jobNamePending.message]);
       expect(pending[0]).toContain("YouTube");
       expect(pending[1]).not.toBe(english.jobNamePending.message);
+      // Its definitive state (name_unavailable, 1.0.15) likewise, and never after a dash.
+      const unavailable = await popup.evaluate(() => [chrome.i18n.getMessage("jobNameUnavailableSite", ["YouTube"]),
+        chrome.i18n.getMessage("jobNameUnavailable")]);
+      expect(unavailable).toEqual([catalog.jobNameUnavailableSite.message.replace("$SITE$", "YouTube"),
+        catalog.jobNameUnavailable.message]);
+      expect(unavailable[0]).toContain("YouTube");
+      expect(unavailable[1]).not.toBe(english.jobNameUnavailable.message);
+      for (const said of [...pending, ...unavailable]) expect(said).not.toContain("\u2014");
       // Stop's confirmation (1.0.12), in the language, fits a narrow popup in either direction:
       // the dialog filled as the popup fills it, then measured.
       await popup.setViewportSize({width: 300, height: 560});
