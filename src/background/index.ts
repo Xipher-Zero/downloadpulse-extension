@@ -26,6 +26,7 @@ import {feedback, sendSelection, sendUrl, quickAdd, sendVideo, type Origin} from
 import {forgetTab, pageSend, pageSingles} from "./page-sends";
 import {answer as answerConfirmation, ask as askConfirmation, shown as confirmationShown, type PageRequest} from "./confirm";
 import {forgetSentKey} from "./sent-keys";
+import {intentAnswered, intentShown} from "./intent";
 import {listen as listenForDownloads, settleHeld} from "./capture";
 
 type Request =
@@ -38,6 +39,8 @@ type Request =
   | {type: "dp-control"; id: string; kind: "pause" | "resume"; server: string} | {type: "dp-withdraw"; id: string; server: string}
   | {type: "dp-disconnect"; server: string; force?: boolean} | {type: "dp-settle-held"} | {type: "dp-capture-usable"}
   | {type: "dp-confirm-get"; id: string} | {type: "dp-confirm-answer"; id: string; send: boolean}
+  | {type: "dp-intent-get"; id: string} | {type: "dp-intent-answer"; id: string; answer: unknown}
+  | {type: "dp-intent-alive"; id: string}
   | {type: "dp-mark-cleared"; entries: unknown};
 
 /** The server an extension page named (by origin, as the popup knows them), if it is a saved one; else the default. */
@@ -309,6 +312,19 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
       if (fromPage || typeof request.id !== "string") return undefined;
       void confirmationShown(request.id).then(respond);
       return true;
+    // The submission-intent window (an extension page) only: never a page's content script.
+    case "dp-intent-get":
+      if (fromPage || typeof request.id !== "string") return undefined;
+      respond(intentShown(request.id));
+      return undefined;
+    case "dp-intent-answer":
+      if (fromPage || typeof request.id !== "string") return undefined;
+      void intentAnswered(request.id, request.answer).then(() => respond({}), () => respond({}));
+      return true;
+    case "dp-intent-alive":
+      // The open window keeps this background awake while the person decides (nothing else).
+      respond({waiting: !fromPage && typeof request.id === "string" && intentShown(request.id) !== null});
+      return undefined;
     case "dp-confirm-answer":
       if (fromPage || typeof request.id !== "string") return undefined;
       void confirmed(request.id, request.send === true).then(() => respond({}), () => respond({}));

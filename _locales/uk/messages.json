@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "Вибір способу додавання"
+  },
+  "intentAdd": {
+    "message": "Додати завантаження"
+  },
+  "intentVideoInPlaylist": {
+    "message": "Це посилання відкриває відео, яке входить до плейлиста."
+  },
+  "intentPlaylist": {
+    "message": "Це посилання веде на плейлист."
+  },
+  "intentScopeLabel": {
+    "message": "Що завантажити"
+  },
+  "intentSingleVideo": {
+    "message": "Одне відео"
+  },
+  "intentSingleVideoHint": {
+    "message": "Завантажити лише відео, яке відкриває це посилання."
+  },
+  "intentEntirePlaylist": {
+    "message": "Увесь плейлист"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "Вибрати з відео в його плейлисті."
+  },
+  "intentGroupingPlaylist": {
+    "message": "Виберіть, як завантажити відео з плейлиста."
+  },
+  "intentGroupingLabel": {
+    "message": "Групування"
+  },
+  "intentGrouped": {
+    "message": "Спільне передавання"
+  },
+  "intentGroupedHint": {
+    "message": "Завантажити все разом одним передаванням."
+  },
+  "intentIndividual": {
+    "message": "Окремі передавання"
+  },
+  "intentIndividualHint": {
+    "message": "Створити окреме передавання для кожного елемента."
+  },
+  "intentIndividualHintVideo": {
+    "message": "Створити окреме передавання для кожного відео."
+  },
+  "intentMembers": {
+    "message": "Елементи: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "Нічого не надіслано."
+  },
+  "sendSomeFailed": {
+    "message": "Не вдалося надіслати до DownloadPulse деякі завантаження."
   }
 }

@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "Scegliere come aggiungere"
+  },
+  "intentAdd": {
+    "message": "Aggiungi download"
+  },
+  "intentVideoInPlaylist": {
+    "message": "Questo link apre un video che fa parte di una playlist."
+  },
+  "intentPlaylist": {
+    "message": "Questo link è una playlist."
+  },
+  "intentScopeLabel": {
+    "message": "Cosa scaricare"
+  },
+  "intentSingleVideo": {
+    "message": "Solo il video"
+  },
+  "intentSingleVideoHint": {
+    "message": "Scaricare solo il video aperto da questo link."
+  },
+  "intentEntirePlaylist": {
+    "message": "Intera playlist"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "Scegliere tra i video della sua playlist."
+  },
+  "intentGroupingPlaylist": {
+    "message": "Scegliere come scaricare i video della playlist."
+  },
+  "intentGroupingLabel": {
+    "message": "Raggruppamento"
+  },
+  "intentGrouped": {
+    "message": "Trasferimento raggruppato"
+  },
+  "intentGroupedHint": {
+    "message": "Scaricare tutto insieme come un unico trasferimento."
+  },
+  "intentIndividual": {
+    "message": "Trasferimenti individuali"
+  },
+  "intentIndividualHint": {
+    "message": "Creare un trasferimento separato per ogni elemento."
+  },
+  "intentIndividualHintVideo": {
+    "message": "Creare un trasferimento separato per ogni video."
+  },
+  "intentMembers": {
+    "message": "Elementi: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "Non è stato inviato nulla."
+  },
+  "sendSomeFailed": {
+    "message": "Alcuni download non sono stati inviati a DownloadPulse."
   }
 }

@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "Kiezen hoe toe te voegen"
+  },
+  "intentAdd": {
+    "message": "Downloads toevoegen"
+  },
+  "intentVideoInPlaylist": {
+    "message": "Deze link opent een video die deel uitmaakt van een afspeellijst."
+  },
+  "intentPlaylist": {
+    "message": "Deze link is een afspeellijst."
+  },
+  "intentScopeLabel": {
+    "message": "Wat downloaden"
+  },
+  "intentSingleVideo": {
+    "message": "Eén video"
+  },
+  "intentSingleVideoHint": {
+    "message": "Alleen de video downloaden die deze link opent."
+  },
+  "intentEntirePlaylist": {
+    "message": "Hele afspeellijst"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "Kiezen uit de video's in de afspeellijst."
+  },
+  "intentGroupingPlaylist": {
+    "message": "Kies hoe de video's van de afspeellijst worden gedownload."
+  },
+  "intentGroupingLabel": {
+    "message": "Groeperen"
+  },
+  "intentGrouped": {
+    "message": "Gegroepeerde overdracht"
+  },
+  "intentGroupedHint": {
+    "message": "Samen downloaden als één overdracht."
+  },
+  "intentIndividual": {
+    "message": "Afzonderlijke overdrachten"
+  },
+  "intentIndividualHint": {
+    "message": "Voor elk item een aparte overdracht maken."
+  },
+  "intentIndividualHintVideo": {
+    "message": "Voor elke video een aparte overdracht maken."
+  },
+  "intentMembers": {
+    "message": "Items: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "Er is niets verzonden."
+  },
+  "sendSomeFailed": {
+    "message": "Sommige downloads konden niet naar DownloadPulse worden verzonden."
   }
 }

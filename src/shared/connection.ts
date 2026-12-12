@@ -300,7 +300,7 @@ export function saveConnection(value: Connection, browserToken: string): Promise
 }
 
 /** What a DownloadPulse takes with a link: its session's capabilities. */
-export type Capabilities = Pick<Session, "videoCookies" | "referrer">;
+export type Capabilities = Pick<Session, "videoCookies" | "referrer" | "submissionIntent">;
 
 /**
  * ``server``'s capabilities as its session last said, kept with its other state for this
@@ -311,11 +311,13 @@ export type Capabilities = Pick<Session, "videoCookies" | "referrer">;
  * only when changed (an open popup redraws on every change).
  */
 export function keepCapabilities(server: string, browserToken: string, session: Capabilities): Promise<boolean> {
-  const value: Capabilities = {videoCookies: session.videoCookies, referrer: session.referrer};
+  const value: Capabilities = {videoCookies: session.videoCookies, referrer: session.referrer,
+    submissionIntent: session.submissionIntent};
   const key = stateKey(server, "capabilities");
   return whileConnectedWith(server, browserToken, async () => {
     const kept = (await chrome.storage.session.get(key))[key] as Capabilities | undefined;
-    if (kept?.videoCookies !== value.videoCookies || kept?.referrer !== value.referrer) {
+    if (kept?.videoCookies !== value.videoCookies || kept?.referrer !== value.referrer
+        || kept?.submissionIntent !== value.submissionIntent) {
       await chrome.storage.session.set({[key]: value});
     }
   });
@@ -329,10 +331,11 @@ export function forgetCapabilities(server: string, browserToken: string): Promis
 export async function capabilities(server: string, browserToken: string): Promise<Capabilities> {
   const key = stateKey(server, "capabilities");
   const kept = (await chrome.storage.session.get(key))[key] as Capabilities | undefined;
-  if (kept) return kept;
+  // Kept by an earlier version, before it knew to ask: read again, never assumed.
+  if (kept && typeof kept.submissionIntent === "boolean") return kept;
   const session = await readSession(server, browserToken);
   await keepCapabilities(server, browserToken, session);
-  return {videoCookies: session.videoCookies, referrer: session.referrer};
+  return {videoCookies: session.videoCookies, referrer: session.referrer, submissionIntent: session.submissionIntent};
 }
 
 export async function pairing(): Promise<Pairing | null> {

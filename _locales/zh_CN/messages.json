@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "选择添加方式"
+  },
+  "intentAdd": {
+    "message": "添加下载"
+  },
+  "intentVideoInPlaylist": {
+    "message": "此链接打开的视频属于某个播放列表。"
+  },
+  "intentPlaylist": {
+    "message": "此链接是一个播放列表。"
+  },
+  "intentScopeLabel": {
+    "message": "下载内容"
+  },
+  "intentSingleVideo": {
+    "message": "仅此视频"
+  },
+  "intentSingleVideoHint": {
+    "message": "只下载此链接打开的视频。"
+  },
+  "intentEntirePlaylist": {
+    "message": "整个播放列表"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "从其播放列表的视频中选择。"
+  },
+  "intentGroupingPlaylist": {
+    "message": "选择如何下载播放列表中的视频。"
+  },
+  "intentGroupingLabel": {
+    "message": "分组方式"
+  },
+  "intentGrouped": {
+    "message": "合并传输"
+  },
+  "intentGroupedHint": {
+    "message": "作为一个传输一起下载。"
+  },
+  "intentIndividual": {
+    "message": "单独传输"
+  },
+  "intentIndividualHint": {
+    "message": "为每一项分别创建传输。"
+  },
+  "intentIndividualHintVideo": {
+    "message": "为每个视频分别创建传输。"
+  },
+  "intentMembers": {
+    "message": "项目：$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "未发送任何内容。"
+  },
+  "sendSomeFailed": {
+    "message": "部分下载未能发送到DownloadPulse。"
   }
 }

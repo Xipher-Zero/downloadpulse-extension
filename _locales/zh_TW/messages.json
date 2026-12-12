@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "選擇新增方式"
+  },
+  "intentAdd": {
+    "message": "新增下載"
+  },
+  "intentVideoInPlaylist": {
+    "message": "此連結開啟的影片屬於某個播放清單。"
+  },
+  "intentPlaylist": {
+    "message": "此連結是一個播放清單。"
+  },
+  "intentScopeLabel": {
+    "message": "下載內容"
+  },
+  "intentSingleVideo": {
+    "message": "僅此影片"
+  },
+  "intentSingleVideoHint": {
+    "message": "只下載此連結開啟的影片。"
+  },
+  "intentEntirePlaylist": {
+    "message": "整個播放清單"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "從其播放清單的影片中選擇。"
+  },
+  "intentGroupingPlaylist": {
+    "message": "選擇如何下載播放清單中的影片。"
+  },
+  "intentGroupingLabel": {
+    "message": "分組方式"
+  },
+  "intentGrouped": {
+    "message": "合併傳輸"
+  },
+  "intentGroupedHint": {
+    "message": "作為一個傳輸一起下載。"
+  },
+  "intentIndividual": {
+    "message": "個別傳輸"
+  },
+  "intentIndividualHint": {
+    "message": "為每個項目分別建立傳輸。"
+  },
+  "intentIndividualHintVideo": {
+    "message": "為每部影片分別建立傳輸。"
+  },
+  "intentMembers": {
+    "message": "項目：$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "未傳送任何內容。"
+  },
+  "sendSomeFailed": {
+    "message": "部分下載無法傳送到DownloadPulse。"
   }
 }

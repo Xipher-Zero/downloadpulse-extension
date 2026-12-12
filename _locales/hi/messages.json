@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "जोड़ने का तरीका चुनें"
+  },
+  "intentAdd": {
+    "message": "डाउनलोड जोड़ें"
+  },
+  "intentVideoInPlaylist": {
+    "message": "यह लिंक एक ऐसा वीडियो खोलता है जो किसी प्लेलिस्ट का हिस्सा है।"
+  },
+  "intentPlaylist": {
+    "message": "यह लिंक एक प्लेलिस्ट है।"
+  },
+  "intentScopeLabel": {
+    "message": "क्या डाउनलोड करें"
+  },
+  "intentSingleVideo": {
+    "message": "केवल यह वीडियो"
+  },
+  "intentSingleVideoHint": {
+    "message": "केवल वही वीडियो डाउनलोड करें जिसे यह लिंक खोलता है।"
+  },
+  "intentEntirePlaylist": {
+    "message": "पूरी प्लेलिस्ट"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "इसकी प्लेलिस्ट के वीडियो में से चुनें।"
+  },
+  "intentGroupingPlaylist": {
+    "message": "चुनें कि प्लेलिस्ट के वीडियो कैसे डाउनलोड हों।"
+  },
+  "intentGroupingLabel": {
+    "message": "समूह बनाने का तरीका"
+  },
+  "intentGrouped": {
+    "message": "समूहीकृत स्थानांतरण"
+  },
+  "intentGroupedHint": {
+    "message": "सब कुछ एक ही स्थानांतरण के रूप में साथ डाउनलोड करें।"
+  },
+  "intentIndividual": {
+    "message": "अलग-अलग स्थानांतरण"
+  },
+  "intentIndividualHint": {
+    "message": "हर आइटम के लिए अलग स्थानांतरण बनाएँ।"
+  },
+  "intentIndividualHintVideo": {
+    "message": "हर वीडियो के लिए अलग स्थानांतरण बनाएँ।"
+  },
+  "intentMembers": {
+    "message": "आइटम: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "कुछ नहीं भेजा गया।"
+  },
+  "sendSomeFailed": {
+    "message": "कुछ डाउनलोड DownloadPulse को नहीं भेजे जा सके।"
   }
 }

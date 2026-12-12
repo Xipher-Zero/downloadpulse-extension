@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "Выбор способа добавления"
+  },
+  "intentAdd": {
+    "message": "Добавить загрузки"
+  },
+  "intentVideoInPlaylist": {
+    "message": "Эта ссылка открывает видео, которое входит в плейлист."
+  },
+  "intentPlaylist": {
+    "message": "Эта ссылка ведёт на плейлист."
+  },
+  "intentScopeLabel": {
+    "message": "Что загрузить"
+  },
+  "intentSingleVideo": {
+    "message": "Одно видео"
+  },
+  "intentSingleVideoHint": {
+    "message": "Загрузить только видео, которое открывает эта ссылка."
+  },
+  "intentEntirePlaylist": {
+    "message": "Весь плейлист"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "Выбрать из видео в его плейлисте."
+  },
+  "intentGroupingPlaylist": {
+    "message": "Выберите, как загрузить видео из плейлиста."
+  },
+  "intentGroupingLabel": {
+    "message": "Группировка"
+  },
+  "intentGrouped": {
+    "message": "Общая передача"
+  },
+  "intentGroupedHint": {
+    "message": "Загрузить всё вместе одной передачей."
+  },
+  "intentIndividual": {
+    "message": "Отдельные передачи"
+  },
+  "intentIndividualHint": {
+    "message": "Создать отдельную передачу для каждого элемента."
+  },
+  "intentIndividualHintVideo": {
+    "message": "Создать отдельную передачу для каждого видео."
+  },
+  "intentMembers": {
+    "message": "Элементы: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "Ничего не отправлено."
+  },
+  "sendSomeFailed": {
+    "message": "Не удалось отправить в DownloadPulse некоторые загрузки."
   }
 }

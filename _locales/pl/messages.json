@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "Wybierz sposób dodania"
+  },
+  "intentAdd": {
+    "message": "Dodaj pobierania"
+  },
+  "intentVideoInPlaylist": {
+    "message": "Ten link otwiera film, który jest częścią playlisty."
+  },
+  "intentPlaylist": {
+    "message": "Ten link jest playlistą."
+  },
+  "intentScopeLabel": {
+    "message": "Co pobrać"
+  },
+  "intentSingleVideo": {
+    "message": "Pojedynczy film"
+  },
+  "intentSingleVideoHint": {
+    "message": "Pobierz tylko film, który otwiera ten link."
+  },
+  "intentEntirePlaylist": {
+    "message": "Cała playlista"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "Wybierz spośród filmów z playlisty."
+  },
+  "intentGroupingPlaylist": {
+    "message": "Wybierz sposób pobrania filmów z playlisty."
+  },
+  "intentGroupingLabel": {
+    "message": "Sposób grupowania"
+  },
+  "intentGrouped": {
+    "message": "Transfer zgrupowany"
+  },
+  "intentGroupedHint": {
+    "message": "Pobierz wszystko razem jako jeden transfer."
+  },
+  "intentIndividual": {
+    "message": "Osobne transfery"
+  },
+  "intentIndividualHint": {
+    "message": "Utwórz osobny transfer dla każdego elementu."
+  },
+  "intentIndividualHintVideo": {
+    "message": "Utwórz osobny transfer dla każdego filmu."
+  },
+  "intentMembers": {
+    "message": "Elementy: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "Niczego nie wysłano."
+  },
+  "sendSomeFailed": {
+    "message": "Nie udało się wysłać niektórych pobierań do DownloadPulse."
   }
 }

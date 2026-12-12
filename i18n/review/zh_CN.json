@@ -1842,6 +1842,158 @@
       ],
       "source": "597589322cd5835e",
       "translation": "1e7474cb504b7db7"
+    },
+    "intentTitle": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "7efdf0c2434446ae",
+      "translation": "b77aac1f130d66ee"
+    },
+    "intentAdd": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "61ebdb629d27f52d",
+      "translation": "52b312406b04b9a7"
+    },
+    "intentVideoInPlaylist": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "29518e42b5415606",
+      "translation": "87d9e9f6bbda782e"
+    },
+    "intentPlaylist": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "67663fb82a976837",
+      "translation": "cab93c9f9372fee5"
+    },
+    "intentScopeLabel": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "9e74b660cd046a22",
+      "translation": "14de27469ad0da9a"
+    },
+    "intentSingleVideo": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "346c1406a5940446",
+      "translation": "9abc5fabb552b4ed"
+    },
+    "intentSingleVideoHint": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "b0514f07fc18cf21",
+      "translation": "18cd39e64aff4ab0"
+    },
+    "intentEntirePlaylist": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "8882a95388527cde",
+      "translation": "d5b958868e5ea032"
+    },
+    "intentEntirePlaylistHint": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "36db71253a08ee57",
+      "translation": "d55712b1ca6d4e6f"
+    },
+    "intentGroupingPlaylist": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "d7920fb54787c0bd",
+      "translation": "8dea544461763a93"
+    },
+    "intentGroupingLabel": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "59acfc45e0906c14",
+      "translation": "72148c2201764726"
+    },
+    "intentGrouped": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "485cf7fac22b9f45",
+      "translation": "657d14e4d302120c"
+    },
+    "intentGroupedHint": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "b962e20eaf8d1829",
+      "translation": "c45a52f8c8d2e5de"
+    },
+    "intentIndividual": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "1c7d63f472170e80",
+      "translation": "359651f970de0667"
+    },
+    "intentIndividualHint": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "27268b2ed454808c",
+      "translation": "f7b4c2a97b4e5363"
+    },
+    "intentIndividualHintVideo": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "0945da9918439d97",
+      "translation": "8d73e1a023bf2e56"
+    },
+    "intentMembers": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "3d763a56b265d957",
+      "translation": "89703b19171eab64"
+    },
+    "sendCancelled": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "1805798db72f04c5",
+      "translation": "76e732c175809bf0"
+    },
+    "sendSomeFailed": {
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "source": "d8c9bbef8e06923b",
+      "translation": "9cd74b47fb2a0253"
     }
   }
 }

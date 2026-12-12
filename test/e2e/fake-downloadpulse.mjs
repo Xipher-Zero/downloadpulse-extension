@@ -30,7 +30,13 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     desktop: false, shows: 0, down: false, keys: new Map(), dropNext: false, submits: 0, videoCookies: true, referrer: true,
     settleAs: null, hang: false, removedThere: false, proxy401: false, proxied: 0, failPolls: 0, unlisted: false, hidden: new Set(),
     appearance: {mode: "dark", dark_palette: "debridpulse-dark", light_palette: "debridpulse-light"},
-    identity, identityToken, verificationPath, identityChecks: [], requests: []};
+    identity, identityToken, verificationPath, identityChecks: [], requests: [],
+    // ``submissionIntent``: a DownloadPulse that asks what links need before they are sent
+    // (capabilities.submission_intent, POST /api/browser/v1/links/intent); off, an older one.
+    submissionIntent: false, intents: [],
+    // ``intentFails``: it says it asks, then answers the question with "error" (500), "malformed" (200, no
+    // answer) or "nested" (200, asking a position that was never sent).
+    intentFails: null};
   // A job's public view (DebridPulse BROWSER_CLIENT.md §2a), moved by ``setJob``.
   const touch = (view) => { view.cursor = ++state.seq; state.views.set(view.id, view); return view; };
   const server = http.createServer(async (req, res) => {
@@ -125,10 +131,28 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
         ...(state.appearance ? {appearance: state.appearance} : {}),
         // A DownloadPulse that takes the links' cookies says so (``videoCookies``; an older one says
         // nothing); 1.0.2 also takes the page they came from (``referrer``).
-        ...(state.videoCookies || state.referrer || state.identity ? {capabilities: {
+        ...(state.videoCookies || state.referrer || state.identity || state.submissionIntent ? {capabilities: {
           ...(state.identity ? {identity: 1} : {}),
+          ...(state.submissionIntent ? {submission_intent: 1} : {}),
           ...(state.videoCookies ? {cookies: {max_count: 300, max_bytes: 32768, sources: ["links"]}} : {}),
           ...(state.referrer ? {referrer: {max_length: 2048, sources: ["links"]}} : {})}} : {})});
+    }
+    // What the links would ask, as DownloadPulse's Media Downloads says it: a YouTube watch link
+    // with ``list`` names one video in its playlist; ``/playlist?list=`` names the playlist itself.
+    if (url.pathname === "/api/browser/v1/links/intent" && req.method === "POST") {
+      if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
+      if (!state.submissionIntent) return send(404, {detail: "Not Found"});
+      const links = Array.isArray(body.links) ? body.links : [];
+      state.intents.push(links);
+      if (state.intentFails === "error") return send(500, {detail: "Internal Server Error"});
+      if (state.intentFails === "malformed") return send(200, {links: "?"});
+      // ``nested``: well-formed at the top, but asking a link that was never sent.
+      if (state.intentFails === "nested") return send(200, {members: links.length, collections: [],
+        links: [{index: links.length + 5, choices: [{scope: "item", label: "Current Video"}, {scope: "collection", label: "Playlist"}]}]});
+      const asks = links.flatMap((link, index) => /[?&]v=/.test(link) && /[?&]list=/.test(link)
+        ? [{index, choices: [{scope: "item", label: "Current Video"}, {scope: "collection", label: "Playlist"}]}] : []);
+      return send(200, {members: links.length, links: asks, groupings: ["grouped", "individual"],
+        collections: links.flatMap((link, index) => (/\/playlist\?list=/.test(link) ? [index] : []))});
     }
     if (url.pathname === "/api/browser/v1/jobs" && req.method === "POST") {
       if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);

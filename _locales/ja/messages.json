@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "追加方法を選択"
+  },
+  "intentAdd": {
+    "message": "ダウンロードを追加"
+  },
+  "intentVideoInPlaylist": {
+    "message": "このリンクは、プレイリストに含まれる動画を開きます。"
+  },
+  "intentPlaylist": {
+    "message": "このリンクはプレイリストです。"
+  },
+  "intentScopeLabel": {
+    "message": "ダウンロードする対象"
+  },
+  "intentSingleVideo": {
+    "message": "この動画のみ"
+  },
+  "intentSingleVideoHint": {
+    "message": "このリンクが開く動画だけをダウンロードします。"
+  },
+  "intentEntirePlaylist": {
+    "message": "プレイリスト全体"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "プレイリスト内の動画から選択します。"
+  },
+  "intentGroupingPlaylist": {
+    "message": "プレイリストの動画をどのようにダウンロードするかを選択してください。"
+  },
+  "intentGroupingLabel": {
+    "message": "まとめ方"
+  },
+  "intentGrouped": {
+    "message": "まとめて1つの転送"
+  },
+  "intentGroupedHint": {
+    "message": "1つの転送としてまとめてダウンロードします。"
+  },
+  "intentIndividual": {
+    "message": "個別の転送"
+  },
+  "intentIndividualHint": {
+    "message": "項目ごとに別々の転送を作成します。"
+  },
+  "intentIndividualHintVideo": {
+    "message": "動画ごとに別々の転送を作成します。"
+  },
+  "intentMembers": {
+    "message": "項目：$COUNT$ 件",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "何も送信されませんでした。"
+  },
+  "sendSomeFailed": {
+    "message": "一部のダウンロードを DownloadPulse に送信できませんでした。"
   }
 }

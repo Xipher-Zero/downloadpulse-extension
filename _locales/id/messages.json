@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "Pilih cara menambahkan"
+  },
+  "intentAdd": {
+    "message": "Tambahkan unduhan"
+  },
+  "intentVideoInPlaylist": {
+    "message": "Tautan ini membuka video yang merupakan bagian dari daftar putar."
+  },
+  "intentPlaylist": {
+    "message": "Tautan ini adalah daftar putar."
+  },
+  "intentScopeLabel": {
+    "message": "Yang diunduh"
+  },
+  "intentSingleVideo": {
+    "message": "Satu video"
+  },
+  "intentSingleVideoHint": {
+    "message": "Unduh hanya video yang dibuka tautan ini."
+  },
+  "intentEntirePlaylist": {
+    "message": "Seluruh daftar putar"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "Pilih dari video dalam daftar putarnya."
+  },
+  "intentGroupingPlaylist": {
+    "message": "Pilih cara mengunduh video daftar putar."
+  },
+  "intentGroupingLabel": {
+    "message": "Cara pengelompokan"
+  },
+  "intentGrouped": {
+    "message": "Transfer terkelompok"
+  },
+  "intentGroupedHint": {
+    "message": "Unduh bersama sebagai satu transfer."
+  },
+  "intentIndividual": {
+    "message": "Transfer terpisah"
+  },
+  "intentIndividualHint": {
+    "message": "Buat transfer terpisah untuk setiap item."
+  },
+  "intentIndividualHintVideo": {
+    "message": "Buat transfer terpisah untuk setiap video."
+  },
+  "intentMembers": {
+    "message": "Item: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "Tidak ada yang dikirim."
+  },
+  "sendSomeFailed": {
+    "message": "Beberapa unduhan tidak dapat dikirim ke DownloadPulse."
   }
 }

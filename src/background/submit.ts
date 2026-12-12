@@ -10,12 +10,13 @@ import {capabilities, defaultServer, forgetConnectionRefused, forgetCapabilities
 import {message} from "../shared/i18n";
 import {capturedName, isIndexerRefusal} from "../shared/capture";
 import {captureKind, extractUrls, type CaptureKind} from "../shared/classify";
-import {controlJob, isLocal, isPrivateHost, resolvesPrivate, ServerError, signInMayTravel, submitJob, type Cookie, type Source} from "../shared/server";
+import {controlJob, isLocal, isPrivateHost, linksIntent, resolvesPrivate, ServerError, signInMayTravel, submitJob, type Cookie, type LinksIntent, type Source} from "../shared/server";
 import {unmarkCleared} from "../shared/cleared";
 import {settings} from "../shared/settings";
 import {cookiesFor} from "./cookies";
 import {cachedJobs, wake} from "./monitor";
 import {forgetDigest, keyAnswered, keyFor} from "./sent-keys";
+import {askIntent, asks} from "./intent";
 
 /**
  * DownloadPulse's own limits, exactly (1.0.8, WS-A11): a .torrent and a Metalink 16 MB decimal
@@ -227,6 +228,79 @@ async function send(source: Source, server: string, cookies: Cookie[] = [], refe
   return {server: connected.server, browserToken, job: answer.id ?? ""};
 }
 
+/** Whether a send asked the person (its window took the popup's place: the answer goes to the badge too). */
+export interface AskContext { asked?: boolean }
+
+/**
+ * Links, as one links job or, when the person chooses, one job each (Tyler second pass, WS3).
+ * A DownloadPulse that asks first (capabilities.submission_intent) says what sending them would
+ * need; anything it needs is asked once, in DownloadPulse's own window (background/intent.ts),
+ * before anything is sent. One ordinary link asks nothing and goes at once; so do links to a
+ * DownloadPulse that does not ask, exactly as before. Cancelled: nothing is sent. Individual
+ * transfers for a playlist: the playlist's own job carries them, and each video chosen from it
+ * then becomes a job of its own (DownloadPulse's hand-off), listed and controlled as any other.
+ */
+async function sendLinks(links: string[], server: string, cookies: Cookie[] = [], referrer = "",
+                         context: AskContext = {}): Promise<string | void> {
+  const browserToken = await token(server);
+  if (!browserToken) throw new Refused("sendNotConnected");
+  // Only a DownloadPulse that does not say it asks is sent links as before. One that says it asks
+  // and then gives no answer is never taken to ask nothing (B01): what it would have asked is
+  // unknown, so nothing is sent and the person is told it was not.
+  let intent: LinksIntent | null = null;
+  if ((await capabilities(server, browserToken)).submissionIntent) {
+    try {
+      intent = await linksIntent(server, browserToken, links);
+    } catch (error) {
+      if (error instanceof ServerError) {
+        // Said as a send would say it: something in front of DownloadPulse answered, or not sent.
+        throw new Refused(error.failure === "blocked" ? "sendBlocked" : "sendFailed");
+      }
+      throw error;
+    }
+  }
+  if (!asks(intent)) {
+    await send({kind: "links", links}, server, cookies, referrer);
+    return;
+  }
+  // With two or more servers, the one it goes to, by its short name (never its address).
+  const saved = await servers();
+  const name = saved.length > 1 ? saved.find((item) => item.server === server)?.name : undefined;
+  context.asked = true;
+  const answer = await askIntent({links, intent, ...(name ? {to: name} : {})});
+  if (!answer) throw new Refused("sendCancelled");
+  // A link that acquires a playlist (it is one, or its playlist was chosen) carries Individual
+  // transfers in its own job: the videos chosen from it next each become a download of their own.
+  const playlist = (link: string, index: number): boolean =>
+    intent!.collections.includes(index) || answer.scopes[link] === "collection";
+  const job = (link: string, index: number): Source => ({kind: "links", links: [link],
+    ...(answer.scopes[link] ? {acquisition_scopes: {[link]: answer.scopes[link]!}} : {}),
+    ...(answer.grouping === "individual" && playlist(link, index) ? {grouping: "individual" as const} : {})});
+  if (links.length === 1) {
+    await send(job(links[0]!, 0), server, cookies, referrer);
+    return;
+  }
+  if (answer.grouping === "grouped") {
+    await send({kind: "links", links, ...(Object.keys(answer.scopes).length ? {acquisition_scopes: answer.scopes} : {})},
+      server, cookies, referrer);
+    return;
+  }
+  // Individual transfers: one job each, under its own key. One refused does not stop the rest;
+  // the person is told when any was not sent.
+  let failed = 0;
+  let first = "";
+  for (const [index, link] of links.entries()) {
+    try {
+      await send(job(link, index), server);
+    } catch (error) {
+      failed += 1;
+      first ||= error instanceof Refused ? error.key : "sendFailed";
+    }
+  }
+  if (failed === links.length) throw new Refused(first);
+  return failed ? "sendSomeFailed" : undefined;
+}
+
 /**
  * ``id`` back in the list if the person had cleared it there: they just sent it again. Only
  * while still connected with ``browserToken``: a list deleted with its connection stays deleted.
@@ -298,7 +372,9 @@ export function sendUrl(href: string, origin: Origin, allow?: Allowance, server?
     const chosen = await mayUseConnection(to);
     // A magnet or captured file from a page's button: within its tab's allowance.
     if (allow && (/^magnet:\?/i.test(href) || captureKind(href)) && allow(1) < 1) throw new Refused("sendPageLimit");
-    await send(await sourceFor(href), chosen);
+    const source = await sourceFor(href);
+    if (source.kind === "links") return sendLinks(source.links, chosen);
+    await send(source, chosen);
   });
 }
 
@@ -332,8 +408,8 @@ export function sendVideo(href: string, origin: Origin, tab: chrome.tabs.Tab | u
         withoutSignIn = true;   // its capabilities unknown: the video goes without
       }
     }
-    await send({kind: "links", links: [href]}, chosen, cookies);
-    return withoutSignIn ? "sendDoneWithoutSignIn" : undefined;
+    const said = await sendLinks([href], chosen, cookies);
+    return said || (withoutSignIn ? "sendDoneWithoutSignIn" : undefined);
   });
 }
 
@@ -396,19 +472,25 @@ export function sendSelection(text: string, origin: Origin, allow?: Allowance, s
  * its result answered to the popup (which shows it on its title row) instead of a toast.
  */
 export async function quickAdd(text: string, server: string | null): Promise<{ok: boolean; text: string}> {
+  // Asked in DownloadPulse's own window, the popup has closed: the outcome goes to the badge too.
+  const context: AskContext = {};
   try {
-    const answer = await sendText(text, "quickAddNothing", server);
+    const answer = await sendText(text, "quickAddNothing", server, undefined, context);
+    if (context.asked) await feedback({}, answer || "sendDone", true, server ?? undefined);
     if (answer) return {ok: true, text: message(answer)};
     // With two or more servers, the one it went to is named (WS-X1).
     const all = await servers();
     const to = all.find((item) => item.server === server);
     return {ok: true, text: all.length > 1 && to ? message("quickAddDoneTo", [to.name]) : message("quickAddDone")};
   } catch (error) {
-    return {ok: false, text: message(error instanceof Refused ? error.key : "sendFailed")};
+    const key = error instanceof Refused ? error.key : "sendFailed";
+    if (context.asked) await feedback({}, key, false);
+    return {ok: false, text: message(key)};
   }
 }
 
-async function sendText(text: string, nothing: string, server: string | null, allow?: Allowance): Promise<string | void> {
+async function sendText(text: string, nothing: string, server: string | null, allow?: Allowance,
+                        context: AskContext = {}): Promise<string | void> {
   {
     const chosen = await mayUseConnection(server);
     const urls = extractUrls(text);
@@ -422,9 +504,9 @@ async function sendText(text: string, nothing: string, server: string | null, al
     const singles = allow ? single.slice(0, single.length ? allow(single.length) : 0) : single;
     // Nothing it may still make (a tab's pages over their minute's allowance): refused, and the person told why.
     if (!links.length && !singles.length) throw new Refused("sendPageLimit");
-    if (links.length) await send({kind: "links", links}, chosen);
+    const said = links.length ? await sendLinks(links, chosen, [], "", context) : undefined;
     for (const url of singles) await send(await sourceFor(url), chosen);
     // More than one selection takes: the person is told, never a silent drop.
-    return plain.length > BATCH_LIMIT || singles.length < single.length ? "sendSelectionCapped" : undefined;
+    return plain.length > BATCH_LIMIT || singles.length < single.length ? "sendSelectionCapped" : said || undefined;
   }
 }

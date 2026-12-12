@@ -23,10 +23,12 @@ const ENTRIES = {
   "content": "src/content/index.ts",
   "popup/popup": "src/popup/popup.ts",
   "confirm/confirm": "src/confirm/confirm.ts",
+  "confirm/intent": "src/confirm/intent.ts",
 };
 const STATIC = [
   ["src/popup/popup.css", "popup/popup.css"],
   ["src/confirm/confirm.html", "confirm/confirm.html"],
+  ["src/confirm/intent.html", "confirm/intent.html"],
   ["_locales", "_locales"],
   ["static/icons", "icons"],
   ["static/fonts", "fonts"],

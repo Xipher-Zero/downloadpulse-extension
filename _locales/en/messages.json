@@ -1166,5 +1166,87 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "Choose How to Add",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): its title."
+  },
+  "intentAdd": {
+    "message": "Add Downloads",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): the one final button: sends everything as chosen."
+  },
+  "intentVideoInPlaylist": {
+    "message": "This link opens a video that is part of a playlist.",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): centred line above a link (shown beneath it) that opens one video inside its playlist."
+  },
+  "intentPlaylist": {
+    "message": "This link is a playlist.",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): centred line above a link (shown beneath it) that is itself a playlist."
+  },
+  "intentScopeLabel": {
+    "message": "What to download",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): accessible name of the Single video / Entire playlist radio group."
+  },
+  "intentSingleVideo": {
+    "message": "Single video",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): radio choice title (the default): download only the video the link opens."
+  },
+  "intentSingleVideoHint": {
+    "message": "Download only the video this link opens.",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): second line beneath Single video."
+  },
+  "intentEntirePlaylist": {
+    "message": "Entire playlist",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): radio choice title: download from the whole playlist (its videos are then offered for selection in DownloadPulse)."
+  },
+  "intentEntirePlaylistHint": {
+    "message": "Choose from the videos in its playlist.",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): second line beneath Entire playlist."
+  },
+  "intentGroupingPlaylist": {
+    "message": "Choose how to download the playlist's videos.",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): centred line above the grouping choice when only one playlist is being sent."
+  },
+  "intentGroupingLabel": {
+    "message": "How to group",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): accessible name of the Grouped transfer / Individual transfers radio group."
+  },
+  "intentGrouped": {
+    "message": "Grouped transfer",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): radio choice title (the default): everything is downloaded together as one transfer."
+  },
+  "intentGroupedHint": {
+    "message": "Download together as one transfer.",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): second line beneath Grouped transfer."
+  },
+  "intentIndividual": {
+    "message": "Individual transfers",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): radio choice title: each item becomes its own transfer."
+  },
+  "intentIndividualHint": {
+    "message": "Create a separate transfer for each item.",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): second line beneath Individual transfers when the items are not all videos."
+  },
+  "intentIndividualHintVideo": {
+    "message": "Create a separate transfer for each video.",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): second line beneath Individual transfers when every item is a video or playlist."
+  },
+  "intentMembers": {
+    "message": "Items: $COUNT$",
+    "description": "The window that asks, once, what sending links means before anything is sent (Choose How to Add): centred line above the grouping choice: how many items are being sent (a number, always 2 or more).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "Nothing was sent.",
+    "description": "Toast after the person cancelled Choose How to Add (or closed its window): nothing was sent."
+  },
+  "sendSomeFailed": {
+    "message": "Some downloads couldn't be sent to DownloadPulse.",
+    "description": "Toast after Individual transfers: some of the links were sent, others were refused."
   }
 }

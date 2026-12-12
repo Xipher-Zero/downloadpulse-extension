@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "추가 방법 선택"
+  },
+  "intentAdd": {
+    "message": "다운로드 추가"
+  },
+  "intentVideoInPlaylist": {
+    "message": "이 링크는 재생 목록에 속한 동영상을 엽니다."
+  },
+  "intentPlaylist": {
+    "message": "이 링크는 재생 목록입니다."
+  },
+  "intentScopeLabel": {
+    "message": "다운로드할 항목"
+  },
+  "intentSingleVideo": {
+    "message": "이 동영상만"
+  },
+  "intentSingleVideoHint": {
+    "message": "이 링크가 여는 동영상만 다운로드합니다."
+  },
+  "intentEntirePlaylist": {
+    "message": "전체 재생 목록"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "재생 목록의 동영상 중에서 선택합니다."
+  },
+  "intentGroupingPlaylist": {
+    "message": "재생 목록의 동영상을 다운로드할 방법을 선택하세요."
+  },
+  "intentGroupingLabel": {
+    "message": "묶는 방법"
+  },
+  "intentGrouped": {
+    "message": "묶음 전송"
+  },
+  "intentGroupedHint": {
+    "message": "하나의 전송으로 함께 다운로드합니다."
+  },
+  "intentIndividual": {
+    "message": "개별 전송"
+  },
+  "intentIndividualHint": {
+    "message": "항목마다 별도의 전송을 만듭니다."
+  },
+  "intentIndividualHintVideo": {
+    "message": "동영상마다 별도의 전송을 만듭니다."
+  },
+  "intentMembers": {
+    "message": "항목: $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "아무것도 보내지 않았습니다."
+  },
+  "sendSomeFailed": {
+    "message": "일부 다운로드를 DownloadPulse로 보내지 못했습니다."
   }
 }

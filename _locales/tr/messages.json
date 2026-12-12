@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "Nasıl ekleneceğini seçin"
+  },
+  "intentAdd": {
+    "message": "İndirmeleri ekle"
+  },
+  "intentVideoInPlaylist": {
+    "message": "Bu bağlantı, bir oynatma listesinin parçası olan bir videoyu açar."
+  },
+  "intentPlaylist": {
+    "message": "Bu bağlantı bir oynatma listesidir."
+  },
+  "intentScopeLabel": {
+    "message": "Ne indirilecek"
+  },
+  "intentSingleVideo": {
+    "message": "Tek video"
+  },
+  "intentSingleVideoHint": {
+    "message": "Yalnızca bu bağlantının açtığı videoyu indir."
+  },
+  "intentEntirePlaylist": {
+    "message": "Tüm oynatma listesi"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "Oynatma listesindeki videolar arasından seç."
+  },
+  "intentGroupingPlaylist": {
+    "message": "Oynatma listesindeki videoların nasıl indirileceğini seçin."
+  },
+  "intentGroupingLabel": {
+    "message": "Gruplama"
+  },
+  "intentGrouped": {
+    "message": "Gruplanmış aktarım"
+  },
+  "intentGroupedHint": {
+    "message": "Tek bir aktarım olarak birlikte indir."
+  },
+  "intentIndividual": {
+    "message": "Ayrı aktarımlar"
+  },
+  "intentIndividualHint": {
+    "message": "Her öğe için ayrı bir aktarım oluştur."
+  },
+  "intentIndividualHintVideo": {
+    "message": "Her video için ayrı bir aktarım oluştur."
+  },
+  "intentMembers": {
+    "message": "Öğeler: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "Hiçbir şey gönderilmedi."
+  },
+  "sendSomeFailed": {
+    "message": "Bazı indirmeler DownloadPulse'a gönderilemedi."
   }
 }

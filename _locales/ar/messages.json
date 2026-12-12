@@ -939,5 +939,68 @@
         "example": "Home"
       }
     }
+  },
+  "intentTitle": {
+    "message": "اختيار طريقة الإضافة"
+  },
+  "intentAdd": {
+    "message": "إضافة التنزيلات"
+  },
+  "intentVideoInPlaylist": {
+    "message": "يفتح هذا الرابط فيديو يُعد جزءًا من قائمة تشغيل."
+  },
+  "intentPlaylist": {
+    "message": "هذا الرابط قائمة تشغيل."
+  },
+  "intentScopeLabel": {
+    "message": "ما الذي يُنزَّل"
+  },
+  "intentSingleVideo": {
+    "message": "فيديو واحد"
+  },
+  "intentSingleVideoHint": {
+    "message": "تنزيل الفيديو الذي يفتحه هذا الرابط فقط."
+  },
+  "intentEntirePlaylist": {
+    "message": "قائمة التشغيل كاملة"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "الاختيار من مقاطع الفيديو في قائمة التشغيل الخاصة به."
+  },
+  "intentGroupingPlaylist": {
+    "message": "اختر طريقة تنزيل مقاطع الفيديو في قائمة التشغيل."
+  },
+  "intentGroupingLabel": {
+    "message": "طريقة التجميع"
+  },
+  "intentGrouped": {
+    "message": "نقل مُجمَّع"
+  },
+  "intentGroupedHint": {
+    "message": "التنزيل معًا كعملية نقل واحدة."
+  },
+  "intentIndividual": {
+    "message": "عمليات نقل منفصلة"
+  },
+  "intentIndividualHint": {
+    "message": "إنشاء عملية نقل منفصلة لكل عنصر."
+  },
+  "intentIndividualHintVideo": {
+    "message": "إنشاء عملية نقل منفصلة لكل فيديو."
+  },
+  "intentMembers": {
+    "message": "العناصر: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "لم يُرسل أي شيء."
+  },
+  "sendSomeFailed": {
+    "message": "تعذر إرسال بعض التنزيلات إلى DownloadPulse."
   }
 }

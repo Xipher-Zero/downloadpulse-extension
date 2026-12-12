@@ -377,6 +377,12 @@ export interface Session {
   videoCookies: boolean;
   /** Whether this DownloadPulse takes the page a link came from (capabilities.referrer, for links; 1.0.2). */
   referrer: boolean;
+  /**
+   * Whether this DownloadPulse asks what links would need before they are sent (capabilities
+   * .submission_intent: POST /api/browser/v1/links/intent, a links job's acquisition_scopes).
+   * Without it the extension never offers the choice of scope or grouping: links go as before.
+   */
+  submissionIntent: boolean;
 }
 
 /** The server's own account of this token: how a pairing is verified (L19). */
@@ -400,7 +406,8 @@ export async function readSession(origin: string, token: string): Promise<Sessio
     // an older one refuses a field it does not know. A sign-in goes to DownloadPulse on this
     // computer only when it proves its identity (1.0.8): anything else may be listening there.
     videoCookies: takesForLinks(capabilities["cookies"]) && (identity || !isLocal(origin)),
-    referrer: takesForLinks(capabilities["referrer"])};
+    referrer: takesForLinks(capabilities["referrer"]),
+    submissionIntent: Number(capabilities["submission_intent"]) >= 1};
 }
 
 function takesForLinks(capability: unknown): boolean {
@@ -417,7 +424,11 @@ export interface Cookie {
 }
 
 export type Source =
-  | {kind: "links"; links: string[]}
+  // ``acquisition_scopes``: the person's answer, link by link, for a link that opens one video
+  // inside its playlist ("item" or "collection"); sent beside the source, part of its identity.
+  | {kind: "links"; links: string[]; acquisition_scopes?: Record<string, "item" | "collection">;
+     /** Individual transfers for the one playlist this job adds: each video chosen becomes its own job. */
+     grouping?: "individual"}
   | {kind: "magnet"; magnet: string}
   | {kind: "torrent"; filename: string; torrent_base64: string}
   | {kind: "nzb"; filename: string; nzb_base64: string}
@@ -432,11 +443,17 @@ export async function submitJob(origin: string, browserToken: string, key: strin
   // A sign-in goes only to a server that proves its identity now, if it ever said it does; and to
   // DownloadPulse on this computer only when it does (1.0.8): never to whatever else may listen there.
   if (cookies.length && !(await proveIdentity(origin, browserToken, true)) && isLocal(origin)) cookies = [];
+  const scopes = source.kind === "links" ? source.acquisition_scopes : undefined;
+  const grouping = source.kind === "links" ? source.grouping : undefined;
+  const sent = source.kind === "links" ? {kind: "links", links: source.links} : source;
   const response = await request(origin, "/api/browser/v1/jobs", {
     method: "POST",
     headers: {"Content-Type": "application/json", Authorization: `Bearer ${browserToken}`},
-    body: JSON.stringify({idempotency_key: key, source, ...(displayName ? {display_name: displayName.slice(0, 256)} : {}),
-      ...(cookies.length ? {cookies} : {}), ...(referrer ? {referrer} : {})}),
+    body: JSON.stringify({idempotency_key: key, source: sent,
+      ...(displayName ? {display_name: displayName.slice(0, 256)} : {}),
+      ...(cookies.length ? {cookies} : {}), ...(referrer ? {referrer} : {}),
+      ...(scopes && Object.keys(scopes).length ? {acquisition_scopes: scopes} : {}),
+      ...(grouping ? {grouping} : {})}),
   }, source.kind === "links" || source.kind === "magnet" ? TIMEOUT_MS : UPLOAD_TIMEOUT_MS);
   if (response.ok) {
     let id = "";
@@ -464,6 +481,72 @@ export async function submitJob(origin: string, browserToken: string, key: strin
   }
   return {ok: false, code: typeof detail["code"] === "string" ? detail["code"] : "failed",
     retryable: detail["retryable"] === true};
+}
+
+/**
+ * What sending ``links`` as one links job would ask the person (POST /api/browser/v1/links/intent;
+ * nothing is submitted): how many items, each link that opens one video inside its playlist
+ * (by its position, with its two choices) and each link that is itself a playlist. No answer, or
+ * an answer that is not exactly one (``parseLinksIntent``), throws: the caller sends nothing.
+ */
+export interface LinksIntent { members: number; scoped: number[]; collections: number[] }
+
+export async function linksIntent(origin: string, browserToken: string, links: string[]): Promise<LinksIntent> {
+  const response = await request(origin, "/api/browser/v1/links/intent", {
+    method: "POST",
+    headers: {"Content-Type": "application/json", Authorization: `Bearer ${browserToken}`},
+    body: JSON.stringify({links}),
+  });
+  if (response.status === 401) throw await tokenRefused(response);
+  // A DownloadPulse that says it asks, and then gives no answer, is never taken to ask nothing:
+  // what it would have asked is unknown, so nothing is sent (the caller refuses).
+  if (!response.ok) throw new ServerError("failed");
+  let body: unknown;
+  try {
+    body = await json(response);
+  } catch {
+    throw new ServerError("failed");
+  }
+  const intent = parseLinksIntent(body, links.length);
+  if (!intent) throw new ServerError("failed");
+  return intent;
+}
+
+const SCOPES = ["item", "collection"];
+const GROUPINGS = ["grouped", "individual"];
+
+/**
+ * The intent answer for ``count`` links, read strictly (B01): ``null`` unless it is exactly what
+ * DownloadPulse says (``ApplicationService.submission_intent``). Its ``members`` are the links
+ * sent, one each (a browser sends no alternate rows); each asked link is a position among them,
+ * once, offering exactly the two scopes (Single video, Entire playlist), each once; each playlist
+ * is a position, once; the groupings, when said, are known ones. Anything else is no answer --
+ * never an empty question, never a reason to send as before.
+ */
+export function parseLinksIntent(body: unknown, count: number): LinksIntent | null {
+  const record = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value);
+  const position = (value: unknown): value is number =>
+    typeof value === "number" && Number.isInteger(value) && value >= 0 && value < count;
+  const distinct = (values: unknown[]): boolean => new Set(values).size === values.length;
+  if (!record(body) || body["members"] !== count || !Number.isInteger(count) || count < 1) return null;
+  const asks = body["links"];
+  const collections = body["collections"];
+  if (!Array.isArray(asks) || !Array.isArray(collections)) return null;
+  const scoped: number[] = [];
+  for (const ask of asks) {
+    if (!record(ask) || !position(ask["index"]) || !Array.isArray(ask["choices"])) return null;
+    const scopes = ask["choices"].map((choice) => (record(choice) ? choice["scope"] : undefined));
+    if (scopes.length !== SCOPES.length || !distinct(scopes) || !scopes.every((scope) => SCOPES.includes(scope as string))) {
+      return null;
+    }
+    scoped.push(ask["index"]);
+  }
+  if (!distinct(scoped) || !collections.every(position) || !distinct(collections)) return null;
+  const groupings = body["groupings"];
+  if (groupings !== undefined && (!Array.isArray(groupings) || !distinct(groupings)
+      || !groupings.every((item) => GROUPINGS.includes(item as string)))) return null;
+  return {members: count, scoped, collections: collections as number[]};
 }
 
 /** One of this browser's downloads, as DebridPulse reports it (BROWSER_CLIENT.md §2a). */

@@ -650,7 +650,10 @@ async function listed(): Promise<Listed[]> {
   const cleared = await clearedFor(order);
   const entries = order.flatMap((server) => {
     const jobs = (stored[listKeys(server).jobs] ?? {}) as Record<string, Job>;
-    return Object.values(jobs).filter((job) => !isCleared(cleared[server]!, job, finished(job)))
+    // A playlist sent with Individual transfers: once its videos are chosen, each is a download of
+    // its own (listed as such); the playlist's own job acquires nothing and is not listed.
+    return Object.values(jobs).filter((job) => !(job.phase === "withdrawn" && job.reason === "handed_off"))
+      .filter((job) => !isCleared(cleared[server]!, job, finished(job)))
       .map((job) => ({job, server}));
   });
   if (order.length < 2) return entries.sort((a, b) => b.job.cursor - a.job.cursor);
