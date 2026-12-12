@@ -113,7 +113,7 @@ test("no silent downgrade: plain HTTP is explained on a private network, refused
     const field = () => popup.getByLabel("Server address").filter({visible: true});
     // A private-network http:// address: the warning first, the address in the literal colour.
     await field().fill("http://192.168.1.20:8095");
-    await popup.getByRole("button", {name: "Connect to this server"}).click();
+    await popup.getByRole("button", {name: "Connect to server"}).click();
     await expect(popup.getByText("Connect without encryption?")).toBeVisible();
     await expect(popup.getByTestId("insecure-text").locator(".dp-literal")).toHaveText("http://192.168.1.20:8095");
     await expect(popup.getByRole("button", {name: "Connect without encryption"})).toBeVisible();
@@ -122,7 +122,7 @@ test("no silent downgrade: plain HTTP is explained on a private network, refused
     await expect(popup.getByRole("button", {name: "Check again"})).toBeVisible();
     // Tailscale's range is also carrier-grade NAT's: allowed, and said (1.0.3).
     await field().fill("http://100.101.2.3:8095");
-    await popup.getByRole("button", {name: "Connect to this server"}).click();
+    await popup.getByRole("button", {name: "Connect to server"}).click();
     await expect(popup.getByText("Connect without encryption?")).toBeVisible();
     await expect(popup.getByTestId("insecure-shared-range")).toHaveText(
       "Tailscale uses addresses from 100.64 to 100.127, but some internet providers use them too, for networks shared with their other customers. Continue only if this is your own Tailscale network.");
@@ -130,12 +130,12 @@ test("no silent downgrade: plain HTTP is explained on a private network, refused
     await expect(popup.getByRole("button", {name: "Check again"})).toBeVisible();
     // An internet http:// address: refused.
     await field().fill("http://downloadpulse.example.com");
-    await popup.getByRole("button", {name: "Connect to this server"}).click();
+    await popup.getByRole("button", {name: "Connect to server"}).click();
     await expect(popup.getByTestId("failure")).toHaveText("This server must use HTTPS. Plain HTTP is only allowed on your own network.");
     // A private-network address without a scheme: HTTPS only, and how to choose HTTP.
     await popup.getByRole("button", {name: "Connect again"}).click();
     await field().fill("192.168.1.20:8095");
-    await popup.getByRole("button", {name: "Connect to this server"}).click();
+    await popup.getByRole("button", {name: "Connect to server"}).click();
     await expect(popup.getByTestId("failure")).toHaveText(
       "That server can't be reached over HTTPS. If it doesn't use HTTPS, enter its address starting with http:// to connect without encryption.",
       {timeout: 15_000});
@@ -295,7 +295,7 @@ test("nothing on this computer: Check again, then a named server @ci", async () 
     await popup.getByRole("button", {name: "Check again"}).click();
     await expect(popup.getByRole("button", {name: "Check again"})).toBeVisible();
     await popup.getByLabel("Server address").filter({visible: true}).fill(`http://localhost:${fake.port}`);
-    await popup.getByRole("button", {name: "Connect to this server"}).click();
+    await popup.getByRole("button", {name: "Connect to server"}).click();
     await expect(popup.getByTestId("code")).toHaveText("ABCD-0001");
     fake.answer("approved");
     await popup.getByRole("button", {name: "Not now"}).click({timeout: 15_000});
@@ -317,7 +317,7 @@ test("a server that names the protocol by its previous name connects", async () 
     await popup.getByRole("button", {name: "Connect to DownloadPulse", exact: true}).click();
     await popup.getByRole("button", {name: "Agree and continue"}).click();
     await popup.getByLabel("Server address").filter({visible: true}).fill(`http://localhost:${fake.port}`);
-    await popup.getByRole("button", {name: "Connect to this server"}).click();
+    await popup.getByRole("button", {name: "Connect to server"}).click();
     await expect(popup.getByTestId("code")).toBeVisible();
     fake.answer("approved");
     await popup.getByRole("button", {name: "Not now"}).click({timeout: 15_000});
@@ -346,7 +346,7 @@ for (const [mode, answer, text] of [
       await popup.getByRole("button", {name: "Connect to DownloadPulse", exact: true}).click();
       await popup.getByRole("button", {name: "Agree and continue"}).click();
       await popup.getByLabel("Server address").filter({visible: true}).fill(`http://localhost:${fake.port}`);
-      await popup.getByRole("button", {name: "Connect to this server"}).click();
+      await popup.getByRole("button", {name: "Connect to server"}).click();
       if (answer) {
         await expect(popup.getByTestId("code")).toBeVisible();
         fake.answer(answer);

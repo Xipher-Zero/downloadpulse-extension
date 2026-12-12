@@ -10,7 +10,8 @@
 // WS-E2 B10).
 
 import {consent} from "./consent";
-import {effectiveAddress, readSession, ServerError, type Failure, type Session} from "./server";
+import {effectiveAddress, isLocal, readSession, ServerError, type Failure, type Session} from "./server";
+import {SERVER_APPEARANCE} from "./appearance";
 import {secret, setSecret} from "./secrets";
 import {SERVER_STATE, stateKey} from "./server-state";
 import {forgetCleared} from "./cleared";
@@ -82,6 +83,8 @@ const PAIRING = "pairing";
 const ORDER = "serverOrder";
 const NAMES = "serverNames";
 const IDS = "serverIds";
+/** Each server's browser notifications, by origin (1.0.17, EC09): this browser only. */
+const NOTIFY = "serverNotify";
 
 /** Where a server's browser token is kept (IndexedDB, secrets.ts). */
 const tokenSlot = (server: string): `token@${string}` => `token@${server}`;
@@ -249,8 +252,14 @@ export function upgradeConnections(): Promise<void> {
     const names = displayNames(order, (stored[NAMES] as Record<string, string> | undefined) ?? {});
     const ids = {...((stored[IDS] as Record<string, string> | undefined) ?? {})};
     for (const server of order) ids[server] ||= newId();
+    // Each server connected before notifications were its own keeps the one choice they all had
+    // (EC09): written once, never over a server's own.
+    const notify = await storedNotify();
+    const legacy = await legacyNotify();
+    for (const server of order) notify[server] ??= {...legacy};
     await chrome.storage.local.set({[ORDER]: order, [NAMES]: names,
-      [IDS]: Object.fromEntries(order.map((server) => [server, ids[server]!]))});
+      [IDS]: Object.fromEntries(order.map((server) => [server, ids[server]!])),
+      [NOTIFY]: Object.fromEntries(order.map((server) => [server, notify[server]!]))});
   });
 }
 
@@ -293,14 +302,18 @@ export function saveConnection(value: Connection, browserToken: string): Promise
       names[value.server] = nameFromHost(value.server, Object.values(names));
     }
     ids[value.server] ||= newId();
+    // Its notifications (EC09), once: a new connection gets its kind's defaults; a renewed one keeps its
+    // own, or (connected before they were its own) the one choice every server had.
+    const notify = await storedNotify();
+    notify[value.server] ??= value.server in all ? await legacyNotify() : newNotify(value.server);
     const chosen = stored[ACTIVE] as string | undefined;
     await chrome.storage.local.set({[CONNECTIONS]: {...all, [value.server]: value}, [ORDER]: order, [NAMES]: names,
-      [IDS]: ids, ...(chosen && all[chosen] ? {} : {[ACTIVE]: value.server})});
+      [IDS]: ids, [NOTIFY]: notify, ...(chosen && all[chosen] ? {} : {[ACTIVE]: value.server})});
   });
 }
 
 /** What a DownloadPulse takes with a link: its session's capabilities. */
-export type Capabilities = Pick<Session, "videoCookies" | "referrer" | "submissionIntent">;
+export type Capabilities = Pick<Session, "videoCookies" | "referrer" | "submissionIntent" | "telemetry">;
 
 /**
  * ``server``'s capabilities as its session last said, kept with its other state for this
@@ -312,15 +325,21 @@ export type Capabilities = Pick<Session, "videoCookies" | "referrer" | "submissi
  */
 export function keepCapabilities(server: string, browserToken: string, session: Capabilities): Promise<boolean> {
   const value: Capabilities = {videoCookies: session.videoCookies, referrer: session.referrer,
-    submissionIntent: session.submissionIntent};
+    submissionIntent: session.submissionIntent, telemetry: session.telemetry};
   const key = stateKey(server, "capabilities");
   return whileConnectedWith(server, browserToken, async () => {
     const kept = (await chrome.storage.session.get(key))[key] as Capabilities | undefined;
     if (kept?.videoCookies !== value.videoCookies || kept?.referrer !== value.referrer
-        || kept?.submissionIntent !== value.submissionIntent) {
+        || kept?.submissionIntent !== value.submissionIntent || kept?.telemetry !== value.telemetry) {
       await chrome.storage.session.set({[key]: value});
     }
   });
+}
+
+/** ``server``'s capabilities as kept now, without asking (``null``: none kept yet). */
+export async function keptCapabilities(server: string): Promise<Capabilities | null> {
+  const key = stateKey(server, "capabilities");
+  return ((await chrome.storage.session.get(key))[key] as Capabilities | undefined) ?? null;
 }
 
 /** ``server``'s kept capabilities dropped (a send carrying them was refused): read again when next needed. */
@@ -332,10 +351,11 @@ export async function capabilities(server: string, browserToken: string): Promis
   const key = stateKey(server, "capabilities");
   const kept = (await chrome.storage.session.get(key))[key] as Capabilities | undefined;
   // Kept by an earlier version, before it knew to ask: read again, never assumed.
-  if (kept && typeof kept.submissionIntent === "boolean") return kept;
+  if (kept && typeof kept.submissionIntent === "boolean" && typeof kept.telemetry === "boolean") return kept;
   const session = await readSession(server, browserToken);
   await keepCapabilities(server, browserToken, session);
-  return {videoCookies: session.videoCookies, referrer: session.referrer, submissionIntent: session.submissionIntent};
+  return {videoCookies: session.videoCookies, referrer: session.referrer, submissionIntent: session.submissionIntent,
+    telemetry: session.telemetry};
 }
 
 export async function pairing(): Promise<Pairing | null> {
@@ -390,13 +410,16 @@ async function forget(revoked: boolean, target: string): Promise<void> {
   await setSecret(`identity@${target}`, null);   // whether it proves its identity, for that token (identity.ts)
   const {[target]: _forgotten, ...rest} = all;
   const next = wasDefault ? successor(order, target) : null;
-  const stored = await chrome.storage.local.get([NAMES, IDS]);
+  const stored = await chrome.storage.local.get([NAMES, IDS, NOTIFY, SERVER_APPEARANCE]);
   const {[target]: _name, ...names} = (stored[NAMES] as Record<string, string> | undefined) ?? {};
   const {[target]: _id, ...ids} = (stored[IDS] as Record<string, string> | undefined) ?? {};
+  // Its notifications and its appearance go with it: connected again, it is a new connection (EC09, EC06).
+  const {[target]: _notify, ...notify} = (stored[NOTIFY] as Record<string, Notify> | undefined) ?? {};
+  const {[target]: _look, ...looks} = (stored[SERVER_APPEARANCE] as Record<string, unknown> | undefined) ?? {};
   // The connections and the default change in one write: no reader ever sees a default
   // whose connection is already gone.
   await chrome.storage.local.set({[CONNECTIONS]: rest, [ORDER]: order.filter((item) => item !== target),
-    [NAMES]: names, [IDS]: ids, ...(wasDefault && next ? {[ACTIVE]: next} : {})});
+    [NAMES]: names, [IDS]: ids, [NOTIFY]: notify, [SERVER_APPEARANCE]: looks, ...(wasDefault && next ? {[ACTIVE]: next} : {})});
   if (wasDefault) {
     await chrome.storage.local.remove(["appearance", ...(next ? [] : [ACTIVE])]);
     await chrome.storage.session.remove(["focusJob", "focusServer"]);
@@ -406,4 +429,70 @@ async function forget(revoked: boolean, target: string): Promise<void> {
   // The last server gone: the popup says why (with others left, it shows them).
   const last = Object.keys(rest).length === 0;
   if (revoked && last) await chrome.storage.session.set({[PAIRING]: {state: "failed", failure: "unauthorized"} satisfies Pairing});
+}
+
+// ── each server's browser notifications (1.0.17, EC09) ──────────────────
+
+/** The three kinds a download's notification is (monitor.ts ``notice``). */
+export type NotifyKind = "completed" | "failed" | "attention";
+export type Notify = Record<NotifyKind, boolean>;
+export const NOTIFY_KINDS: readonly NotifyKind[] = ["completed", "failed", "attention"];
+
+/** A stored choice, as written by this owner: three booleans, else none. */
+function wellFormed(value: unknown): Notify | null {
+  const given = value as Partial<Notify> | null;
+  return given && typeof given === "object" && NOTIFY_KINDS.every((kind) => typeof given[kind] === "boolean")
+    ? {completed: given.completed!, failed: given.failed!, attention: given.attention!} : null;
+}
+
+async function storedNotify(): Promise<Record<string, Notify>> {
+  const stored = (await chrome.storage.local.get(NOTIFY))[NOTIFY] as Record<string, unknown> | undefined;
+  return Object.fromEntries(Object.entries(stored ?? {}).flatMap(([server, value]) => {
+    const notify = wellFormed(value);
+    return notify ? [[server, notify]] : [];
+  }));
+}
+
+/**
+ * The one choice every server had before (settings.ts ``notify``, each kind on unless switched off):
+ * read only to carry it to the servers connected then. Never written again, so an earlier version
+ * of the extension, installed again, still finds it.
+ */
+async function legacyNotify(): Promise<Notify> {
+  const stored = ((await chrome.storage.local.get("settings"))["settings"] as {notify?: Partial<Notify>} | undefined)?.notify;
+  return Object.fromEntries(NOTIFY_KINDS.map((kind) => [kind, typeof stored?.[kind] === "boolean" ? stored[kind]! : true])) as Notify;
+}
+
+/**
+ * A newly connected server's choice (operator, EC09): DownloadPulse on this computer says its own
+ * status there, so none; a server elsewhere, its finished and needs-attention downloads. "This
+ * computer" is ``isLocal``, the one test of a loopback address: a server on the network is elsewhere.
+ */
+function newNotify(server: string): Notify {
+  return isLocal(server) ? {completed: false, failed: false, attention: false} : {completed: true, failed: false, attention: true};
+}
+
+/**
+ * ``server``'s notifications: its own choice. A saved server without one yet (connected before they
+ * were its own, the upgrade not written yet) has the one choice every server had, as the upgrade gives it.
+ */
+export async function notifications(server: string): Promise<Notify> {
+  return (await storedNotify())[server] ?? legacyNotify();
+}
+
+/** Every saved server's notifications, by origin (Settings). */
+export async function everyNotify(): Promise<Record<string, Notify>> {
+  const stored = await storedNotify();
+  const legacy = await legacyNotify();
+  return Object.fromEntries(Object.keys(await connections()).map((server) => [server, stored[server] ?? {...legacy}]));
+}
+
+/** One kind of ``server``'s notifications switched on or off (Settings), while it is saved. */
+export function setNotify(server: string, kind: NotifyKind, on: boolean): Promise<void> {
+  return serialized(async () => {
+    if (!((await connections())[server]) || !NOTIFY_KINDS.includes(kind)) return;
+    const notify = await storedNotify();
+    notify[server] = {...(notify[server] ?? await legacyNotify()), [kind]: on};
+    await chrome.storage.local.set({[NOTIFY]: notify});
+  });
 }

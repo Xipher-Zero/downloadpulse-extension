@@ -54,7 +54,7 @@
     "description": "Popup: example in the server address field."
   },
   "popupConnectServer": {
-    "message": "Connect to this server",
+    "message": "Connect to server",
     "description": "Popup button: connect to the address entered."
   },
   "popupWaiting": {
@@ -244,12 +244,28 @@
     "description": "A download's state."
   },
   "jobPausedHere": {
-    "message": "Paused from this browser",
-    "description": "A download's state: this browser paused it."
+    "message": "Paused (From this browser)",
+    "description": "A download's state and who paused it: this browser paused it."
   },
   "jobPausedServer": {
-    "message": "Paused in DownloadPulse",
-    "description": "A download's state: paused by someone in DownloadPulse, or everything is paused."
+    "message": "Paused (In DownloadPulse)",
+    "description": "A download's state and who paused it: paused by someone in DownloadPulse."
+  },
+  "jobPausedAdmin": {
+    "message": "Paused (By administrator)",
+    "description": "A download's state and who paused it: everything is paused in DownloadPulse (by its administrator)."
+  },
+  "jobStoppedHere": {
+    "message": "Stopped (From this browser)",
+    "description": "A download's state and who stopped it: this browser stopped it (its progress was discarded; resuming restarts it)."
+  },
+  "jobStoppedServer": {
+    "message": "Stopped (In DownloadPulse)",
+    "description": "A download's state and who stopped it: stopped by someone in DownloadPulse (its progress was discarded)."
+  },
+  "jobStoppedAdmin": {
+    "message": "Stopped (By administrator)",
+    "description": "A download's state and who stopped it: stopped when everything was paused in DownloadPulse (by its administrator)."
   },
   "jobNeedsAttention": {
     "message": "Needs attention in DownloadPulse",
@@ -412,6 +428,10 @@
   "optionsNotifications": {
     "message": "Notifications",
     "description": "Settings: section heading."
+  },
+  "optionsNotifyEach": {
+    "message": "Choose which browser notifications to receive from each DownloadPulse.",
+    "description": "Settings, Notifications: above one card per connected DownloadPulse, each with its own notification switches."
   },
   "optionsNotifyCompleted": {
     "message": "When a download finishes",

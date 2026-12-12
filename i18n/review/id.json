@@ -92,8 +92,8 @@
       ]
     },
     "popupConnectServer": {
-      "source": "6a8a0d54708b071f",
-      "translation": "b5698fc0a15a246e",
+      "source": "de6cce08571e37e1",
+      "translation": "2685c0124521a9a7",
       "provenance": [
         "ai-generated",
         "ai-review"
@@ -448,16 +448,16 @@
       ]
     },
     "jobPausedHere": {
-      "source": "387f58addcc2209c",
-      "translation": "aeb12ac2d9cbf834",
+      "source": "742f72e2c288ce39",
+      "translation": "6e826cb2a6a1feb1",
       "provenance": [
         "ai-generated",
         "ai-review"
       ]
     },
     "jobPausedServer": {
-      "source": "7bcaa5b855bd0a2f",
-      "translation": "f33e68e91a5b2916",
+      "source": "e5e01bda736b6243",
+      "translation": "4451017793750336",
       "provenance": [
         "ai-generated",
         "ai-review"
@@ -1998,6 +1998,46 @@
       ],
       "source": "d8c9bbef8e06923b",
       "translation": "8c41ed26c4787059"
+    },
+    "jobPausedAdmin": {
+      "source": "a6ab76cf71495358",
+      "translation": "d189cd4f09138c0e",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "jobStoppedHere": {
+      "source": "a9937557ce33de1f",
+      "translation": "33906cee3c6622b2",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "jobStoppedServer": {
+      "source": "151711c173c50e88",
+      "translation": "ff13238551661b56",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "jobStoppedAdmin": {
+      "source": "65b2bb963be66d13",
+      "translation": "d97f393b83bd6f2f",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "optionsNotifyEach": {
+      "source": "c2747e25aebbf09d",
+      "translation": "1894fc2d83d213aa",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
     }
   }
 }

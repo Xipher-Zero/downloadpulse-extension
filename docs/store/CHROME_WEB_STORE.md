@@ -7,7 +7,7 @@ Send the downloads the person chooses in their browser (links, files, video page
 - **Host permissions (http/https):** the download buttons shown beside links and video players on the pages the user browses. Fetching a `.torrent`, `.nzb` or indexer file with the user's existing session on the site serving it, to send that file to their DownloadPulse. Reaching the user's own DownloadPulse server or desktop application.
 - **storage:** connection details, settings and consent, kept in the browser.
 - **contextMenus:** the "Download with DownloadPulse" item.
-- **notifications:** download finished, failed or needs attention (user-switchable).
+- **notifications:** download finished, failed or needs attention (user-switchable for each connected DownloadPulse).
 - **alarms:** keeps checking downloads in progress.
 - **cookies:** when the user sends a video (and hasn't turned this off), the cookies their browser would send to that video's own address go with it, so their own DownloadPulse can download what they can watch. Only for that send, only that address's cookies, and only over HTTPS or to DownloadPulse on the same computer. The same applies to a browser download sent to DownloadPulse (opt-in), under the same Settings switch (1.0.4).
 - **Remote code:** none.

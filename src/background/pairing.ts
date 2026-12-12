@@ -7,9 +7,9 @@
 // shows the state, and an extension API call keeps the background alive
 // where a fetch alone does not (spike S2).
 
-import {saveAppearance} from "../shared/appearance";
+import {saveAppearance, saveServerAppearance} from "../shared/appearance";
 import {consented, deviceNameAllowed} from "../shared/consent";
-import {connections, defaultServer, deviceCode, keepCapabilities, mayConnect, saveConnection, setPairing} from "../shared/connection";
+import {connections, defaultServer, deviceCode, keepCapabilities, mayConnect, saveConnection, setPairing, whileConnectedWith} from "../shared/connection";
 import {settings} from "../shared/settings";
 import {message} from "../shared/i18n";
 import {
@@ -160,6 +160,8 @@ async function waitForApproval(origin: string, interval: number, expiresAt: numb
     await saveConnection({server: origin, tokenId: session.token.id, label: session.token.label,
       account: session.account.display_name, ...(plainHttp ? {plainHttp: true} : {})}, answer.token);
     await keepCapabilities(origin, answer.token, session);
+    // Its own appearance, its identity icon's (EC06): kept with this connection.
+    await whileConnectedWith(origin, answer.token, () => saveServerAppearance(origin, session.appearance));
     // The pages and the toolbar are drawn in the default server's colours (WS-X1): another server's never replace them.
     if ((await defaultServer()) === origin) await saveAppearance(session.appearance);
     // Newly connected: browser downloads to DownloadPulse are offered once (popup capture-offer),

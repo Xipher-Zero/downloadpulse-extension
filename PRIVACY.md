@@ -32,7 +32,7 @@ Nothing is sent before you agree to the disclosure shown when you first connect.
     - **Only:** to a DownloadPulse that says it accepts them; the sign-in only over HTTPS or to DownloadPulse on this computer once it has proved it is your DownloadPulse (below), **never over plain HTTP**. Never another site's cookies. Files smaller than the size you set (and, unless that size is 0, files whose size the browser doesn't know yet), the file types you list, `.torrent`/`.nzb`/`.meta4` files, and downloads made from a page's own data or by another extension always stay in the browser.
     - **In DownloadPulse:** kept only in memory, for that download, as for a video's sign-in above.
     - **Not in Firefox for Android:** it doesn't let extensions take over its downloads, so they always stay in the browser there, and the setting says so.
-- **While downloads run, or the extension's menu is open,** it asks your DownloadPulse for the status of the downloads sent from this browser, and for your DownloadPulse colour theme, so its pages match it.
+- **While downloads run, or the extension's menu is open,** it asks each connected DownloadPulse for the status of the downloads sent from this browser, and for your colour theme there, so the extension's pages match your default DownloadPulse and each DownloadPulse's icon shows its own theme. While the menu is open and one of those downloads is downloading, it also asks that DownloadPulse twice a second for those downloads' progress, speed and remaining time (DownloadPulse 1.0.15 and later).
 - **When you choose to:** pausing, resuming or removing a download sent from this browser; bringing the DownloadPulse desktop application's window forward; disconnecting.
 
 A connection made before you agreed to this disclosure (for example, by an earlier version), or one that no longer meets the transport rules below, is held: nothing is sent with it until you agree, or choose plain HTTP for a server on your network. A connection to a server over plain HTTP across the internet is forgotten.
@@ -48,9 +48,9 @@ Stored by the extension in your browser profile only:
 - for a DownloadPulse that proves it is yours (above): that it does, with the connection's ID and a one-way digest of the connection key (DownloadPulse keeps the same digest), in the same storage as the key;
 - the server's address, your DownloadPulse account's display name (which may be your name or user name) and the connection's name;
 - with more than one DownloadPulse (up to three): the short name you give each one, the order you put them in, and which one is your default. These are never sent to any server;
-- your settings;
+- your settings, including which notifications each connected DownloadPulse may show (never sent to any server);
 - your agreement to the disclosure;
-- your DownloadPulse theme's palette names;
+- the palette names of your theme on each connected DownloadPulse;
 - while a browser download is held for DownloadPulse (see above): **its full address**, when it started, which DownloadPulse it was sent to and that download's number there, and when DownloadPulse was last seen downloading it or holding it paused. It is kept across browser restarts so the browser's copy can still be cancelled or resumed, and deleted as soon as that happens: when DownloadPulse finishes or can't finish it, when DownloadPulse hasn't been downloading it for 10 minutes (unless it is paused there), when you remove it, when you resume or cancel it in the browser, when you disconnect from that DownloadPulse, when you turn sending browser downloads off, or when the downloads permission is taken back. If you take the downloads permission back in the browser's own settings, a download still held stays paused in the browser's list; resume it there.
 - the downloads you took off the list of sent downloads (with **Clear finished downloads** or **Remove from list**): each one's number in that DownloadPulse and how far it had changed then, so they stay off the list after the browser restarts. At most 500 for each DownloadPulse, the most recent; deleted when you disconnect from that DownloadPulse.
 
@@ -82,7 +82,7 @@ The extension does not run in private or incognito windows.
   - to reach your DownloadPulse.
 - **Storage:** to keep the items listed above.
 - **Context menus:** the "Download with DownloadPulse" item (not in Firefox for Android, which has no such menu).
-- **Notifications:** download finished, failed or needs attention, each switchable in Settings.
+- **Notifications:** download finished, failed or needs attention, each switchable for each connected DownloadPulse in Settings.
 - **Alarms:** to keep checking downloads in progress.
 - **Cookies:** to send your sign-in on a video's site with a video you send, and on a download's site with a browser download sent to DownloadPulse, as described above. Read only: the extension never sets or removes a cookie, never reads one for a link, file or selection you send by hand, and never keeps one. On by default, switchable in Settings ("Send my sign-in on the site with videos and browser downloads"), for videos and browser downloads alike.
 - **Downloads (optional, asked for only when you turn on sending browser downloads):** to see the downloads this browser starts, hold one while DownloadPulse answers, and cancel the browser's copy once DownloadPulse has it. Turning the setting off resumes any download still held and gives the permission back.

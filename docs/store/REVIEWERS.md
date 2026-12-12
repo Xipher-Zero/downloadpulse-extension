@@ -10,7 +10,7 @@ Alternatively, install the DownloadPulse desktop application for your platform (
    - Click the toolbar button, then **Connect to DownloadPulse**.
    - Read the disclosure and press **Agree and continue**.
    - With the desktop application running: the extension says **DownloadPulse found on this computer**. Choose **This computer**, then **Connect**.
-   - With the test instance: choose **Remote server**, enter the test instance's HTTPS address in **Server address**, then **Connect**. (When no DownloadPulse is found on this computer, the extension shows the **Server address** field directly; enter the address there and choose **Connect to this server**.)
+   - With the test instance: choose **Remote server**, enter the test instance's HTTPS address in **Server address**, then **Connect**. (When no DownloadPulse is found on this computer, the extension shows the **Server address** field directly; enter the address there and choose **Connect to server**.)
    - A DownloadPulse tab opens on **Connect a browser**. Sign in (test instance only), check the code matches the one the extension shows, and choose **Connect**.
    - The extension asks once **Send downloads to DownloadPulse?** (1.0.2). **Send them to DownloadPulse** asks the browser for the optional `downloads` permission; **Not now** leaves downloads in the browser (it can be turned on later from the popup's switch or Settings). The extension then shows **Connected** and the account's name.
 2. **Send a download:**

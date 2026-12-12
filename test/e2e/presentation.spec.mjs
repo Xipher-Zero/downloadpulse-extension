@@ -73,7 +73,7 @@ async function addServer(fake) {
   await popup.getByTestId("add-server").click();
   await expect(popup.locator('section[data-state="not_found"]')).toBeVisible({timeout: 10_000});
   await popup.getByLabel("Server address").filter({visible: true}).fill(`http://localhost:${fake.port}`);
-  await popup.getByRole("button", {name: "Connect to this server"}).click();
+  await popup.getByRole("button", {name: "Connect to server"}).click();
   await expect(popup.getByTestId("code")).toBeVisible();
   fake.answer("approved");
   await expect(popup.locator('section[data-state="connected"]')).toBeVisible({timeout: 15_000});
@@ -99,6 +99,21 @@ async function addJobs(count) {
     await add.click();
     await expect(jobs.locator("li")).toHaveCount(start + i);
   }
+}
+
+/** From the content's inline end to the scrollbar's inline start, in ``selector`` (it must show one). */
+function gapToBar(selector, content) {
+  return popup.locator(selector).evaluate((el, child) => {
+    const style = getComputedStyle(el);
+    const rtl = style.direction === "rtl";
+    const [start, end] = [parseFloat(style.borderLeftWidth), parseFloat(style.borderRightWidth)];
+    const bar = el.offsetWidth - el.clientWidth - start - end;
+    if (bar <= 0) return "no scrollbar";
+    const box = el.getBoundingClientRect();
+    const item = el.querySelector(child).getBoundingClientRect();
+    // The scrollbar is at the inline end: right in LTR, left in RTL (where clientLeft includes it).
+    return Math.round(rtl ? item.left - (box.left + start + bar) : box.right - end - bar - item.right);
+  }, content);
 }
 
 async function openSettings() {
@@ -227,6 +242,20 @@ test("the list and Settings scroll on their own, with one scrollbar: the native 
   expect(settings.right).toBeCloseTo(list.right, 0);
   expect(settings.bottom).toBeLessThanOrEqual(600);
   expect({thumb: settings.thumb, track: settings.track, radius: settings.radius}).toEqual({thumb: list.thumb, track: list.track, radius: list.radius});
+  // EC01: 6px between what scrolls and its scrollbar, the list's and Settings', either way round.
+  for (const dir of ["ltr", "rtl"]) {
+    await popup.evaluate((value) => { document.documentElement.dir = value; }, dir);
+    for (const [selector, content] of [['[data-view="settings"]', ':scope > section:not([hidden])']]) {
+      expect(await gapToBar(selector, content), `${selector} ${dir}`).toBe(6);
+    }
+  }
+  await popup.getByRole("button", {name: "Back"}).click();
+  for (const dir of ["ltr", "rtl"]) {
+    await popup.evaluate((value) => { document.documentElement.dir = value; }, dir);
+    expect(await gapToBar('[data-testid="jobs"]', ':scope > li'), `list ${dir}`).toBe(6);
+  }
+  await popup.evaluate(() => { document.documentElement.dir = "ltr"; });
+  await openSettings();
   // The header stays where it was while Settings scrolls.
   const header = () => popup.getByRole("button", {name: "Back"}).boundingBox();
   const before = await header();

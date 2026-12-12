@@ -42,3 +42,12 @@ export const PALETTES: Record<Mode, Record<string, Tokens>> = {
 };
 
 export const NATIVE: Record<Mode, string> = {dark: "debridpulse-dark", light: "debridpulse-light"};
+
+/**
+ * ``id`` if it is one of ``mode``'s palettes here, else that mode's native one. A palette ID is
+ * remote data (DownloadPulse's answer): only an own entry of the catalog counts, never an
+ * inherited name such as "constructor".
+ */
+export function knownPalette(mode: Mode, id: unknown): string {
+  return typeof id === "string" && Object.hasOwn(PALETTES[mode], id) ? id : NATIVE[mode];
+}

@@ -42,7 +42,7 @@
     "message": "downloadpulse.example.com"
   },
   "popupConnectServer": {
-    "message": "Połącz z tym serwerem"
+    "message": "Połącz z serwerem"
   },
   "popupWaiting": {
     "message": "Na właśnie otwartej karcie DownloadPulse należy wybrać „Połącz”, aby dodać tę przeglądarkę."
@@ -187,10 +187,22 @@
     "message": "Pobieranie"
   },
   "jobPausedHere": {
-    "message": "Wstrzymano z tej przeglądarki"
+    "message": "Wstrzymano (Z tej przeglądarki)"
   },
   "jobPausedServer": {
-    "message": "Wstrzymano w DownloadPulse"
+    "message": "Wstrzymano (W DownloadPulse)"
+  },
+  "jobPausedAdmin": {
+    "message": "Wstrzymano (Przez administratora)"
+  },
+  "jobStoppedHere": {
+    "message": "Zatrzymano (Z tej przeglądarki)"
+  },
+  "jobStoppedServer": {
+    "message": "Zatrzymano (W DownloadPulse)"
+  },
+  "jobStoppedAdmin": {
+    "message": "Zatrzymano (Przez administratora)"
   },
   "jobNeedsAttention": {
     "message": "Wymaga uwagi w DownloadPulse"
@@ -317,6 +329,9 @@
   },
   "optionsNotifications": {
     "message": "Powiadomienia"
+  },
+  "optionsNotifyEach": {
+    "message": "Wybierz, które powiadomienia przeglądarki otrzymywać z każdego DownloadPulse."
   },
   "optionsNotifyCompleted": {
     "message": "Gdy pobieranie się zakończy"
@@ -460,7 +475,7 @@
     "message": "Połącz"
   },
   "welcomeLead": {
-    "message": "Wysyłaj pobrania z przeglądarki do DownloadPulse. DownloadPulse je pobiera — na tym komputerze lub na serwerze."
+    "message": "Wysyłaj pobrania z przeglądarki do DownloadPulse. DownloadPulse je pobiera: na tym komputerze lub na serwerze."
   },
   "welcomeHover": {
     "message": "Po najechaniu na link do pobrania pojawia się przycisk wysyłania."
@@ -521,7 +536,7 @@
     "message": "Wysyłane linki. Gdy link wskazuje plik, który mówi DownloadPulse, co pobrać (na przykład plik .torrent, .nzb lub Metalink), ta przeglądarka pobiera ten plik, korzystając z sesji logowania w jego witrynie, i wysyła sam plik; pliki cookie witryny nigdy nie są wysyłane."
   },
   "discloseVideo": {
-    "message": "W przypadku filmu — adres jego odtwarzacza oraz, o ile nie zostanie to wyłączone w Ustawieniach, sesja logowania w tej witrynie (jej pliki cookie dla tego adresu), aby DownloadPulse mógł pobrać to, co można obejrzeć. DownloadPulse przechowuje je tylko w pamięci, do zakończenia tego pobierania."
+    "message": "W przypadku filmu: adres jego odtwarzacza oraz, o ile nie zostanie to wyłączone w Ustawieniach, sesja logowania w tej witrynie (jej pliki cookie dla tego adresu), aby DownloadPulse mógł pobrać to, co można obejrzeć. DownloadPulse przechowuje je tylko w pamięci, do zakończenia tego pobierania."
   },
   "disclosePolling": {
     "message": "Podczas trwania pobrań ta przeglądarka sprawdza ich postęp w używanym DownloadPulse."
@@ -626,7 +641,7 @@
     "message": "Wysyłaj z filmami i pobraniami przeglądarki sesję logowania w witrynie (jej pliki cookie), aby można było pobierać filmy tylko dla członków i z ograniczeniem wiekowym oraz pliki wymagające zalogowania"
   },
   "discloseDownloads": {
-    "message": "Jeśli zostanie włączone wysyłanie pobrań z przeglądarki — adres każdego pobrania, strona, z której je rozpoczęto, oraz sesja logowania w tej witrynie (jej pliki cookie dla tego adresu), aby DownloadPulse mógł je pobrać tak, jak zrobiłaby to ta przeglądarka. DownloadPulse przechowuje je tylko w pamięci, do zakończenia tego pobierania."
+    "message": "Jeśli zostanie włączone wysyłanie pobrań z przeglądarki: adres każdego pobrania, strona, z której je rozpoczęto, oraz sesja logowania w tej witrynie (jej pliki cookie dla tego adresu), aby DownloadPulse mógł je pobrać tak, jak zrobiłaby to ta przeglądarka. DownloadPulse przechowuje je tylko w pamięci, do zakończenia tego pobierania."
   },
   "captureOfferTitle": {
     "message": "Wysyłać pobrania do DownloadPulse?"

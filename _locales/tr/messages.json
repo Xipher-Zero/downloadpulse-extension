@@ -42,7 +42,7 @@
     "message": "downloadpulse.example.com"
   },
   "popupConnectServer": {
-    "message": "Bu sunucuya bağlan"
+    "message": "Sunucuya bağlan"
   },
   "popupWaiting": {
     "message": "Az önce açılan DownloadPulse sekmesinde bu tarayıcıyı eklemek için Bağla'yı seçin."
@@ -187,10 +187,22 @@
     "message": "İndiriliyor"
   },
   "jobPausedHere": {
-    "message": "Bu tarayıcıdan duraklatıldı"
+    "message": "Duraklatıldı (Bu tarayıcıdan)"
   },
   "jobPausedServer": {
-    "message": "DownloadPulse'ta duraklatıldı"
+    "message": "Duraklatıldı (DownloadPulse'ta)"
+  },
+  "jobPausedAdmin": {
+    "message": "Duraklatıldı (Yönetici tarafından)"
+  },
+  "jobStoppedHere": {
+    "message": "Durduruldu (Bu tarayıcıdan)"
+  },
+  "jobStoppedServer": {
+    "message": "Durduruldu (DownloadPulse'ta)"
+  },
+  "jobStoppedAdmin": {
+    "message": "Durduruldu (Yönetici tarafından)"
   },
   "jobNeedsAttention": {
     "message": "DownloadPulse'ta müdahale gerekli"
@@ -317,6 +329,9 @@
   },
   "optionsNotifications": {
     "message": "Bildirimler"
+  },
+  "optionsNotifyEach": {
+    "message": "Her DownloadPulse'tan hangi tarayıcı bildirimlerini alacağınızı seçin."
   },
   "optionsNotifyCompleted": {
     "message": "Bir indirme tamamlandığında"

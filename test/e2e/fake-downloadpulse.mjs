@@ -36,7 +36,15 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     submissionIntent: false, intents: [],
     // ``intentFails``: it says it asks, then answers the question with "error" (500), "malformed" (200, no
     // answer) or "nested" (200, asking a position that was never sent).
-    intentFails: null};
+    intentFails: null,
+    // ``telemetry``: a DownloadPulse 1.0.15 that reads its downloading jobs' figures now
+    // (capabilities.telemetry, GET /api/browser/v1/telemetry); off, an older one. ``live`` holds
+    // each job's figures as read now -- moved by ``setLive``, never advancing the listing's cursor,
+    // as a speed alone never does there -- and ``telemetryReads`` when each read came.
+    telemetry: false, live: new Map(), telemetryReads: [],
+    // Its telemetry alone impaired (B01, B02): ``telemetryDelay`` ms before it answers (longer than the
+    // extension waits: unanswered), or ``telemetryFail`` (a 500) -- its listing unaffected.
+    telemetryDelay: 0, telemetryFail: false};
   // A job's public view (DebridPulse BROWSER_CLIENT.md §2a), moved by ``setJob``.
   const touch = (view) => { view.cursor = ++state.seq; state.views.set(view.id, view); return view; };
   const server = http.createServer(async (req, res) => {
@@ -133,6 +141,7 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
         // nothing); 1.0.2 also takes the page they came from (``referrer``).
         ...(state.videoCookies || state.referrer || state.identity || state.submissionIntent ? {capabilities: {
           ...(state.identity ? {identity: 1} : {}),
+          ...(state.telemetry ? {telemetry: 1} : {}),
           ...(state.submissionIntent ? {submission_intent: 1} : {}),
           ...(state.videoCookies ? {cookies: {max_count: 300, max_bytes: 32768, sources: ["links"]}} : {}),
           ...(state.referrer ? {referrer: {max_length: 2048, sources: ["links"]}} : {})}} : {})});
@@ -194,6 +203,15 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       if (state.listDelay) return setTimeout(() => send(200, answer), state.listDelay);
       return send(200, answer);
     }
+    if (url.pathname === "/api/browser/v1/telemetry" && req.method === "GET" && state.telemetry) {
+      if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
+      state.telemetryReads.push(Date.now());
+      if (state.telemetryFail) return send(500, {detail: "Internal Server Error"});
+      const jobs = [...state.views.values()].filter((view) => view.reason === "downloading" && state.live.has(view.id))
+        .map((view) => ({id: view.id, ...state.live.get(view.id)}));
+      if (state.telemetryDelay) return setTimeout(() => send(200, {jobs}), state.telemetryDelay);
+      return send(200, {jobs});
+    }
     const control = /^\/api\/browser\/v1\/jobs\/([^/]+)\/(controls|withdraw)$/.exec(url.pathname);
     if (control && req.method === "POST") {
       const view = state.views.get(decodeURIComponent(control[1]));
@@ -218,6 +236,9 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     state, port: server.address().port,
     setJob(id, fields) {
       return touch({...state.views.get(id), ...fields});
+    },
+    setLive(id, figures) {
+      state.live.set(id, figures);
     },
     answer(status) {
       for (const pairing of state.pairings.values()) if (pairing.status === "pending") pairing.status = status;

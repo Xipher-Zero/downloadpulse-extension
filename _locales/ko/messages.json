@@ -42,7 +42,7 @@
     "message": "downloadpulse.example.com"
   },
   "popupConnectServer": {
-    "message": "이 서버에 연결"
+    "message": "서버에 연결"
   },
   "popupWaiting": {
     "message": "방금 열린 DownloadPulse 탭에서 ‘연결’을 선택해 이 브라우저를 추가하세요."
@@ -187,10 +187,22 @@
     "message": "다운로드 중"
   },
   "jobPausedHere": {
-    "message": "이 브라우저에서 일시 중지됨"
+    "message": "일시 중지됨 (이 브라우저)"
   },
   "jobPausedServer": {
-    "message": "DownloadPulse에서 일시 중지됨"
+    "message": "일시 중지됨 (DownloadPulse)"
+  },
+  "jobPausedAdmin": {
+    "message": "일시 중지됨 (관리자)"
+  },
+  "jobStoppedHere": {
+    "message": "중지됨 (이 브라우저)"
+  },
+  "jobStoppedServer": {
+    "message": "중지됨 (DownloadPulse)"
+  },
+  "jobStoppedAdmin": {
+    "message": "중지됨 (관리자)"
   },
   "jobNeedsAttention": {
     "message": "DownloadPulse에서 확인 필요"
@@ -317,6 +329,9 @@
   },
   "optionsNotifications": {
     "message": "알림"
+  },
+  "optionsNotifyEach": {
+    "message": "각 DownloadPulse에서 받을 브라우저 알림을 선택합니다."
   },
   "optionsNotifyCompleted": {
     "message": "다운로드가 완료되었을 때"

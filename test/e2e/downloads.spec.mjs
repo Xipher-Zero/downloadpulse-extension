@@ -171,15 +171,15 @@ test("a sent download: its name on one line, its status in DownloadPulse's colou
   });
   expect(done).toEqual({fill: "rgb(0, 230, 118)", full: true, word: "Done", colour: "rgb(0, 230, 118)", right: true, middle: true, line: true});
   dp.setJob(id, {phase: "failed", reason: "acquisition_failed", actionability: "operator"});
-  // A failed download's status stands alone on its line, centred in the row.
-  const centred = () => row(id).evaluate((li) => {
+  // A failed download's status stands alone on its line, 8px in from the title like every status
+  // saying why a download is not moving (EC03), no longer centred.
+  const indented = () => row(id).evaluate((li) => {
     const range = document.createRange();
     range.selectNodeContents(li.querySelector(".dp-job__status"));
-    const text = range.getBoundingClientRect(), box = li.getBoundingClientRect();
-    return Math.abs((text.left + text.right) / 2 - (box.left + box.right) / 2) <= 1.5;
+    return Math.round(range.getBoundingClientRect().left - li.querySelector(".dp-job__name").getBoundingClientRect().left);
   });
   await expect(row(id)).toHaveAttribute("data-tone", "failed");
-  await expect.poll(centred).toBe(true);
+  await expect.poll(indented).toBe(8);
 });
 
 test("@ci the speed is DownloadPulse's own, before the estimate; it follows each listing and never moves the estimate, in en, fr and ar (1.0.13)", async () => {
@@ -249,6 +249,167 @@ test("@ci the speed is DownloadPulse's own, before the estimate; it follows each
   await expect(row(id).locator(".dp-job__speed")).toHaveCount(0);
 });
 
+test("@ci live while the popup is open: DownloadPulse 1.0.15's figures twice a second, written in place, only while downloading (EC07)", async () => {
+  test.setTimeout(60_000);
+  const id = await sendArchive();
+  const MB = 1024 * 1024;
+  const estimate = (seconds) => ({seconds, held: false, estimated: false, indeterminate: false});
+  dp.setJob(id, {phase: "processing", reason: "downloading", progress: {percent: 10, effective: {percent: 10}},
+    estimate: estimate(600), bytes_per_second: 1 * MB});
+  await expect.poll(() => stateOf(id)).toBe("Downloading · 1.00 MB/s · ETA: 10:00");
+  // An older DownloadPulse (no telemetry): never asked.
+  await popup.waitForTimeout(1500);
+  expect(dp.state.telemetryReads).toHaveLength(0);
+  // 1.0.15: it says it reads them now (its next session answer, kept by the background).
+  dp.state.telemetry = true;
+  dp.setLive(id, {progress: {percent: 20, effective: {percent: 20}}, estimate: estimate(300), bytes_per_second: 2 * MB});
+  await expect.poll(() => stateOf(id), {timeout: 15_000}).toBe("Downloading · 2.00 MB/s · ETA: 5:00");
+  // Each change seen, in place: the same row element, its text rewritten; the listing never moved.
+  await row(id).evaluate((li) => {
+    li.dataset.ec07 = "same";
+    window.ec07 = [];
+    const value = li.querySelector(".dp-job__speed-value");
+    new MutationObserver(() => window.ec07.push({at: performance.now(), text: value.textContent}))
+      .observe(value, {childList: true, characterData: true, subtree: true});
+  });
+  const seq = dp.state.seq;
+  const listed = dp.state.listPolls.length;
+  const latencies = [];
+  for (const [index, figure] of [[1, 3], [2, 4], [3, 5], [4, 6]]) {
+    const set = Date.now();
+    dp.setLive(id, {progress: {percent: 20 + index * 10, effective: {percent: 20 + index * 10}},
+      estimate: estimate(300 - index * 30), bytes_per_second: figure * MB});
+    await expect.poll(() => row(id).locator(".dp-job__speed-value").textContent(), {intervals: [25]})
+      .toBe(`${figure}.00 MB/s`);
+    latencies.push(Date.now() - set);
+  }
+  await expect(row(id).getByRole("progressbar")).toHaveAttribute("aria-valuenow", "60");
+  await expect(row(id).locator("[data-testid='percent']")).toHaveText("60%");
+  await expect.poll(() => stateOf(id)).toBe("Downloading · 6.00 MB/s · ETA: 3:00");
+  expect(await row(id).getAttribute("data-ec07")).toBe("same");
+  const samples = await popup.evaluate(() => window.ec07);
+  expect(new Set(samples.map((sample) => sample.text)).size).toBeGreaterThanOrEqual(4);
+  expect(dp.state.seq).toBe(seq);                          // a figure alone never moves the listing's cursor
+  for (const latency of latencies) expect(latency).toBeLessThan(1500);
+  // The rate: one read every 500 ms for the one server (no overlap, no burst).
+  const from = dp.state.telemetryReads.length;
+  const started = Date.now();
+  await popup.waitForTimeout(4000);
+  const reads = dp.state.telemetryReads.slice(from);
+  const rate = reads.length / ((Date.now() - started) / 1000);
+  expect(rate).toBeGreaterThanOrEqual(1.5);
+  expect(rate).toBeLessThanOrEqual(2.5);
+  const gaps = reads.slice(1).map((at, index) => at - reads[index]);
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(300);
+  // Settled: no more reads.
+  dp.setJob(id, {phase: "completed", reason: "completed", actionability: "none", bytes_per_second: null, estimate: null});
+  await expect.poll(() => stateOf(id)).toBe("Done");
+  await popup.waitForTimeout(600);
+  const settled = dp.state.telemetryReads.length;
+  await popup.waitForTimeout(2000);
+  expect(dp.state.telemetryReads.length).toBe(settled);
+  const evidence = {latencies_ms: latencies, reads_per_second: Number(rate.toFixed(2)), min_gap_ms: Math.min(...gaps),
+    max_gap_ms: Math.max(...gaps), distinct_samples: samples.map((sample) => sample.text),
+    listing_polls_during: dp.state.listPolls.length - listed, cursor_unchanged: true};
+  console.log(`EC07 ${JSON.stringify(evidence)}`);
+});
+
+test("live figures appear, go unknown and come back in place; telemetry lost, the listing's figures are shown again (B02)", async () => {
+  test.setTimeout(60_000);
+  const id = await sendArchive();
+  const MB = 1024 * 1024;
+  // The listing: downloading, no figure yet (no speed, no estimate, no percent).
+  dp.setJob(id, {phase: "processing", reason: "downloading", progress: null, estimate: null, bytes_per_second: null});
+  await expect.poll(() => stateOf(id)).toBe("Downloading · —");
+  const bar = row(id).getByRole("progressbar");
+  await expect(bar).not.toHaveAttribute("aria-valuenow");
+  const seq = dp.state.seq;
+  dp.state.telemetry = true;
+  // Newly available: speed, estimate and percent. (Learning that DownloadPulse answers is a change
+  // of its kept capabilities, which draws the list once; every figure change after it is in place.)
+  dp.setLive(id, {progress: {percent: 25, effective: {percent: 25}}, estimate: {seconds: 120, indeterminate: false}, bytes_per_second: 2 * MB});
+  await expect.poll(() => stateOf(id), {timeout: 15_000}).toBe("Downloading · 2.00 MB/s · ETA: 2:00");
+  await expect(bar).toHaveAttribute("aria-valuenow", "25");
+  await expect(row(id).locator("[data-testid='percent']")).toHaveText("25%");
+  // The same elements from here: the row, and the focused control keeps its focus.
+  await row(id).evaluate((li) => { li.dataset.b02 = "same"; });
+  await row(id).getByRole("button", {name: "Pause"}).focus();
+  // Known to unknown: no estimate, and the progress indeterminate (no percent).
+  dp.setLive(id, {progress: {basis: "bytes"}, estimate: null, bytes_per_second: 2 * MB});
+  await expect.poll(() => stateOf(id)).toBe("Downloading · 2.00 MB/s");
+  await expect(bar).not.toHaveAttribute("aria-valuenow");
+  await expect(row(id).locator("[data-testid='percent']")).toHaveText("");
+  expect(await row(id).locator(".dp-job__fill").evaluate((el) => el.style.inlineSize)).toBe("");
+  // Unknown to known, and an estimate DownloadPulse can't figure (indeterminate).
+  dp.setLive(id, {progress: {percent: 40, effective: {percent: 40}}, estimate: {seconds: null, indeterminate: true}, bytes_per_second: 3 * MB});
+  await expect.poll(() => stateOf(id)).toBe("Downloading · 3.00 MB/s · ETA: ∞");
+  await expect(bar).toHaveAttribute("aria-valuenow", "40");
+  // Telemetry lost: the listing's own figures again, truthfully (none here).
+  dp.state.telemetryFail = true;
+  await expect.poll(() => stateOf(id), {timeout: 10_000}).toBe("Downloading · —");
+  await expect(bar).not.toHaveAttribute("aria-valuenow");
+  await expect(row(id).locator("[data-testid='percent']")).toHaveText("");
+  expect(await row(id).getAttribute("data-b02")).toBe("same");
+  await expect(row(id).getByRole("button", {name: "Pause"})).toBeFocused();
+  expect(dp.state.seq).toBe(seq);                         // the listing's cursor never moved
+});
+
+test("the list's rows end at the popup's content edge when nothing scrolls; a status saying why a download is not moving 8px in; LTR and RTL (EC01, EC03)", async () => {
+  test.setTimeout(60_000);
+  const id = await sendArchive();
+  await expect(row(id)).toBeVisible({timeout: 15_000});
+  // content's inline end to the list's scrollport end (the scrollbar's start, or the list's edge)
+  const measure = () => popup.evaluate(() => {
+    const ul = document.querySelector("[data-testid='jobs']");
+    const li = ul.querySelector("li[data-job-id]");
+    const box = ul.getBoundingClientRect();
+    const row = li.getBoundingClientRect();
+    const rtl = getComputedStyle(ul).direction === "rtl";
+    const scrollbar = ul.offsetWidth - ul.clientWidth - ul.clientLeft * 2;
+    const port = rtl ? box.left + ul.clientLeft + (scrollbar > 0 ? scrollbar : 0) : box.left + ul.clientLeft + ul.clientWidth;
+    const quick = document.querySelector("form[data-action='quick-add']").getBoundingClientRect();
+    return {gap: Math.round(rtl ? row.left - port : port - row.right), scrollbar,
+      edge: Math.round(rtl ? row.left - quick.left : quick.right - row.right), overflowing: ul.scrollHeight > ul.clientHeight};
+  });
+  for (const dir of ["ltr", "rtl"]) {
+    await popup.evaluate((value) => { document.documentElement.dir = value; }, dir);
+    const one = await measure();
+    expect(one.overflowing).toBe(false);
+    expect(one.gap).toBe(6);
+    expect(one.edge).toBe(0);                 // nothing scrolls: the row ends where the popup's content does
+  }
+  // Overflowing, with the scrollbar drawn: presentation.spec.mjs (headless hides scrollbars here).
+  // EC03: a paused, stopped, waiting, failed or removed status stands 8px in from the title; downloading does not.
+  const indent = (job) => row(job).evaluate((li) => {
+    const rtl = getComputedStyle(li).direction === "rtl";
+    const name = li.querySelector(".dp-job__name").getBoundingClientRect();
+    // Where the status text itself is drawn (not its box), so centred text can never pass for indented.
+    const range = document.createRange();
+    range.selectNodeContents(li.querySelector(".dp-job__state"));
+    const text = [...range.getClientRects()].filter((r) => r.width > 0);
+    const start = rtl ? Math.max(...text.map((r) => r.right)) : Math.min(...text.map((r) => r.left));
+    return Math.round(rtl ? name.right - start : start - name.left);
+  });
+  for (const dir of ["ltr", "rtl"]) {
+    await popup.evaluate((value) => { document.documentElement.dir = value; }, dir);
+    dp.setJob(id, {phase: "processing", reason: "downloading"});
+    await expect(row(id)).toHaveAttribute("data-tone", "downloading");
+    expect(await indent(id)).toBe(0);
+    for (const [fields, tone] of [[{reason: "paused", paused_by: "client"}, "paused"], [{phase: "accepted", reason: "awaiting_resolution"}, "queued"],
+      [{reason: "paused", paused_by: "operator", resume_restarts: true}, "paused"],
+      [{phase: "failed", reason: "acquisition_failed", actionability: "operator"}, "failed"]]) {
+      dp.setJob(id, {phase: "processing", ...fields});
+      await expect(row(id)).toHaveAttribute("data-tone", tone);
+      expect(await indent(id)).toBe(8);
+    }
+    // Removed: its text 8px in too.
+    dp.setJob(id, {phase: "withdrawn", reason: "withdrawn_by_client", actionability: "none"});
+    await expect(row(id)).toHaveAttribute("data-phase", "withdrawn");
+    expect(await indent(id)).toBe(8);
+  }
+  await popup.evaluate(() => { document.documentElement.dir = "ltr"; });
+});
+
 test("pause and resume are this browser's own glyph buttons, on the status line; a declined pause says why @ci", async () => {
   const id = await sendArchive();
   dp.setJob(id, {phase: "processing", reason: "downloading"});
@@ -258,7 +419,7 @@ test("pause and resume are this browser's own glyph buttons, on the status line;
   await expect(line.getByRole("button", {name: "Remove"}).locator("svg[data-glyph='trash2']")).toHaveCount(1);
   await expect(line.getByRole("button", {name: "Remove"})).toHaveClass(/dp-glyph-btn--danger/);
   await line.getByRole("button", {name: "Pause"}).click();
-  await expect.poll(() => stateOf(id)).toBe("Paused from this browser");
+  await expect.poll(() => stateOf(id)).toBe("Paused (From this browser)");
   await expect(line.getByRole("button", {name: "Resume"}).locator("svg[data-glyph='play']")).toHaveCount(1);
   await line.getByRole("button", {name: "Resume"}).click();
   await expect.poll(() => stateOf(id)).toBe("Downloading");
@@ -308,17 +469,26 @@ test("Stop asks first in DownloadPulse's words, then pauses; Cancel and Esc send
   await popup.getByTestId("dialog-confirm").click();
   await expect(dialog).toBeHidden();
   await expect.poll(() => dp.state.controls.map((c) => c.kind)).toEqual(["pause"]);
-  await expect.poll(() => stateOf(id)).toBe("Paused from this browser");
-  // Its progress discarded: Resume reads Restart, with the refresh glyph, and sends the resume.
+  await expect.poll(() => stateOf(id)).toBe("Paused (From this browser)");
+  // Its progress discarded: Stopped, not Paused (EC04, DownloadPulse's own fact), and Resume reads
+  // Restart, with the refresh glyph, and sends the resume.
   dp.setJob(id, {pause_discards_progress: false, resume_restarts: true});
+  await expect.poll(() => stateOf(id)).toBe("Stopped (From this browser)");
+  await expect(row(id)).toHaveAttribute("data-tone", "paused");
   const restart = line.getByRole("button", {name: "Restart", exact: true});
   await expect(restart.locator("svg[data-glyph='refresh']")).toHaveCount(1);
   await expect(line.getByRole("button", {name: "Resume"})).toHaveCount(0);
   await restart.click();
   await expect.poll(() => dp.state.controls.map((c) => c.kind)).toEqual(["pause", "resume"]);
   await expect.poll(() => stateOf(id)).toBe("Downloading");
-  // An older DownloadPulse again: paused, plain Resume.
+  // Stopped in DownloadPulse, or when everything was paused: the same state, who stopped it said.
+  dp.setJob(id, {reason: "paused", paused_by: "operator", resume_restarts: true});
+  await expect.poll(() => stateOf(id)).toBe("Stopped (In DownloadPulse)");
+  dp.setJob(id, {reason: "paused", paused_by: "administrator", resume_restarts: true});
+  await expect.poll(() => stateOf(id)).toBe("Stopped (By administrator)");
+  // An older DownloadPulse again (it never says resume_restarts): Paused, as before, plain Resume.
   dp.setJob(id, {reason: "paused", paused_by: "client", pause_discards_progress: undefined, resume_restarts: undefined});
+  await expect.poll(() => stateOf(id)).toBe("Paused (From this browser)");
   await expect(line.getByRole("button", {name: "Resume"}).locator("svg[data-glyph='play']")).toHaveCount(1);
 });
 
@@ -328,7 +498,7 @@ test("sent again while paused here, the one download resumes; paused in Download
   dp.setJob(id, {phase: "processing", reason: "downloading"});
   await expect.poll(() => stateOf(id)).toBe("Downloading");
   await row(id).locator(".dp-job__line").getByRole("button", {name: "Pause"}).click();
-  await expect.poll(() => stateOf(id)).toBe("Paused from this browser");
+  await expect.poll(() => stateOf(id)).toBe("Paused (From this browser)");
   await hoverSend();
   await expect.poll(() => dp.state.controls.map((c) => c.kind)).toEqual(["pause", "resume"]);
   await expect.poll(() => stateOf(id)).toBe("Downloading");
@@ -336,11 +506,11 @@ test("sent again while paused here, the one download resumes; paused in Download
   // Paused by someone in DownloadPulse (another person sharing it included): the person may
   // resume it from here, as in DownloadPulse -- the Resume button, and a send, resume it.
   dp.setJob(id, {phase: "processing", reason: "paused", paused_by: "operator"});
-  await expect.poll(() => stateOf(id)).toBe("Paused in DownloadPulse");
+  await expect.poll(() => stateOf(id)).toBe("Paused (In DownloadPulse)");
   await row(id).locator(".dp-job__line").getByRole("button", {name: "Resume"}).click();
   await expect.poll(() => stateOf(id)).toBe("Downloading");
   dp.setJob(id, {phase: "processing", reason: "paused", paused_by: "operator"});
-  await expect.poll(() => stateOf(id)).toBe("Paused in DownloadPulse");
+  await expect.poll(() => stateOf(id)).toBe("Paused (In DownloadPulse)");
   await hoverSend();
   await expect.poll(() => stateOf(id)).toBe("Downloading");
   expect(dp.state.controls.map((c) => c.kind)).toEqual(["pause", "resume", "resume", "resume"]);
@@ -348,7 +518,7 @@ test("sent again while paused here, the one download resumes; paused in Download
   // Everything paused at once is not this browser's to lift: no Resume, and a send goes as a new
   // request, which DownloadPulse joins to the one download.
   dp.setJob(id, {phase: "processing", reason: "paused", paused_by: "administrator"});
-  await expect.poll(() => stateOf(id)).toBe("Paused in DownloadPulse");
+  await expect.poll(() => stateOf(id)).toBe("Paused (By administrator)");
   await expect(row(id).locator(".dp-job__line").getByRole("button", {name: "Resume"})).toHaveCount(0);
   await hoverSend();
   await expect.poll(() => dp.state.views.size).toBe(2);
@@ -666,7 +836,25 @@ test("a failed entry takes no more room than a done one; neither keeps a control
   expect(await height()).toBeLessThanOrEqual(done);
 });
 
+/** This server's notifications as Settings shows them (EC09), one kind switched on there. */
+async function notifyOn(kind) {
+  await popup.locator("[data-action='settings']").click();
+  const box = popup.locator(`[data-testid="notify-servers"] [data-notify="${kind}"]`);
+  await box.check();
+  const server = await box.getAttribute("data-server");
+  await expect.poll(() => popup.evaluate((origin) => chrome.storage.local.get("serverNotify")
+    .then((stored) => stored.serverNotify[origin]), server)).toMatchObject({[kind]: true});
+  await popup.locator("[data-action='back']").click();
+}
+
 test("completion and failure each raise one notification @ci", async () => {
+  // DownloadPulse on this computer, newly connected: its notifications are off (EC09) until switched on.
+  await popup.locator("[data-action='settings']").click();
+  const boxes = popup.locator('[data-testid="notify-servers"] [data-notify]');
+  await expect(boxes).toHaveCount(3);
+  for (const box of await boxes.all()) await expect(box).not.toBeChecked();
+  await popup.locator("[data-action='back']").click();
+  await notifyOn("completed");
   const id = await sendArchive();
   dp.setJob(id, {phase: "processing", reason: "downloading"});
   await expect.poll(() => stateOf(id)).toBe("Downloading");

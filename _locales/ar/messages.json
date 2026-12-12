@@ -42,7 +42,7 @@
     "message": "downloadpulse.example.com"
   },
   "popupConnectServer": {
-    "message": "الربط بهذا الخادم"
+    "message": "الربط بالخادم"
   },
   "popupWaiting": {
     "message": "في علامة تبويب DownloadPulse التي فُتحت للتو، اختر «ربط» لإضافة هذا المتصفح."
@@ -187,10 +187,22 @@
     "message": "جارٍ التنزيل"
   },
   "jobPausedHere": {
-    "message": "متوقف مؤقتًا من هذا المتصفح"
+    "message": "متوقف مؤقتًا (من هذا المتصفح)"
   },
   "jobPausedServer": {
-    "message": "متوقف مؤقتًا في DownloadPulse"
+    "message": "متوقف مؤقتًا (في DownloadPulse)"
+  },
+  "jobPausedAdmin": {
+    "message": "متوقف مؤقتًا (بواسطة المسؤول)"
+  },
+  "jobStoppedHere": {
+    "message": "متوقف (من هذا المتصفح)"
+  },
+  "jobStoppedServer": {
+    "message": "متوقف (في DownloadPulse)"
+  },
+  "jobStoppedAdmin": {
+    "message": "متوقف (بواسطة المسؤول)"
   },
   "jobNeedsAttention": {
     "message": "يحتاج إلى انتباهك في DownloadPulse"
@@ -317,6 +329,9 @@
   },
   "optionsNotifications": {
     "message": "الإشعارات"
+  },
+  "optionsNotifyEach": {
+    "message": "اختر إشعارات المتصفح التي تصلك من كل DownloadPulse."
   },
   "optionsNotifyCompleted": {
     "message": "عند اكتمال تنزيل"

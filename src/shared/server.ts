@@ -383,6 +383,12 @@ export interface Session {
    * Without it the extension never offers the choice of scope or grouping: links go as before.
    */
   submissionIntent: boolean;
+  /**
+   * Whether this DownloadPulse answers its downloading jobs' live figures (capabilities.telemetry,
+   * 1.0.15: GET /api/browser/v1/telemetry), which the open popup reads every 500 ms. Without it
+   * the popup shows what the job listing says, as before.
+   */
+  telemetry: boolean;
 }
 
 /** The server's own account of this token: how a pairing is verified (L19). */
@@ -407,7 +413,8 @@ export async function readSession(origin: string, token: string): Promise<Sessio
     // computer only when it proves its identity (1.0.8): anything else may be listening there.
     videoCookies: takesForLinks(capabilities["cookies"]) && (identity || !isLocal(origin)),
     referrer: takesForLinks(capabilities["referrer"]),
-    submissionIntent: Number(capabilities["submission_intent"]) >= 1};
+    submissionIntent: Number(capabilities["submission_intent"]) >= 1,
+    telemetry: Number(capabilities["telemetry"]) >= 1};
 }
 
 function takesForLinks(capability: unknown): boolean {
@@ -603,6 +610,42 @@ export async function listJobs(origin: string, browserToken: string, after: numb
   const body = await json(response);
   return {jobs: Array.isArray(body["jobs"]) ? body["jobs"] as Job[] : [],
     next_cursor: Number(body["next_cursor"]) || after, more: body["more"] === true};
+}
+
+/** One downloading job's live figures (GET /api/browser/v1/telemetry): its job view's own, read now. */
+export type Live = Pick<Job, "id" | "progress" | "estimate" | "bytes_per_second">;
+
+/**
+ * The most live entries one answer is read for: DownloadPulse answers every downloading job of this
+ * browser, which its active-job limit per browser (2000) bounds; nothing it answers is dropped here.
+ */
+const LIVE_MAX = 2000;
+/** A live read is due again within a second: one that has not answered in 2 s has failed (and backs off). */
+const LIVE_TIMEOUT_MS = 2_000;
+
+/**
+ * The live figures of this browser's jobs that are downloading now (1.0.15, ``capabilities.telemetry``).
+ * Remote data: each entry is kept only with a string ID and a figure of the job view's own kinds.
+ */
+export async function readTelemetry(origin: string, browserToken: string): Promise<Live[]> {
+  const response = await request(origin, "/api/browser/v1/telemetry", {headers: authorized(browserToken)}, LIVE_TIMEOUT_MS);
+  if (response.status === 401) throw await tokenRefused(response);
+  if (!response.ok) throw new ServerError("failed");
+  const jobs = (await json(response))["jobs"];
+  if (!Array.isArray(jobs)) throw new ServerError("failed");
+  return jobs.slice(0, LIVE_MAX).flatMap((entry: unknown): Live[] => {
+    const item = entry as Record<string, unknown> | null;
+    if (!item || typeof item["id"] !== "string" || !item["id"] || item["id"].length > 128) return [];
+    const rate = item["bytes_per_second"];
+    const estimate = item["estimate"] as Live["estimate"] | undefined;
+    const progress = item["progress"] as Live["progress"] | undefined;
+    return [{id: item["id"],
+      bytes_per_second: typeof rate === "number" && Number.isFinite(rate) && rate >= 0 ? rate : null,
+      estimate: estimate && typeof estimate === "object" ? {seconds: typeof estimate.seconds === "number" && Number.isFinite(estimate.seconds) && estimate.seconds >= 0
+        ? estimate.seconds : null,
+        indeterminate: estimate.indeterminate === true} : null,
+      progress: progress && typeof progress === "object" ? progress : null}];
+  });
 }
 
 /** An advisory pause/resume, and DebridPulse's decision on it. */

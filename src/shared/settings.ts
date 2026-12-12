@@ -9,7 +9,6 @@ export interface Settings {
   video: boolean;                 // the video-player button and Firefox's URL-bar icon
   videoCookies: boolean;          // a video, or a browser download, goes with the person's sign-in on its site (its cookies); on unless switched off
   offSites: string[];             // sites (host names) where neither is offered
-  notify: {completed: boolean; failed: boolean; attention: boolean};
   // Browser downloads sent to DownloadPulse instead of the browser (1.0.2, operator 2026-11-22):
   // off until the person turns it on (it needs the optional "downloads" permission).
   capture: boolean;
@@ -19,8 +18,10 @@ export interface Settings {
 }
 
 const KEY = "settings";
+// Browser notifications are each server's own (1.0.17, EC09: connection.ts ``notifications``). An
+// earlier version's single ``notify`` choice stays stored as it was, read there only to carry it to
+// the servers connected then; ``settings`` passes it through unchanged, so no save drops it.
 export const DEFAULTS: Settings = {inPage: true, hover: true, video: true, videoCookies: true, offSites: [],
-  notify: {completed: true, failed: true, attention: true},
   capture: false, captureMinMB: 10, captureSkipTypes: [], captureAsked: false};
 
 /** A typed list of file types: "pdf, .JPG  zip" -> ["jpg", "pdf", "zip"]. */
@@ -38,7 +39,7 @@ export function megabytes(value: unknown): number {
 
 export async function settings(): Promise<Settings> {
   const stored = (await chrome.storage.local.get(KEY))[KEY] as Partial<Settings> | undefined;
-  return {...DEFAULTS, ...stored, notify: {...DEFAULTS.notify, ...(stored?.notify ?? {})},
+  return {...DEFAULTS, ...stored,
     offSites: Array.isArray(stored?.offSites) ? stored!.offSites.filter((site) => typeof site === "string") : [],
     captureMinMB: megabytes(stored?.captureMinMB ?? DEFAULTS.captureMinMB),
     captureSkipTypes: fileTypes(Array.isArray(stored?.captureSkipTypes) ? stored!.captureSkipTypes : [])};

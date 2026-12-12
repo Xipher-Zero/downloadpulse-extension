@@ -42,7 +42,7 @@
     "message": "downloadpulse.example.com"
   },
   "popupConnectServer": {
-    "message": "連線到此伺服器"
+    "message": "連線到伺服器"
   },
   "popupWaiting": {
     "message": "請在剛剛開啟的DownloadPulse分頁中選擇「連線」，以新增此瀏覽器。"
@@ -187,10 +187,22 @@
     "message": "下載中"
   },
   "jobPausedHere": {
-    "message": "已從此瀏覽器暫停"
+    "message": "已暫停（此瀏覽器）"
   },
   "jobPausedServer": {
-    "message": "已在DownloadPulse中暫停"
+    "message": "已暫停（DownloadPulse）"
+  },
+  "jobPausedAdmin": {
+    "message": "已暫停（管理員）"
+  },
+  "jobStoppedHere": {
+    "message": "已停止（此瀏覽器）"
+  },
+  "jobStoppedServer": {
+    "message": "已停止（DownloadPulse）"
+  },
+  "jobStoppedAdmin": {
+    "message": "已停止（管理員）"
   },
   "jobNeedsAttention": {
     "message": "需要在DownloadPulse中處理"
@@ -317,6 +329,9 @@
   },
   "optionsNotifications": {
     "message": "通知"
+  },
+  "optionsNotifyEach": {
+    "message": "選擇要從每個DownloadPulse接收哪些瀏覽器通知。"
   },
   "optionsNotifyCompleted": {
     "message": "下載完成時"

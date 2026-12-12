@@ -7,11 +7,14 @@
 // It acts only by asking the background. A remote server's access is
 // requested here, on the person's click (L20).
 
-import {appearance, applyAppearance} from "../shared/appearance";
+import {appearance, applyAppearance, serverAppearances, type Appearance} from "../shared/appearance";
 import {
-  choosePlainHttp, connection, connections, connectionState, defaultServer, forgetConnection, pairing, renameServer, servers,
-  serverOrder, setDefaultServer, setPairing, setServerOrder, successor, type Server,
+  choosePlainHttp, connection, connections, connectionState, defaultServer, everyNotify, forgetConnection, NOTIFY_KINDS, pairing,
+  renameServer, servers, serverOrder, setDefaultServer, setNotify, setPairing, setServerOrder, successor, type Notify, type NotifyKind,
+  type Server,
 } from "../shared/connection";
+import {logoColours} from "../shared/logo-mark";
+import {knownPalette} from "../shared/palettes";
 import {MAX_SERVERS, moved, NAME_MAX} from "../shared/servers";
 import {isStateKey, stateKey} from "../shared/server-state";
 import {clearedFor, isCleared, markCleared} from "../shared/cleared";
@@ -21,7 +24,7 @@ import {jobName} from "../shared/job-name";
 import {jobControl, type JobControl} from "../shared/job-control";
 import {jobSpeedSlot} from "../shared/speed";
 import {consented, recordConsent} from "../shared/consent";
-import {active, effectiveAddress, isLocal, isSharedAddressRange, LOCAL_ORIGINS, unsettled, type Failure, type Job} from "../shared/server";
+import {active, effectiveAddress, isLocal, isSharedAddressRange, LOCAL_ORIGINS, unsettled, type Failure, type Job, type Live} from "../shared/server";
 import {fileTypes, isOffSite, saveSettings, settings, siteOf, type Settings} from "../shared/settings";
 
 const FAILURE_KEYS: Record<Failure, string> = {
@@ -68,6 +71,54 @@ function fact(selector: string, value: string): void {
 /** The server as a person knows it: DownloadPulse on this computer is named, never its loopback address. */
 function serverName(server: string): string {
   return isLocal(server) ? message("popupLocalInstance") : server;
+}
+
+// ── each server's identity icon (1.0.17, EC06) ──────────────────────────
+
+/** Each connected server's own appearance, by origin, as last read from it (appearance.ts). */
+let looks: Record<string, Appearance> = {};
+let iconCount = 0;
+const LOGO_PARTS = [["surface", 0], ["outline-start", 1], ["outline-end", 2], ["arrow-start", 3], ["arrow-mid", 4],
+  ["arrow-end", 5], ["ekg-start", 6], ["ekg-mid", 7], ["ekg-end", 8]] as const;
+
+/**
+ * DownloadPulse's mark (logo.svg, as the title row draws it) in ``server``'s own appearance: the one
+ * identity icon beside a server's name everywhere it is named. Decorative (its name is beside it).
+ * Its colours are this extension's own palette values for that server's palette ID (logo-mark.ts),
+ * never a value the server sent. ``null`` while the server has said none (an older DownloadPulse,
+ * or not read yet): the name shows alone.
+ */
+function serverIcon(server: string): SVGSVGElement | null {
+  const look = looks[server];
+  const mark = document.querySelector<SVGSVGElement>("svg.dp-brand__logo");
+  if (!look || !mark) return null;
+  const icon = mark.cloneNode(true) as SVGSVGElement;
+  icon.setAttribute("class", "dp-server-icon");
+  icon.setAttribute("aria-hidden", "true");
+  icon.setAttribute("focusable", "false");
+  // Decorative: the name beside it is its name (the mark's own title and description never join it).
+  for (const element of icon.querySelectorAll("title, desc")) element.remove();
+  // Its gradients and glow are its own: another icon's (another server's) never paints it.
+  const suffix = `-icon${++iconCount}`;
+  for (const element of icon.querySelectorAll("[id]")) element.id += suffix;
+  for (const element of icon.querySelectorAll("[fill], [stroke], [filter]")) {
+    for (const name of ["fill", "stroke", "filter"]) {
+      const value = element.getAttribute(name);
+      if (value?.startsWith("url(#")) element.setAttribute(name, `${value.slice(0, -1)}${suffix})`);
+    }
+  }
+  const colours = logoColours(look);
+  const values = [colours.surface, ...colours.outline, ...colours.arrow, ...colours.ekg];
+  for (const [name, at] of LOGO_PARTS) icon.style.setProperty(`--dp-logo-${name}`, values[at]!);
+  icon.dataset["mode"] = look.mode;
+  icon.dataset["palette"] = knownPalette(look.mode, look.mode === "dark" ? look.dark_palette : look.light_palette);
+  return icon;
+}
+
+/** A server's name with its icon before it, for a title (Settings' cards). */
+function namedServer(server: string, name: string): HTMLElement[] {
+  const icon = serverIcon(server);
+  return icon ? [icon as unknown as HTMLElement, span("dp-server-name", name)] : [span("dp-server-name", name)];
 }
 
 // ── the connection's status ─────────────────────────────────────────────
@@ -210,20 +261,25 @@ function serverBlock(item: Server, state: Reach, many: boolean): HTMLLIElement {
   block.className = "dp-server";
   block.dataset["server"] = item.server;
   block.setAttribute("aria-label", item.name);
-  const top = document.createElement("div");
-  top.className = "dp-server__top";
+  // The grab handle stands beside the whole block (EC02): centred on its name and its lines together.
   if (many) {
     const handle = glyphButton("gripVertical", "", "bare", {action: "server-move", server: item.server});
     handle.classList.add("dp-server__handle");
     handle.setAttribute("aria-label", message("serverMoveLabel", [item.name]));
     handle.title = message("serverMoveLabel", [item.name]);
-    top.append(handle);
+    block.append(handle);
   }
+  const body = document.createElement("div");
+  body.className = "dp-server__body";
+  const top = document.createElement("div");
+  top.className = "dp-server__top";
   const dot = span("dp-server__dot", "");
   dot.dataset["reach"] = state;
   dot.setAttribute("aria-hidden", "true");
   breathe(dot, downloadingNow.has(item.server));
   top.append(dot);
+  const icon = serverIcon(item.server);
+  if (icon) top.append(icon);
   if (renaming?.server === item.server) {
     const field = document.createElement("input");
     field.type = "text";
@@ -253,19 +309,20 @@ function serverBlock(item: Server, state: Reach, many: boolean): HTMLLIElement {
   star.classList.add("dp-server__star");
   star.setAttribute("aria-pressed", String(item.isDefault));
   top.append(star);
-  block.append(top);
+  body.append(top);
   if (renaming?.server === item.server && renaming.problem) {
     const problem = span("dp-server__problem", message(renaming.problem === "blank" ? "serverNameBlank" : "serverNameTaken"));
     problem.setAttribute("role", "alert");
     problem.dataset["testid"] = "rename-problem";
-    block.append(problem);
+    body.append(problem);
   }
-  block.append(span("dp-server__line", serverName(item.server)));
+  body.append(span("dp-server__line", serverName(item.server)));
   const who = document.createElement("span");
   who.className = "dp-server__line dp-server__who";
   who.append(span("dp-server__label", message("popupAccount")), " ", span("", item.account), " · ",
     span("dp-server__label", message("popupBrowser")), " ", span("", item.label));
-  block.append(who);
+  body.append(who);
+  block.append(body);
   return block;
 }
 
@@ -280,7 +337,7 @@ function renderServers(list: readonly Server[], states: Record<string, Reach>, f
   // Drawn again only when something it shows changed (the list refreshes every few seconds),
   // and the focus stays on the same control of the same server.
   // A status change alone is not a redraw: renderReach updates the blocks' dots in place (their breath keeps its phase).
-  const drawn = JSON.stringify([list, renaming]);
+  const drawn = JSON.stringify([list, renaming, list.map((item) => looks[item.server] ?? null)]);
   if (drawn === serversDrawn && !refocus) return;
   serversDrawn = drawn;
   const was = (field as HTMLElement | null)?.closest<HTMLElement>("li.dp-server[data-server]");
@@ -375,7 +432,10 @@ async function openMenu(kind: "quick" | "open", anchor: HTMLElement, usable: (st
     dot.dataset["reach"] = shown[item.server] ?? "checking";
     dot.setAttribute("aria-hidden", "true");
     breathe(dot, downloading.has(item.server));
-    entry.append(dot, span("dp-menu__name", item.name));
+    entry.append(dot);
+    const icon = serverIcon(item.server);
+    if (icon) entry.append(icon);
+    entry.append(span("dp-menu__name", item.name));
     if (item.isDefault) {
       const star = glyph("star");
       star.classList.add("dp-menu__star");
@@ -432,7 +492,14 @@ function state(job: Job): {key: string; tone: string} {
   if (job.phase === "completed") return {key: "jobDone", tone: "none"};
   if (job.phase === "failed") return {key: "jobFailed", tone: "failed"};
   if (job.phase === "withdrawn") return {key: "jobRemoved", tone: "none"};
-  if (job.reason === "paused") return {key: job.paused_by === "client" ? "jobPausedHere" : "jobPausedServer", tone: "paused"};
+  if (job.reason === "paused") {
+    // Stopped, not paused (EC04): DownloadPulse says its Resume starts over (``resume_restarts``) because
+    // the progress was discarded -- what its Stop does (job-control.ts). An older DownloadPulse never says
+    // so: Paused, as before. Who paused it, as DownloadPulse attributes it (``paused_by``), in parentheses.
+    const stopped = job.resume_restarts === true;
+    const by = job.paused_by === "client" ? "Here" : job.paused_by === "administrator" ? "Admin" : "Server";
+    return {key: `job${stopped ? "Stopped" : "Paused"}${by}`, tone: "paused"};
+  }
   if (job.actionability === "operator") return {key: "jobNeedsAttention", tone: "queued"};
   if (job.reason === "downloading") return {key: "jobDownloading", tone: "downloading"};
   if (job.phase === "processing") return {key: "jobWorking", tone: "processing"};
@@ -491,6 +558,138 @@ function span(className: string, value: string): HTMLSpanElement {
   return element;
 }
 
+// ── live figures while the popup is open (1.0.17, EC07) ────────────────
+
+/**
+ * Each server's downloading jobs' live figures (background telemetry.ts), by origin then job ID, with
+ * the background lifetime (``epoch``) and number (``seq``) of the answer they came from: within one
+ * lifetime an older answer never replaces a newer; a new lifetime's (the background restarted) does.
+ * Shown over the listing's figures for a job the listing says is downloading; gone with the answer,
+ * when the listing's figures are shown again.
+ */
+const live = new Map<string, {epoch: string; seq: number; jobs: Map<string, Live>}>();
+const LIVE_MS = 500;
+let liveTimer = 0;
+/** The servers with a listed download downloading: each asked on its own (B01), one ask at a time each. */
+let liveServers = new Set<string>();
+const liveAsking = new Set<string>();
+
+/** The job as shown: the listing's, with its live figures while it is downloading. */
+function withLive(job: Job, server: string): Job {
+  const figures = job.reason === "downloading" && job.phase === "processing" ? live.get(server)?.jobs.get(job.id) : undefined;
+  return figures ? {...job, progress: figures.progress, estimate: figures.estimate,
+    bytes_per_second: figures.bytes_per_second ?? null} : job;
+}
+
+/** Asked every LIVE_MS while a listed download is downloading (and only then), each such server apart. */
+function followLive(entries: Listed[]): void {
+  liveServers = new Set(standalone ? [] : entries
+    .filter(({job}) => job.reason === "downloading" && job.phase === "processing").map(({server}) => server));
+  for (const server of [...live.keys()]) if (!liveServers.has(server)) live.delete(server);
+  if (liveServers.size && !liveTimer) {
+    liveTimer = window.setInterval(() => {
+      for (const server of liveServers) if (!liveAsking.has(server)) void askLive(server);
+    }, LIVE_MS);
+  }
+  if (!liveServers.size && liveTimer) {
+    clearInterval(liveTimer);
+    liveTimer = 0;
+  }
+}
+
+/** One server's figures: never waits on another server's, nor holds another back. */
+async function askLive(server: string): Promise<void> {
+  liveAsking.add(server);
+  try {
+    const answer = await chrome.runtime.sendMessage({type: "dp-live", server}).catch(() => null) as
+      {epoch?: unknown; seq?: unknown; jobs?: unknown} | null | undefined;
+    if (!liveServers.has(server)) return;
+    const held = live.get(server);
+    if (!answer || typeof answer.epoch !== "string" || typeof answer.seq !== "number" || !Array.isArray(answer.jobs)) {
+      // None now (failed, backing off, or nothing live there): the listing's figures again.
+      if (held) {
+        live.delete(server);
+        await patchLive(server);
+      }
+      return;
+    }
+    if (held && held.epoch === answer.epoch && held.seq >= answer.seq) return;
+    live.set(server, {epoch: answer.epoch, seq: answer.seq, jobs: new Map((answer.jobs as Live[]).map((item) => [item.id, item]))});
+    await patchLive(server);
+  } finally {
+    liveAsking.delete(server);
+  }
+}
+
+/**
+ * A row's status line, as listed or as live: the state, DownloadPulse's speed (speed.ts) in a slot
+ * as wide as the widest it may show, "—" while it has none, and the estimate. Written into the one
+ * element (the list's drawing and each live figure alike, B02): the text alone when the same parts
+ * show, the parts anew when one appears or goes (a speed or an estimate becoming known or unknown).
+ */
+function statusFigures(status: HTMLElement, job: Job, key: string, locale: string): void {
+  const speed = unsettled(job) ? jobSpeedSlot(job, locale) : null;
+  const eta = unsettled(job) ? estimate(job) : "";
+  const shape = JSON.stringify([key, speed ? [speed.wide, speed.below] : null, Boolean(eta)]);
+  if (status.dataset["shape"] === shape) {
+    const value = status.querySelector<HTMLElement>(".dp-job__speed-value");
+    if (speed && value && value.textContent !== speed.text) value.textContent = speed.text;
+    const shown = status.querySelector<HTMLElement>(".dp-job__eta");
+    if (eta && shown && shown.textContent !== eta) shown.textContent = eta;
+    return;
+  }
+  const parts: (Node | string)[] = [span("dp-job__status", message(key))];
+  if (speed) {
+    const slot = document.createElement("span");
+    slot.className = "dp-job__speed";
+    slot.dataset["wide"] = speed.wide;
+    slot.dataset["below"] = speed.below;
+    slot.append(span("dp-job__speed-value", speed.text));
+    parts.push(" · ", slot);
+  }
+  if (eta) parts.push(" · ", span("dp-job__eta", eta));
+  status.replaceChildren(...parts);
+  status.dataset["shape"] = shape;
+}
+
+/** A row's bar and percent, as listed or as live: a percent, or none (indeterminate) and no width. */
+function progressFigures(bar: HTMLElement, fill: HTMLElement, pct: HTMLElement, job: Job, share: Intl.NumberFormat): void {
+  const value = percent(job);
+  if (value === null) {
+    bar.removeAttribute("aria-valuenow");
+    fill.style.removeProperty("inline-size");
+    if (pct.textContent) pct.textContent = "";
+    return;
+  }
+  if (bar.getAttribute("aria-valuenow") !== String(Math.round(value))) bar.setAttribute("aria-valuenow", String(Math.round(value)));
+  if (fill.style.inlineSize !== `${value}%`) fill.style.inlineSize = `${value}%`;
+  const said = share.format(Math.round(value) / 100);
+  if (pct.textContent !== said) pct.textContent = said;
+}
+
+/**
+ * One server's figures written into its rows already drawn, in place (no row is drawn again, so the
+ * scroll, the focus and a pressed control stay): live where there are live figures, the listing's
+ * where there are none (any more).
+ */
+async function patchLive(server: string): Promise<void> {
+  const entries = (await listed()).filter((entry) => entry.server === server);
+  const locale = chrome.i18n.getUILanguage();
+  const share = new Intl.NumberFormat(locale, {style: "percent", maximumFractionDigits: 0});
+  for (const {job: listedJob} of entries) {
+    if (!unsettled(listedJob)) continue;
+    const job = withLive(listedJob, server);
+    const row = document.querySelector<HTMLElement>(`li[data-job-id="${CSS.escape(job.id)}"][data-server="${CSS.escape(server)}"]`);
+    if (!row || row.dataset["phase"] !== job.phase) continue;
+    const status = row.querySelector<HTMLElement>(".dp-job__state");
+    if (status) statusFigures(status, job, state(job).key, locale);
+    const bar = row.querySelector<HTMLElement>(".dp-job__bar");
+    const fill = row.querySelector<HTMLElement>(".dp-job__fill");
+    const pct = row.querySelector<HTMLElement>('[data-testid="percent"]');
+    if (bar && fill && pct) progressFigures(bar, fill, pct, job, share);
+  }
+}
+
 /** A download in the list, with the server it is on (WS-X1: the list is every server's, merged). */
 interface Listed { job: Job; server: string }
 
@@ -505,7 +704,8 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
   const keep = focused ? [focused.dataset["job"], focused.dataset["jobAction"], focused.dataset["server"]] : null;
   const locale = chrome.i18n.getUILanguage();
   const share = new Intl.NumberFormat(locale, {style: "percent", maximumFractionDigits: 0});
-  list.replaceChildren(...entries.map(({job, server}) => {
+  list.replaceChildren(...entries.map(({job: listedJob, server}) => {
+    const job = withLive(listedJob, server);
     const {key, tone} = state(job);
     const row = document.createElement("li");
     row.className = "dp-job";
@@ -529,20 +729,8 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
     const status = document.createElement("span");
     status.className = "dp-job__state";
     status.dataset["testid"] = "state";
-    status.append(span("dp-job__status", message(key)));
-    // "Downloading · 12.34 MB/s · ETA: 4:12": DownloadPulse's speed (speed.ts), "—" while it has
-    // none, in a slot as wide as the widest it may show, so the estimate never moves.
-    const speed = unsettled(job) ? jobSpeedSlot(job, locale) : null;
-    if (speed) {
-      const slot = document.createElement("span");
-      slot.className = "dp-job__speed";
-      slot.dataset["wide"] = speed.wide;
-      slot.dataset["below"] = speed.below;
-      slot.append(span("dp-job__speed-value", speed.text));
-      status.append(" · ", slot);
-    }
-    const eta = unsettled(job) ? estimate(job) : "";
-    if (eta) status.append(" · ", span("dp-job__eta", eta));
+    // "Downloading · 12.34 MB/s · ETA: 4:12" (statusFigures, the live figures' writer too).
+    statusFigures(status, job, key, locale);
     line.append(status);
     if (job.phase === "completed") {
       // Done, as DownloadPulse shows a finished transfer: the bar full in its completion
@@ -575,7 +763,6 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
       if (control) controls.append(controlButton(control, job.id, server));
       controls.append(glyphButton("trash2", "jobRemove", "danger", {job: job.id, server, jobAction: "remove"}));
       line.append(controls);
-      const value = percent(job);
       const progress = document.createElement("div");
       progress.className = "dp-job__progress";
       const bar = document.createElement("span");
@@ -585,13 +772,10 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
       bar.setAttribute("aria-valuemax", "100");
       const fill = document.createElement("span");
       fill.className = "dp-job__fill";
-      if (value !== null) {
-        bar.setAttribute("aria-valuenow", String(Math.round(value)));
-        fill.style.inlineSize = `${value}%`;
-      }
       bar.append(fill);
-      const pct = span("dp-job__pct", value !== null ? share.format(Math.round(value) / 100) : "");
+      const pct = span("dp-job__pct", "");
       pct.dataset["testid"] = "percent";
+      progressFigures(bar, fill, pct, job, share);
       progress.append(bar, pct);
       row.append(progress);
     }
@@ -685,6 +869,7 @@ async function renderList(): Promise<void> {
   const entries = await listed();
   const list = await servers();
   renderJobs(entries, list.length > 1 ? Object.fromEntries(list.map((item) => [item.server, item.name])) : null);
+  followLive(entries);
   // Nothing finished to clear: the control stays in its place, disabled.
   $<HTMLButtonElement>('[data-testid="clear-list"]').disabled = !entries.some((entry) => finished(entry.job));
 }
@@ -806,7 +991,7 @@ function settingsBlock(item: Server): HTMLLIElement {
   block.dataset["server"] = item.server;
   const title = document.createElement("p");
   title.className = "dp-settings__server-title";
-  title.append(span("", item.name));
+  title.append(...namedServer(item.server, item.name));
   if (item.isDefault) {
     const star = glyph("star");
     star.classList.add("dp-settings__star");
@@ -855,7 +1040,7 @@ async function renderSettings(): Promise<void> {
   }
   // Not drawn again while the dialog is open: its return target stays in place.
   if (many && !$<HTMLDialogElement>("dialog.dp-dialog").open) {
-    const drawn = JSON.stringify(list);
+    const drawn = JSON.stringify([list, list.map((item) => looks[item.server] ?? null)]);
     if (drawn !== settingsDrawn) {
       settingsDrawn = drawn;
       const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(".dp-settings__trash")?.dataset["server"];
@@ -876,10 +1061,7 @@ async function renderSettings(): Promise<void> {
   }
   // Off, what the master switch governs is not shown at all.
   $('[data-testid="in-page-options"]').hidden = !chosen.inPage;
-  for (const input of document.querySelectorAll<HTMLInputElement>("[data-notify]")) {
-    input.checked = Boolean(chosen.notify[input.dataset["notify"] as keyof Settings["notify"]]);
-    input.disabled = false;
-  }
+  await renderNotify(list);
   $('[data-testid="off-sites"]').replaceChildren(...chosen.offSites.map((site) => {
     const item = document.createElement("li");
     const remove = document.createElement("button");
@@ -892,6 +1074,58 @@ async function renderSettings(): Promise<void> {
   }));
   await renderSiteSwitch(chosen.offSites);
   await renderCapture(chosen);
+}
+
+// ── each server's browser notifications (1.0.17, EC09) ─────────────────
+
+const NOTIFY_LABELS: Record<NotifyKind, string> = {
+  completed: "optionsNotifyCompleted", failed: "optionsNotifyFailed", attention: "optionsNotifyAttention"};
+
+/** One server's card: its icon and name, as Connections names it, and its three switches beneath. */
+function notifyBlock(item: Server, chosen: Notify): HTMLLIElement {
+  const block = document.createElement("li");
+  block.className = "dp-notify";
+  block.dataset["server"] = item.server;
+  const title = document.createElement("p");
+  title.className = "dp-settings__server-title";
+  title.id = `notify-${item.id}`;
+  title.append(...namedServer(item.server, item.name));
+  const options = document.createElement("div");
+  options.className = "dp-notify__options";
+  options.setAttribute("role", "group");
+  options.setAttribute("aria-labelledby", title.id);
+  for (const kind of NOTIFY_KINDS) {
+    const label = document.createElement("label");
+    label.className = "dp-check";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = chosen[kind];
+    input.dataset["notify"] = kind;
+    input.dataset["server"] = item.server;
+    label.append(input, " ", span("", message(NOTIFY_LABELS[kind])));
+    options.append(label);
+  }
+  block.append(title, options);
+  return block;
+}
+
+let notifyDrawn = "";
+
+/** The Notifications section: a card per connected server, in display order (none connected: no section). */
+async function renderNotify(list: readonly Server[]): Promise<void> {
+  const chosen = await everyNotify();
+  const container = $('[data-testid="notify-servers"]');
+  // Not connected: no server to notify about, so no section (Connection says why, once).
+  container.closest("section")!.hidden = list.length === 0;
+  const drawn = JSON.stringify([list.map((item) => [item.server, item.name, item.id]), chosen,
+    list.map((item) => looks[item.server] ?? null)]);
+  if (drawn === notifyDrawn) return;
+  notifyDrawn = drawn;
+  // The same switch keeps the focus across a redraw.
+  const focused = document.activeElement as HTMLElement | null;
+  const keep = focused?.dataset["notify"] && focused.dataset["server"] ? [focused.dataset["server"], focused.dataset["notify"]] : null;
+  container.replaceChildren(...list.map((item) => notifyBlock(item, chosen[item.server]!)));
+  if (keep) container.querySelector<HTMLElement>(`[data-server="${CSS.escape(keep[0]!)}"][data-notify="${keep[1]}"]`)?.focus();
 }
 
 function note(said: string): void {
@@ -1043,6 +1277,7 @@ async function defaultConnection(): Promise<Awaited<ReturnType<typeof connection
 }
 
 async function render(): Promise<void> {
+  looks = await serverAppearances();
   for (const held of Object.values(await connections())) {
     if ((await connectionState(held)) !== "insecure") continue;
     // Plain HTTP across the internet: never usable. Settled first on every redraw, each step
@@ -1177,6 +1412,11 @@ function renderMany(list: readonly Server[]): void {
   server.textContent = many && chosen ? `(${chosen.name})` : "";
   server.hidden = !(many && chosen);
   const openButton = $('[data-testid="open-server"]');
+  // The server it opens closed (the default, EC06), named by its icon; the ▾ list names each.
+  const opened = chosen ? serverIcon(chosen.server) : null;
+  const slot = $('[data-testid="open-icon"]');
+  slot.replaceChildren(...(opened ? [opened] : []));
+  slot.hidden = !opened;
   $(".dp-foot__more").hidden = !many;
   if (many) {
     openButton.setAttribute("aria-haspopup", "menu");
@@ -1298,11 +1538,11 @@ document.addEventListener("change", (event) => {
   }
   // What the person chose, read now: never after an await, when a redraw may have changed the box.
   const checked = input.checked;
-  if (input.dataset["setting"] || input.dataset["notify"] || input.dataset["testid"] === "site-on") settingsEdits += 1;
+  if (input.dataset["setting"] || input.dataset["testid"] === "site-on") settingsEdits += 1;
   if (input.dataset["setting"]) void saveSettings({[input.dataset["setting"]]: checked});
-  if (input.dataset["notify"]) {
-    const kind = input.dataset["notify"];
-    void saveSettings((chosen) => ({notify: {...chosen.notify, [kind]: checked}}));
+  if (input.dataset["notify"] && input.dataset["server"]) {
+    // That server's own, by its origin (EC09); takes effect for its next notification.
+    void setNotify(input.dataset["server"], input.dataset["notify"] as NotifyKind, checked);
   }
   if (input.dataset["testid"] === "site-on") {
     const site = input.closest<HTMLElement>("[data-site]")?.dataset["site"] ?? "";

@@ -53,7 +53,7 @@ async function addServer() {
   await popup.getByTestId("add-server").click();
   await expect(popup.locator('section[data-state="not_found"]')).toBeVisible({timeout: 10_000});
   await popup.getByLabel("Server address").filter({visible: true}).fill(`http://localhost:${fake.port}`);
-  await popup.getByRole("button", {name: "Connect to this server"}).click();
+  await popup.getByRole("button", {name: "Connect to server"}).click();
   await expect(popup.getByTestId("code")).toBeVisible();
   fake.answer("approved");
   await expect(popup.locator('section[data-state="connected"]')).toBeVisible({timeout: 15_000});

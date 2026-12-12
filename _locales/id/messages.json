@@ -42,7 +42,7 @@
     "message": "downloadpulse.example.com"
   },
   "popupConnectServer": {
-    "message": "Hubungkan ke server ini"
+    "message": "Hubungkan ke server"
   },
   "popupWaiting": {
     "message": "Di tab DownloadPulse yang baru saja terbuka, pilih “Hubungkan” untuk menambahkan peramban ini."
@@ -187,10 +187,22 @@
     "message": "Mengunduh"
   },
   "jobPausedHere": {
-    "message": "Dijeda dari peramban ini"
+    "message": "Dijeda (Dari peramban ini)"
   },
   "jobPausedServer": {
-    "message": "Dijeda di DownloadPulse"
+    "message": "Dijeda (Di DownloadPulse)"
+  },
+  "jobPausedAdmin": {
+    "message": "Dijeda (Oleh administrator)"
+  },
+  "jobStoppedHere": {
+    "message": "Dihentikan (Dari peramban ini)"
+  },
+  "jobStoppedServer": {
+    "message": "Dihentikan (Di DownloadPulse)"
+  },
+  "jobStoppedAdmin": {
+    "message": "Dihentikan (Oleh administrator)"
   },
   "jobNeedsAttention": {
     "message": "Perlu perhatian di DownloadPulse"
@@ -317,6 +329,9 @@
   },
   "optionsNotifications": {
     "message": "Notifikasi"
+  },
+  "optionsNotifyEach": {
+    "message": "Pilih notifikasi peramban yang Anda terima dari setiap DownloadPulse."
   },
   "optionsNotifyCompleted": {
     "message": "Saat unduhan selesai"

@@ -147,7 +147,10 @@
   --dp-logo-ekg-end: var(--dp-accent-blue);
 }
 
-body { margin: 0; width: 360px; background: var(--dp-bg-app); color: var(--dp-text-primary); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+/* 360px wide, never wider than the page it is shown in (B04): Firefox for Android shows the dropdown as a
+   page as wide as the screen, which may be narrower. A percentage limit plays no part in a desktop popup's
+   own sizing (its width is the content's intrinsic 360px), only in a page narrower than that. */
+body { margin: 0; width: 360px; max-width: 100%; background: var(--dp-bg-app); color: var(--dp-text-primary); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
 body[data-standalone] { width: auto; }
 body[data-standalone] .dp-popup { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
 .dp-popup { padding: 12px 14px 14px; display: grid; gap: 10px; }
@@ -217,6 +220,15 @@ p { margin: 0; }
 /* ── onboarding ── */
 .dp-popup__status { color: var(--dp-text-secondary); }
 .dp-popup__remote { display: grid; gap: 6px; margin-top: 4px; }
+/* Adding a server by its address (EC08): the sentence centred, room before the field and its
+   label and between them, then one row of actions -- Cancel at the start, Connect at the end --
+   that wraps, never clips, where a language's words need more room. */
+[data-state="not_found"] > .dp-popup__status { text-align: center; }
+.dp-add-server { gap: 8px; margin-top: 12px; }
+.dp-add-server__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block-start: 10px; }
+.dp-add-server__actions > [data-adding]:not([hidden]) { margin-inline-end: auto; }
+.dp-add-server__actions > [data-adding]:not([hidden]) + .dp-btn { margin-inline-start: auto; }
+.dp-add-server__actions > .dp-btn { max-inline-size: 100%; padding-block: 6px; line-height: 1.2; text-align: center; }
 input[type="text"], input[type="number"] { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--dp-secondary-border); background: var(--dp-surface-1); color: var(--dp-text-primary); min-width: 0; }
 input[type="text"]:focus-visible, input[type="number"]:focus-visible { outline: none; box-shadow: var(--dp-focus-ring); }
 .dp-popup__label, .dp-popup__hint { color: var(--dp-text-muted); font-size: 12px; }
@@ -354,6 +366,10 @@ body:not([data-standalone]) .dp-popup:has(> [data-state="connected"]:not([hidden
 body:not([data-standalone]) .dp-popup:has(> [data-view="settings"]:not([hidden])) {
   box-sizing: border-box; max-height: 600px; display: flex; flex-direction: column; }
 body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+/* Room between what scrolls and its scrollbar (EC01): the list and Settings reach 6px into the popup's
+   own inline-end padding and keep those 6px empty, so their content ends where the rest of the popup's
+   does when nothing scrolls, and 6px before the scrollbar when something does (logical: RTL too). */
+.dp-jobs, body:not([data-standalone]) .dp-popup > [data-view="settings"] { padding-inline-end: 6px; margin-inline-end: -6px; }
 .dp-popup > [data-state="connected"] > * { flex: none; }
 .dp-popup > [data-state="connected"] > .dp-jobs { flex: 0 1 auto; min-height: 0; }
 .dp-job { position: relative; display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--dp-border-default); border-radius: 8px; background: var(--dp-surface-1); min-width: 0; }
@@ -378,8 +394,8 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
 .dp-job__speed::after { content: attr(data-below); visibility: hidden; }
 .dp-job__speed-value { justify-self: end; }
 .dp-job__controls { display: flex; gap: 6px; flex: 0 0 auto; }
-/* A finished download (done, failed, removed): its terminal status alone on its line, centred. */
-.dp-job:is([data-phase="completed"], [data-phase="failed"], [data-phase="withdrawn"]) .dp-job__state { text-align: center; }
+/* A failed or removed download's status stands at the start, 8px in, like every status saying why a
+   download is not moving (EC03). A done row draws no status line: only its full bar and "Done". */
 /* No controls on a finished line, so no room kept for them: a failed or removed entry is no
    taller than a done one (its bar line). */
 .dp-job:is([data-phase="failed"], [data-phase="withdrawn"]) .dp-job__line { min-height: 0; }
@@ -408,6 +424,11 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
 .dp-job[data-tone="processing"] .dp-job__fill { background: var(--dp-state-processing-badge); }
 .dp-job__pct { flex: 0 0 5.5ch; text-align: end; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--dp-text-secondary); }
 .dp-job__note { color: var(--dp-text-muted); font-size: 12px; }
+/* A status that says why the download is not moving (paused, stopped, waiting, needing attention,
+   failed, removed) and a control's declined note stand 8px in from the title, beneath it (EC03),
+   chosen by the row's state, never its words. A downloading or done row is as before. */
+.dp-job:is([data-tone="paused"], [data-tone="queued"], [data-tone="failed"], [data-phase="withdrawn"]) .dp-job__state,
+.dp-job__note { padding-inline-start: 8px; }
 /* Done: the full bar and its word in DownloadPulse's completion green; the slot grows to the word. */
 .dp-job[data-phase="completed"] .dp-job__fill { background: var(--dp-state-success); }
 .dp-job__done { flex: 0 0 auto; min-inline-size: 5.5ch; color: var(--dp-state-success); font-weight: 600; white-space: nowrap; }
@@ -489,7 +510,9 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
 
 .dp-servers { list-style: none; margin: 0; padding: 0; display: grid; border: 1px solid var(--dp-border-default); border-radius: 8px;
   background: var(--dp-surface-1); overflow: hidden; }
-.dp-server { display: grid; gap: 2px; padding: 6px 8px 8px; min-width: 0; }
+/* The grab handle beside the whole block, centred on it (EC02); the block's own rows beside it. */
+.dp-server { display: flex; align-items: center; gap: 6px; padding: 6px 8px 8px; min-width: 0; }
+.dp-server__body { flex: 1 1 auto; display: grid; gap: 2px; min-width: 0; }
 .dp-server + .dp-server { border-top: 1px solid var(--dp-border-default); }
 .dp-server--dragging { background: color-mix(in srgb, var(--dp-accent-purple) 8%, var(--dp-surface-1)); }
 .dp-server__top { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -503,10 +526,16 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
 .dp-server--dragging .dp-server__handle { cursor: grabbing; }
 .dp-server__star[aria-pressed="true"] { color: var(--dp-state-caution); }
 .dp-server__star[aria-pressed="true"] svg, .dp-menu__star, .dp-settings__star { fill: currentColor; }
-.dp-server__line { padding-inline-start: 44px; color: var(--dp-text-secondary); font-size: 12px; overflow-wrap: anywhere; }
-.dp-servers:not(:has(.dp-server__handle)) .dp-server__line { padding-inline-start: 14px; }
+/* The address and account lines start where the name does: past the dot (and the server's icon). */
+.dp-server__line { padding-inline-start: 14px; color: var(--dp-text-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.dp-server:has(.dp-server-icon) :is(.dp-server__line, .dp-server__problem) { padding-inline-start: 36px; }
 .dp-server__label { color: var(--dp-text-muted); }
-.dp-server__problem { padding-inline-start: 44px; color: var(--dp-state-error); font-size: 12px; }
+.dp-server__problem { padding-inline-start: 14px; color: var(--dp-state-error); font-size: 12px; }
+/* A server's identity icon (EC06): DownloadPulse's mark in that server's own appearance, before its
+   name wherever it is named, one size everywhere. */
+.dp-server-icon { inline-size: 16px; block-size: 16px; flex: 0 0 auto; }
+.dp-foot__icon { display: contents; }
+.dp-server-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* A download's server, on its title line. */
 .dp-job__head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
@@ -543,10 +572,13 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
 /* Settings, two or more servers: a block each, its trash icon at its end. */
 .dp-settings__servers { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 /* One bordered block per server, its name (★ on the default) inside it, above its rows (the operator's mockup). */
-.dp-settings__server { position: relative; display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--dp-border-default);
+:is(.dp-settings__server, .dp-notify) { position: relative; display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--dp-border-default);
   border-radius: 8px; background: var(--dp-surface-1); }
 .dp-settings__server .dp-facts { padding: 0; padding-inline-end: 34px; border: 0; border-radius: 0; background: none; }
-.dp-settings__server-title { margin: 0; font-weight: 650; display: flex; align-items: center; gap: 4px; }
+.dp-settings__server-title { margin: 0; font-weight: 650; display: flex; align-items: center; gap: 4px; min-width: 0; }
+/* Notifications, a card per server (EC09): as a Connections card, its three switches beneath its
+   name, in line with the name past the icon's column. */
+.dp-notify__options { display: grid; gap: 6px; padding-inline-start: 20px; }
 .dp-settings__default { display: inline-flex; color: var(--dp-state-caution); }
 .dp-settings__star { inline-size: 14px; block-size: 14px; }
 .dp-settings__trash { position: absolute; inset-inline-end: 8px; inset-block-end: 8px; }

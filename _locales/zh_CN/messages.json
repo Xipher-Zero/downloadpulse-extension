@@ -42,7 +42,7 @@
     "message": "downloadpulse.example.com"
   },
   "popupConnectServer": {
-    "message": "连接到此服务器"
+    "message": "连接到服务器"
   },
   "popupWaiting": {
     "message": "请在刚刚打开的DownloadPulse标签页中选择“连接”，以添加此浏览器。"
@@ -187,10 +187,22 @@
     "message": "下载中"
   },
   "jobPausedHere": {
-    "message": "已从此浏览器暂停"
+    "message": "已暂停（此浏览器）"
   },
   "jobPausedServer": {
-    "message": "已在DownloadPulse中暂停"
+    "message": "已暂停（DownloadPulse）"
+  },
+  "jobPausedAdmin": {
+    "message": "已暂停（管理员）"
+  },
+  "jobStoppedHere": {
+    "message": "已停止（此浏览器）"
+  },
+  "jobStoppedServer": {
+    "message": "已停止（DownloadPulse）"
+  },
+  "jobStoppedAdmin": {
+    "message": "已停止（管理员）"
   },
   "jobNeedsAttention": {
     "message": "需要在DownloadPulse中处理"
@@ -317,6 +329,9 @@
   },
   "optionsNotifications": {
     "message": "通知"
+  },
+  "optionsNotifyEach": {
+    "message": "选择要从每个DownloadPulse接收哪些浏览器通知。"
   },
   "optionsNotifyCompleted": {
     "message": "下载完成时"

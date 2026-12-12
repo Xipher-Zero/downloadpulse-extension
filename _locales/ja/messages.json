@@ -42,7 +42,7 @@
     "message": "downloadpulse.example.com"
   },
   "popupConnectServer": {
-    "message": "このサーバーに接続"
+    "message": "サーバーに接続"
   },
   "popupWaiting": {
     "message": "今開いた DownloadPulse のタブで「接続」を選び、このブラウザーを追加してください。"
@@ -187,10 +187,22 @@
     "message": "ダウンロード中"
   },
   "jobPausedHere": {
-    "message": "このブラウザーで一時停止中"
+    "message": "一時停止中（このブラウザー）"
   },
   "jobPausedServer": {
-    "message": "DownloadPulse で一時停止中"
+    "message": "一時停止中（DownloadPulse）"
+  },
+  "jobPausedAdmin": {
+    "message": "一時停止中（管理者）"
+  },
+  "jobStoppedHere": {
+    "message": "停止済み（このブラウザー）"
+  },
+  "jobStoppedServer": {
+    "message": "停止済み（DownloadPulse）"
+  },
+  "jobStoppedAdmin": {
+    "message": "停止済み（管理者）"
   },
   "jobNeedsAttention": {
     "message": "DownloadPulse で対応が必要"
@@ -317,6 +329,9 @@
   },
   "optionsNotifications": {
     "message": "通知"
+  },
+  "optionsNotifyEach": {
+    "message": "各 DownloadPulse から受け取るブラウザー通知を選択します。"
   },
   "optionsNotifyCompleted": {
     "message": "ダウンロードが完了したとき"

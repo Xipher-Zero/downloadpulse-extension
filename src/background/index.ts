@@ -18,6 +18,7 @@ import {videoAddress} from "../shared/classify";
 import {downloadsUsable} from "../shared/downloads";
 import {appearance, type Appearance} from "../shared/appearance";
 import {refreshAppearance} from "./appearance";
+import {liveFigures} from "./telemetry";
 import {restIcon} from "./icon";
 import {keepCleared, popupOpen, wake} from "./monitor";
 import {message} from "../shared/i18n";
@@ -35,7 +36,7 @@ type Request =
   | {type: "dp-state"} | {type: "dp-send"; url: string; server?: unknown; confirm?: unknown}
   | {type: "dp-send-video"; url?: string; server?: unknown; confirm?: unknown}
   | {type: "dp-send-selection"; text: string; server?: unknown; confirm?: unknown} | {type: "dp-has-video"}
-  | {type: "dp-popup-open"} | {type: "dp-quick-add"; text: string; server?: string}
+  | {type: "dp-popup-open"} | {type: "dp-live"; server: unknown} | {type: "dp-quick-add"; text: string; server?: string}
   | {type: "dp-control"; id: string; kind: "pause" | "resume"; server: string} | {type: "dp-withdraw"; id: string; server: string}
   | {type: "dp-disconnect"; server: string; force?: boolean} | {type: "dp-settle-held"} | {type: "dp-capture-usable"}
   | {type: "dp-confirm-get"; id: string} | {type: "dp-confirm-answer"; id: string; send: boolean}
@@ -254,6 +255,13 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
     case "dp-quick-add":
       if (fromPage || typeof request.text !== "string" || request.text.length > 200_000) return undefined;
       void named(request.server).then((server) => quickAdd(request.text, server)).then(respond);
+      return true;
+    case "dp-live":
+      // The open popup's live figures (EC07): extension pages only, never a web page's frame.
+      if (fromPage) return undefined;
+      // One server's, asked on its own (B01): never waits on another server.
+      if (typeof request.server !== "string") return undefined;
+      void liveFigures(request.server).then(respond, () => respond(null));
       return true;
     case "dp-popup-open":
       if (!fromPage) {

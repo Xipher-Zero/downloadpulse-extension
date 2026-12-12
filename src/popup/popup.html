@@ -116,13 +116,16 @@
       <p class="dp-popup__status" data-testid="not-found" data-i18n="popupNotFound"></p>
       <p class="dp-popup__status" data-testid="local-connected" hidden></p>
       <button type="button" class="dp-btn" data-action="connect-local" data-testid="check-again" data-i18n="popupCheckAgain"></button>
-      <form class="dp-popup__remote" data-action="connect-remote">
+      <form class="dp-popup__remote dp-add-server" data-action="connect-remote">
         <label class="dp-popup__label" for="server" data-i18n="popupServerLabel"></label>
         <input id="server" name="server" type="text" autocomplete="url" spellcheck="false" required
                data-i18n-placeholder="popupServerPlaceholder">
-        <button type="submit" class="dp-btn dp-btn--primary" data-i18n="popupConnectServer"></button>
+        <!-- One row (EC08): Cancel at the start (adding a server only), Connect at the end. -->
+        <div class="dp-add-server__actions">
+          <button type="button" class="dp-btn" data-action="add-cancel" data-adding hidden data-i18n="popupCancel"></button>
+          <button type="submit" class="dp-btn dp-btn--primary" data-i18n="popupConnectServer"></button>
+        </div>
       </form>
-      <button type="button" class="dp-btn dp-btn--ghost dp-disclosure__back" data-action="add-cancel" data-adding hidden data-i18n="popupCancel"></button>
     </section>
 
     <section data-state="waiting" hidden>
@@ -205,7 +208,7 @@
       <footer class="dp-foot">
         <div class="dp-menu dp-menu--open" role="menu" data-menu="open" data-testid="open-menu" hidden></div>
         <button type="button" class="dp-btn dp-btn--ghost" data-action="open" data-testid="open-server">
-          <span data-i18n="popupOpenServer"></span><span class="dp-foot__more" data-glyph-slot="chevronDown" hidden></span>
+          <span class="dp-foot__icon" data-testid="open-icon" hidden></span><span data-i18n="popupOpenServer"></span><span class="dp-foot__more" data-glyph-slot="chevronDown" hidden></span>
         </button>
         <button type="button" class="dp-glyph-btn dp-glyph-btn--danger" data-action="clear-list" data-testid="clear-list"
                 data-i18n-label="listClear">
@@ -281,9 +284,9 @@
 
       <section class="dp-settings__group" aria-labelledby="notify-title">
         <h3 id="notify-title" data-i18n="optionsNotifications"></h3>
-        <label class="dp-check"><input type="checkbox" disabled data-notify="completed"> <span data-i18n="optionsNotifyCompleted"></span></label>
-        <label class="dp-check"><input type="checkbox" disabled data-notify="failed"> <span data-i18n="optionsNotifyFailed"></span></label>
-        <label class="dp-check"><input type="checkbox" disabled data-notify="attention"> <span data-i18n="optionsNotifyAttention"></span></label>
+        <!-- Each connected server's own (1.0.17, EC09): a card each, in display order, as Connections shows them. -->
+        <p class="dp-settings__centred" data-i18n="optionsNotifyEach" data-testid="notify-hint"></p>
+        <ul class="dp-settings__servers dp-notify-list" data-testid="notify-servers"></ul>
         <a class="dp-disclosure__policy" data-testid="settings-privacy-policy" target="_blank" rel="noopener" data-i18n="privacyPolicy"></a>
       </section>
     </section>

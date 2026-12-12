@@ -8,7 +8,7 @@
 // (ui-theme-palettes.css body[data-dp-palette]).
 
 import type {Appearance} from "./appearance";
-import {NATIVE, PALETTES, type Mode} from "./palettes";
+import {knownPalette, NATIVE, PALETTES, type Mode} from "./palettes";
 
 export interface PageColours {
   mode: Mode;
@@ -43,8 +43,7 @@ const STATES: Record<Mode, {success: string; error: string}> = {
 /** The page colours for ``value``; with none yet, DownloadPulse's native palette of ``fallback``. */
 export function pageColours(value: Appearance | null, fallback: Mode): PageColours {
   const mode = value?.mode ?? fallback;
-  const chosen = value ? (mode === "dark" ? value.dark_palette : value.light_palette) : NATIVE[mode];
-  const id = PALETTES[mode][chosen] ? chosen : NATIVE[mode];
+  const id = knownPalette(mode, value ? (mode === "dark" ? value.dark_palette : value.light_palette) : NATIVE[mode]);
   const tokens = PALETTES[mode][id]!;
   const native = id === NATIVE[mode];
   return {

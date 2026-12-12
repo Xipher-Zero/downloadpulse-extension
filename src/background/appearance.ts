@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Keeps the person's DownloadPulse appearance current: read from the browser
+// Keeps each connected DownloadPulse's appearance current: read from its browser
 // session when the dropdown opens and, while it stays open, with each of its
 // keep-fresh calls (every 4 s), so a theme chosen in DownloadPulse shows within
 // seconds, and with it what that DownloadPulse takes with a link (its session's
-// capabilities, kept by connection.ts). REFRESH_MS only absorbs a burst. A failure keeps the last answer; a
-// revoked token is the monitor's to handle.
+// capabilities, kept by connection.ts). The default server's is what the
+// extension's pages and the toolbar are drawn in (WS-X1); every server's own is
+// what its identity icon is drawn in (1.0.17, EC06). REFRESH_MS only absorbs a
+// burst. A failure keeps the last answer; a revoked token is the monitor's to handle.
 
-import {saveAppearance} from "../shared/appearance";
-import {connection, defaultServer, keepCapabilities, token} from "../shared/connection";
+import {saveAppearance, saveServerAppearance} from "../shared/appearance";
+import {defaultServer, keepCapabilities, servers, token, whileConnectedWith} from "../shared/connection";
 import {readSession} from "../shared/server";
 
 const REFRESH_MS = 2_000;
@@ -16,19 +18,26 @@ let readAt = 0;
 /** ``now``: whatever was read a moment ago (the default server changed, WS-X1). */
 export async function refreshAppearance(now = false): Promise<void> {
   if (!now && Date.now() - readAt < REFRESH_MS) return;
-  // The pages and the toolbar icon are drawn in the default server's colours (WS-X1).
-  const server = await defaultServer();
-  const connected = server ? await connection(server) : null;
-  const browserToken = connected ? await token(connected.server) : null;
-  if (!connected || !browserToken) return;
   readAt = Date.now();
+  const failed = await Promise.all((await servers()).map((item) => refreshOne(item.server)));
+  if (failed.some(Boolean)) readAt = 0;   // one unreachable now: the next opening asks again
+}
+
+/** One server's session read: its appearance and capabilities kept. Answers whether it failed. */
+async function refreshOne(server: string): Promise<boolean> {
+  const browserToken = await token(server);
+  if (!browserToken) return false;
   try {
-    const session = await readSession(connected.server, browserToken);
+    const session = await readSession(server, browserToken);
+    // Kept only while still connected with that token: a read begun before a disconnect (or a
+    // reconnection as another identity) never writes the old one's appearance back.
+    await whileConnectedWith(server, browserToken, () => saveServerAppearance(server, session.appearance));
     // Still the default when it answered: a read begun before the default changed never paints the old one's colours.
-    if ((await defaultServer()) === connected.server) await saveAppearance(session.appearance);
+    if ((await defaultServer()) === server) await saveAppearance(session.appearance);
     // The same answer keeps what this DownloadPulse takes with a link current (connection.ts).
-    await keepCapabilities(connected.server, browserToken, session);
+    await keepCapabilities(server, browserToken, session);
+    return false;
   } catch {
-    readAt = 0;   // unreachable now: the next opening asks again
+    return true;
   }
 }

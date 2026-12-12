@@ -8,15 +8,18 @@
 // line in its accents. The glow is left out: at 16 px it only blurs.
 
 import type {Appearance} from "./appearance";
-import {NATIVE, PALETTES} from "./palettes";
+import {knownPalette, NATIVE, PALETTES} from "./palettes";
 
 export interface LogoColours {
   surface: string;
+  /** The outline's gradient (logo.svg's frame; the toolbar mark draws no frame). */
+  outline: [string, string];
   arrow: [string, string, string];
   ekg: [string, string, string];
 }
 
-const NATIVE_COLOURS = {arrow: ["#b532ff", "#7855ff", "#08a8ff"], ekg: ["#b532ff", "#00d4ff", "#149fff"]} as const;
+const NATIVE_COLOURS = {outline: ["#a62cff", "#208cff"], arrow: ["#b532ff", "#7855ff", "#08a8ff"],
+  ekg: ["#b532ff", "#00d4ff", "#149fff"]} as const;
 
 /** An even mix of two #rrggbb colours (CSS color-mix in srgb, 50%). */
 export function mix(a: string, b: string): string {
@@ -27,13 +30,13 @@ export function mix(a: string, b: string): string {
 /** The mark's colours for ``value``; null: DownloadPulse Dark's own. */
 export function logoColours(value: Appearance | null): LogoColours {
   const mode = value?.mode ?? "dark";
-  const chosen = value ? (mode === "dark" ? value.dark_palette : value.light_palette) : NATIVE[mode];
-  const id = PALETTES[mode][chosen] ? chosen : NATIVE[mode];
+  const id = knownPalette(mode, value ? (mode === "dark" ? value.dark_palette : value.light_palette) : NATIVE[mode]);
   if (id === NATIVE[mode]) {
-    return {surface: mode === "dark" ? "#080b18" : "#ffffff", arrow: [...NATIVE_COLOURS.arrow], ekg: [...NATIVE_COLOURS.ekg]};
+    return {surface: mode === "dark" ? "#080b18" : "#ffffff", outline: [...NATIVE_COLOURS.outline],
+      arrow: [...NATIVE_COLOURS.arrow], ekg: [...NATIVE_COLOURS.ekg]};
   }
   const t = PALETTES[mode][id]!;
-  return {surface: t["surface-1"],
+  return {surface: t["surface-1"], outline: [t["accent-purple"], t["accent-blue"]],
     arrow: [t["accent-purple-bright"], mix(t["accent-purple-bright"], t["accent-blue-bright"]), t["accent-blue-bright"]],
     ekg: [t["accent-purple-bright"], t["accent-blue-bright"], t["accent-blue"]]};
 }

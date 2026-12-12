@@ -61,7 +61,7 @@ async function addServer(fake) {
   await popup.getByTestId("add-server").click();
   await expect(popup.locator('section[data-state="not_found"]')).toBeVisible({timeout: 10_000});
   await popup.getByLabel("Server address").filter({visible: true}).fill(`http://localhost:${fake.port}`);
-  await popup.getByRole("button", {name: "Connect to this server"}).click();
+  await popup.getByRole("button", {name: "Connect to server"}).click();
   await expect(popup.getByTestId("code")).toBeVisible();
   fake.answer("approved");
   await expect(popup.locator('section[data-state="connected"]')).toBeVisible({timeout: 15_000});
@@ -196,6 +196,26 @@ test("[+] starts at discovery, skips a server already connected, and Cancel goes
   await expect(notFound.getByTestId("not-found")).toBeHidden();
   await expect(notFound.getByRole("button", {name: "Check again"})).toBeHidden();
   await expect(notFound.getByLabel("Server address")).toBeVisible();
+  // EC08: the sentence centred; one row of actions, Cancel at the start, Connect at the end, both whole,
+  // in the popup's own 360px width. The label is exactly "Connect to server", whatever is connected.
+  await popup.setViewportSize({width: 360, height: 640});
+  await expect(notFound.locator("button[type='submit']")).toHaveText("Connect to server", {useInnerText: true});
+  await expect(notFound.locator(".dp-add-server__actions .dp-btn:visible")).toHaveText(["Cancel", "Connect to server"]);
+  expect(await popup.evaluate(() => ({body: document.body.getBoundingClientRect().width,
+    overflow: document.documentElement.scrollWidth > document.documentElement.clientWidth}))).toEqual({body: 360, overflow: false});
+  await expect(notFound.getByTestId("local-connected")).toHaveCSS("text-align", "center");
+  const cancel = await notFound.getByRole("button", {name: "Cancel"}).boundingBox();
+  const connect = await notFound.getByRole("button", {name: "Connect to server"}).boundingBox();
+  const field = await notFound.getByLabel("Server address").boundingBox();
+  expect(Math.abs(cancel.y - connect.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(cancel.x - field.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(connect.x + connect.width - (field.x + field.width))).toBeLessThanOrEqual(1);
+  expect(connect.y).toBeGreaterThan(field.y + field.height);
+  for (const button of await notFound.locator(".dp-add-server__actions .dp-btn").all()) {
+    expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+  }
+  await expect(notFound.getByRole("button", {name: "Connect to server"})).toHaveClass(/dp-btn--primary/);
+  await expect(notFound.getByRole("button", {name: "Cancel"})).not.toHaveClass(/dp-btn--primary|dp-btn--ghost/);
   await popup.locator('section[data-state="not_found"]').getByRole("button", {name: "Cancel"}).click();
   await expect(popup.locator('section[data-state="connected"]')).toBeVisible();
   await expect(popup.getByTestId("dots").locator(".dp-conn__dot")).toHaveCount(1);
@@ -207,6 +227,61 @@ test("[+] starts at discovery, skips a server already connected, and Cancel goes
   // Joined at the end, named after its host; the first stays the default.
   expect(await stored(["serverOrder", "activeServer", "serverNames"])).toEqual({serverOrder: [A, origin(second)], activeServer: A,
     serverNames: {[A]: "localhost", [origin(second)]: "localhost 2"}});
+  // EC08 corrective: two servers connected now, the label is the same, never numbered or counted.
+  await popup.getByTestId("add-server").click();
+  await expect(notFound).toBeVisible({timeout: 10_000});
+  await expect(notFound.locator("button[type='submit']")).toHaveText("Connect to server", {useInnerText: true});
+  {
+    const [cancel2, connect2] = await Promise.all([notFound.getByRole("button", {name: "Cancel"}).boundingBox(),
+      notFound.getByRole("button", {name: "Connect to server"}).boundingBox()]);
+    expect(Math.abs(cancel2.y - connect2.y)).toBeLessThanOrEqual(1);
+    expect(cancel2.x + cancel2.width).toBeLessThan(connect2.x);                     // apart, Cancel left of Connect
+    if (process.env.DP_EC_SHOTS) await popup.screenshot({path: `${process.env.DP_EC_SHOTS}/ec08-add-server-360px-two-connected.png`});
+  }
+  await notFound.getByRole("button", {name: "Cancel"}).click();
+  await expect(popup.locator('section[data-state="connected"]')).toBeVisible();
+  // B04: a page narrower than the popup (Firefox for Android shows it as wide as the screen), with
+  // every text of the form some 40% longer (no en-XA catalog ships): it all fits that page, either way round.
+  await popup.getByTestId("add-server").click();
+  await expect(notFound).toBeVisible({timeout: 10_000});
+  await popup.setViewportSize({width: 300, height: 640});
+  await notFound.evaluate((section) => {
+    for (const el of section.querySelectorAll(":is(p, label, .dp-btn):not([hidden])")) {
+      if (el.textContent.trim()) el.textContent = `${el.textContent} (one two three four)`;
+    }
+  });
+  for (const dir of ["ltr", "rtl"]) {
+    await popup.evaluate((value) => { document.documentElement.dir = value; }, dir);
+    const fit = await popup.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const section = document.querySelector('section[data-state="not_found"]');
+      const shown = [...section.querySelectorAll(":is(p, label, input, .dp-btn)")].filter((el) => el.getClientRects().length);
+      const boxes = shown.map((el) => ({name: el.dataset.testid || el.dataset.action || el.tagName, box: el.getBoundingClientRect(),
+        cut: el.scrollWidth > el.clientWidth + 1}));
+      const [cancel, connect] = [section.querySelector("[data-action='add-cancel']"), section.querySelector("button[type='submit']")]
+        .map((el) => el.getBoundingClientRect());
+      const overlap = !(cancel.right <= connect.left || connect.right <= cancel.left || cancel.bottom <= connect.top || connect.bottom <= cancel.top);
+      const field = section.querySelector("input").getBoundingClientRect();
+      const rtl = getComputedStyle(section).direction === "rtl";
+      const edges = {cancelAtStart: Math.abs(rtl ? cancel.right - field.right : cancel.left - field.left) <= 1,
+        connectAtEnd: Math.abs(rtl ? connect.left - field.left : connect.right - field.right) <= 1};
+      return {width, scroll: document.documentElement.scrollWidth, body: document.body.getBoundingClientRect().width, overlap, edges,
+        outside: boxes.filter(({box}) => box.left < -0.5 || box.right > width + 0.5).map(({name}) => name),
+        cut: boxes.filter(({cut}) => cut).map(({name}) => name), count: shown.length};
+    });
+    expect(fit.width, dir).toBe(300);
+    expect(fit.body, dir).toBeLessThanOrEqual(300);
+    expect(fit.scroll, dir).toBeLessThanOrEqual(fit.width);          // no horizontal overflow of the document
+    expect(fit.outside, dir).toEqual([]);                            // the sentence, label, field and both actions inside it
+    expect(fit.cut, dir).toEqual([]);                                // none clipped: long text wraps
+    expect(fit.overlap, dir).toBe(false);
+    expect(fit.edges, dir).toEqual({cancelAtStart: true, connectAtEnd: true});  // wrapped, still Cancel at the start, Connect at the end
+    expect(fit.count, dir).toBeGreaterThanOrEqual(5);
+    if (process.env.DP_EC_SHOTS) await popup.screenshot({path: `${process.env.DP_EC_SHOTS}/ec08-add-server-expanded-text-300px-${dir}.png`});
+  }
+  // Still usable there: Cancel goes back.
+  await notFound.locator("[data-action='add-cancel']").click();
+  await expect(popup.locator('section[data-state="connected"]')).toBeVisible();
 });
 
 test("three servers: a dot each, the summary, the list; [+] disabled at 3 and a fourth refused by the background", async () => {
@@ -464,7 +539,10 @@ test("the merged list: each row names its server, its controls reach that server
   await row(A).getByRole("button", {name: "Remove"}).click();
   await expect.poll(() => dp.state.views.get("job_1").phase).toBe("withdrawn");
   expect(b.state.views.get("job_1").phase).toBe("processing");
-  // Notifications name the server with two or more.
+  // Notifications name the server with two or more. Each server's own (EC09): this one's switched on.
+  await openSettings();
+  await popup.locator(`[data-testid="notify-servers"] [data-server="${origin(b)}"][data-notify="completed"]`).check();
+  await popup.getByRole("button", {name: "Back"}).click();
   b.setJob("job_1", {phase: "completed", reason: null, actionability: "none", paused_by: null});
   const notifications = () => popup.evaluate(() => new Promise((done) => chrome.notifications.getAll(done)));
   await expect.poll(async () => Object.keys(await notifications()), {timeout: 15_000})
@@ -497,6 +575,119 @@ async function openSettings() {
   await popup.getByRole("button", {name: "Settings"}).click();
   await expect(popup.locator("#connection-title")).toBeVisible();
 }
+
+test("each server's icon in its own theme on every surface naming it; notifications a card each, each server's own (EC06, EC09)", async () => {
+  test.setTimeout(90_000);
+  await withServers(2);
+  const [b] = others;
+  // The second server's own theme: its icon follows it, the first keeps its own (no bleed).
+  b.state.appearance = {mode: "light", dark_palette: "dracula", light_palette: "gruvbox-light"};
+  const palette = (locator) => locator.locator("svg.dp-server-icon").getAttribute("data-palette");
+  await expand();
+  await expect.poll(() => palette(block(origin(b))), {timeout: 15_000}).toBe("gruvbox-light");
+  expect(await palette(block(A))).toBe("debridpulse-dark");
+  for (const server of [A, origin(b)]) {
+    const icon = block(server).locator("svg.dp-server-icon");
+    await expect(icon).toHaveAttribute("aria-hidden", "true");
+    await expect(icon.locator("title, desc")).toHaveCount(0);
+  }
+  // A theme it can't name: the mode's own palette, never another server's or a prototype key.
+  b.state.appearance = {mode: "dark", dark_palette: "constructor", light_palette: "gruvbox-light"};
+  await expect.poll(() => palette(block(origin(b))), {timeout: 15_000}).toBe("debridpulse-dark");
+  b.state.appearance = {mode: "light", dark_palette: "dracula", light_palette: "gruvbox-light"};
+  await expect.poll(() => palette(block(origin(b))), {timeout: 15_000}).toBe("gruvbox-light");
+  // The grab handle centred on the whole block (EC02).
+  const centre = (box) => box.y + box.height / 2;
+  for (const server of [A, origin(b)]) {
+    const handle = await block(server).locator(".dp-server__handle").boundingBox();
+    const whole = await block(server).boundingBox();
+    expect(Math.abs(centre(handle) - centre(whole))).toBeLessThanOrEqual(2);
+  }
+  // Quick Add's and Open's lists, and Open's own button: the icon, the name the item's accessible name.
+  await popup.getByTestId("quick-more").click();
+  const quick = popup.getByTestId("quick-menu").getByRole("menuitem");
+  await expect(quick.nth(1)).toHaveAccessibleName("localhost 2");
+  await expect(quick.nth(1).locator("svg.dp-server-icon")).toHaveAttribute("data-palette", "gruvbox-light");
+  await popup.keyboard.press("Escape");
+  await expect(popup.getByTestId("open-icon").locator("svg.dp-server-icon")).toHaveAttribute("data-palette", "debridpulse-dark");
+  await popup.getByTestId("open-server").click();
+  const opens = popup.getByTestId("open-menu").getByRole("menuitem");
+  await expect(opens.nth(0).locator("svg.dp-server-icon")).toHaveAttribute("data-palette", "debridpulse-dark");
+  await expect(opens.nth(1).locator("svg.dp-server-icon")).toHaveAttribute("data-palette", "gruvbox-light");
+  await popup.keyboard.press("Escape");
+  // Settings: Connections' cards and a Notifications card each, in the same order, named the same.
+  await openSettings();
+  await expect(popup.locator(`.dp-settings__server[data-server="${origin(b)}"] svg.dp-server-icon`)).toHaveAttribute("data-palette", "gruvbox-light");
+  await expect(popup.locator(`.dp-settings__server[data-server="${A}"] .dp-settings__server-title`)).toHaveText("localhost");
+  const cards = popup.getByTestId("notify-servers").locator(".dp-notify");
+  await expect(cards).toHaveCount(2);
+  expect(await cards.evaluateAll((items) => items.map((item) => item.dataset.server))).toEqual([A, origin(b)]);
+  await expect(cards.nth(1).locator(".dp-settings__server-title")).toHaveText("localhost 2");
+  await expect(cards.nth(1).locator("svg.dp-server-icon")).toHaveAttribute("data-palette", "gruvbox-light");
+  await expect(popup.getByRole("group", {name: "localhost 2"}).getByRole("checkbox")).toHaveCount(3);
+  await expect(popup.getByTestId("notify-hint")).toHaveText("Choose which browser notifications to receive from each DownloadPulse.");
+  // Both on this computer, both newly connected: every kind off. One switched on is that server's alone.
+  for (const box of await cards.getByRole("checkbox").all()) await expect(box).not.toBeChecked();
+  await popup.getByRole("group", {name: "localhost 2"}).getByLabel("When a download fails").check();
+  await expect.poll(async () => (await stored("serverNotify")).serverNotify).toEqual({
+    [A]: {completed: false, failed: false, attention: false},
+    [origin(b)]: {completed: false, failed: true, attention: false}});
+  await expect(popup.getByRole("group", {name: "localhost 2"}).getByLabel("When a download fails")).toBeFocused();
+  // Its switch beneath its name, indented past the icon (EC09), never under the icon.
+  const title = await cards.nth(1).locator(".dp-server-name").boundingBox();
+  const option = await cards.nth(1).locator(".dp-check").first().boundingBox();
+  expect(Math.abs(option.x - title.x)).toBeLessThanOrEqual(2);
+});
+
+test("live figures per server: one whose telemetry hangs never holds back another's, read and shown every 500 ms (B01)", async () => {
+  test.setTimeout(90_000);
+  await withServers(2);
+  const [b] = others;
+  dp.state.telemetry = true;
+  b.state.telemetry = true;
+  await popup.locator("#quick").fill("https://example.com/home.iso");
+  await popup.getByRole("button", {name: "Add", exact: true}).click();
+  await expect(popup.getByTestId("quick-result")).toHaveText("Added to localhost");
+  await popup.locator("#quick").fill("https://example.com/seed.iso");
+  await popup.getByTestId("quick-more").click();
+  await popup.getByTestId("quick-menu").getByRole("menuitem").nth(1).click();
+  await expect(popup.getByTestId("quick-result")).toHaveText("Added to localhost 2");
+  const MB = 1024 * 1024;
+  const estimate = (seconds) => ({seconds, held: false, estimated: false, indeterminate: false});
+  const speedOf = (server) => popup.locator(`li[data-job-id="job_1"][data-server="${server}"] .dp-job__speed-value`);
+  for (const fake of [dp, b]) {
+    fake.setJob("job_1", {phase: "processing", reason: "downloading", progress: {percent: 10, effective: {percent: 10}},
+      estimate: estimate(600), bytes_per_second: 1 * MB});
+  }
+  // A: its telemetry never answers (the extension gives up on it after 2 s, then backs off).
+  dp.state.telemetryDelay = 60_000;
+  dp.setLive("job_1", {progress: {percent: 50, effective: {percent: 50}}, estimate: estimate(60), bytes_per_second: 9 * MB});
+  b.setLive("job_1", {progress: {percent: 20, effective: {percent: 20}}, estimate: estimate(300), bytes_per_second: 2 * MB});
+  await expect.poll(() => speedOf(origin(b)).textContent(), {timeout: 15_000}).toBe("2.00 MB/s");
+  const latencies = [];
+  for (const figure of [3, 4, 5, 6]) {
+    const set = Date.now();
+    b.setLive("job_1", {progress: {percent: 20 + figure, effective: {percent: 20 + figure}}, estimate: estimate(300), bytes_per_second: figure * MB});
+    await expect.poll(() => speedOf(origin(b)).textContent(), {intervals: [25], timeout: 5_000}).toBe(`${figure}.00 MB/s`);
+    latencies.push(Date.now() - set);
+  }
+  for (const latency of latencies) expect(latency).toBeLessThan(1500);
+  const from = b.state.telemetryReads.length;
+  const started = Date.now();
+  await popup.waitForTimeout(3000);
+  const rate = (b.state.telemetryReads.length - from) / ((Date.now() - started) / 1000);
+  expect(rate).toBeGreaterThanOrEqual(1.5);
+  expect(rate).toBeLessThanOrEqual(2.5);
+  // A meanwhile: the listing's figures, never another server's, and asked no faster than its backoff.
+  await expect(speedOf(A)).toHaveText("1.00 MB/s");
+  const hungReads = dp.state.telemetryReads.length;
+  expect(hungReads).toBeLessThanOrEqual(4);
+  // A answers again: within its bounded backoff its own live figures show; B's go on.
+  dp.state.telemetryDelay = 0;
+  await expect.poll(() => speedOf(A).textContent(), {timeout: 15_000}).toBe("9.00 MB/s");
+  await expect(speedOf(origin(b))).toHaveText("6.00 MB/s");
+  console.log(`B01 ${JSON.stringify({healthy_latencies_ms: latencies, healthy_reads_per_second: Number(rate.toFixed(2)), impaired_reads_while_hung: hungReads})}`);
+});
 
 test("Settings with more than one: Connections, a block each; Disconnect confirmed, the default handed over, focus and Esc", async () => {
   test.setTimeout(90_000);

@@ -6,10 +6,9 @@
 // a notification when a job completes, fails or needs attention. It runs
 // only while a job is unsettled or the popup is open.
 
-import {connections, forgetConnectionRefused, servers, token, whileConnectedWith} from "../shared/connection";
+import {connections, forgetConnectionRefused, notifications, servers, token, whileConnectedWith, type NotifyKind} from "../shared/connection";
 import {stateKey} from "../shared/server-state";
 import {clearedFor, unmarkCleared, writeCleared, type ClearedEntry} from "../shared/cleared";
-import {settings} from "../shared/settings";
 import {message} from "../shared/i18n";
 import {jobName} from "../shared/job-name";
 import {active, listJobs, ServerError, unsettled, type Job} from "../shared/server";
@@ -105,17 +104,20 @@ async function restoreIcon(): Promise<void> {
 }
 
 /** B5: what a transition into ``job`` deserves, once per job and state. */
-function notice(job: Job, before: Job | undefined): string | null {
+function notice(job: Job, before: Job | undefined): NotifyKind | null {
   if (job.phase === "completed" && before?.phase !== "completed") return "completed";
   if (job.phase === "failed" && before?.phase !== "failed") return "failed";
   if (unsettled(job) && job.actionability === "operator" && before?.actionability !== "operator") return "attention";
   return null;
 }
 
-async function notify(server: string, job: Job, kind: string): Promise<void> {
-  // Only the notifications the person keeps on (WS-E4), where the browser has them.
+async function notify(server: string, job: Job, kind: NotifyKind): Promise<void> {
+  // Only the notifications the person keeps on for the server the download is on (WS-E4; each
+  // server's own, EC09), where the browser has them. Off, nothing else changes: the download is
+  // followed, listed and its toolbar mark drawn as before, and a choice made later raises
+  // nothing for what has already happened (the transition was seen once).
   if (!chrome.notifications?.create) return;
-  if (!(await settings()).notify[kind as "completed" | "failed" | "attention"]) return;
+  if (!(await notifications(server))[kind]) return;
   const seen = stateKey(server, "jobsNotified");
   const notified = ((await chrome.storage.session.get(seen))[seen] as string[] | undefined) ?? [];
   const id = `dp:${job.id}:${kind}`;

@@ -42,7 +42,7 @@
     "message": "downloadpulse.example.com"
   },
   "popupConnectServer": {
-    "message": "Ligar a este servidor"
+    "message": "Ligar ao servidor"
   },
   "popupWaiting": {
     "message": "No separador do DownloadPulse que acabou de abrir, escolha Ligar para adicionar este navegador."
@@ -187,10 +187,22 @@
     "message": "A descarregar"
   },
   "jobPausedHere": {
-    "message": "Em pausa a partir deste navegador"
+    "message": "Em pausa (A partir deste navegador)"
   },
   "jobPausedServer": {
-    "message": "Em pausa no DownloadPulse"
+    "message": "Em pausa (No DownloadPulse)"
+  },
+  "jobPausedAdmin": {
+    "message": "Em pausa (Pelo administrador)"
+  },
+  "jobStoppedHere": {
+    "message": "Parado (A partir deste navegador)"
+  },
+  "jobStoppedServer": {
+    "message": "Parado (No DownloadPulse)"
+  },
+  "jobStoppedAdmin": {
+    "message": "Parado (Pelo administrador)"
   },
   "jobNeedsAttention": {
     "message": "Requer atenção no DownloadPulse"
@@ -317,6 +329,9 @@
   },
   "optionsNotifications": {
     "message": "Notificações"
+  },
+  "optionsNotifyEach": {
+    "message": "Escolha que notificações do navegador receber de cada DownloadPulse."
   },
   "optionsNotifyCompleted": {
     "message": "Quando um download terminar"

@@ -425,7 +425,9 @@ test("the in-page buttons follow the settings, globally and per site", async () 
 
 test("a notification kind switched off is not raised", async () => {
   const settings = await options();
-  await settings.getByLabel("When a download finishes").uncheck();
+  // DownloadPulse on this computer, newly connected: each kind starts off (EC09); failures switched on.
+  await expect(settings.getByLabel("When a download finishes")).not.toBeChecked();
+  await settings.getByLabel("When a download fails").check();
   const page = await context.newPage();
   await page.goto(`${site.base}/page`);
   const box = await page.locator("#zip").boundingBox();

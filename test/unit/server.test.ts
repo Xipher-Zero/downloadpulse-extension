@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {isLocal, isPrivateHost, readSession, ServerError, serverAddress, signInMayTravel, startPairing, submitJob} from "../../src/shared/server";
+import {isLocal, isPrivateHost, readSession, readTelemetry, ServerError, serverAddress, signInMayTravel, startPairing, submitJob} from "../../src/shared/server";
 
 const addr = (input: string) => {
   const found = serverAddress(input);
@@ -117,6 +117,46 @@ test("a submission refused as too large (413) is \"source_too_large\", whatever 
       {ok: false, code: "invalid_source", retryable: false});
     answering(500, "<html>proxy error</html>", "text/html");
     assert.deepEqual(await submitJob("http://127.0.0.1:8095", "t", "k", source), {ok: false, code: "failed", retryable: false});
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("EC07: the live figures are only what they should be: well-formed, bounded, a refusal or a failure said as such", async () => {
+  const real = globalThis.fetch;
+  const asked: {url: string; authorization: string | null}[] = [];
+  const answer = (status: number, body: unknown) => {
+    globalThis.fetch = async (input, init) => {
+      asked.push({url: String(input), authorization: new Headers(init?.headers).get("authorization")});
+      return new Response(typeof body === "string" ? body : JSON.stringify(body), {status, headers: {"Content-Type": "application/json"}});
+    };
+  };
+  try {
+    answer(200, {jobs: [
+      {id: "job_1", bytes_per_second: 2048, estimate: {seconds: 30, indeterminate: false, extra: "x"}, progress: {percent: 40}},
+      {id: "job_2", bytes_per_second: -1, estimate: {seconds: -5}, progress: "40%"},
+      {id: "job_3", bytes_per_second: "fast", estimate: {seconds: 1e309, indeterminate: true}, progress: null},
+      {id: "", bytes_per_second: 1}, {id: 7}, null, "job", {id: "x".repeat(129)},
+    ]});
+    assert.deepEqual(await readTelemetry("http://127.0.0.1:8095", "dp_key"), [
+      {id: "job_1", bytes_per_second: 2048, estimate: {seconds: 30, indeterminate: false}, progress: {percent: 40}},
+      {id: "job_2", bytes_per_second: null, estimate: {seconds: null, indeterminate: false}, progress: null},
+      {id: "job_3", bytes_per_second: null, estimate: {seconds: null, indeterminate: true}, progress: null},
+    ]);
+    assert.deepEqual(asked.at(-1), {url: "http://127.0.0.1:8095/api/browser/v1/telemetry", authorization: "Bearer dp_key"});
+    // Every one DownloadPulse answers, up to its active-job limit per browser (2000): never cut at 50 (B03).
+    answer(200, {jobs: Array.from({length: 2100}, (_, index) => ({id: `job_${index}`}))});
+    assert.equal((await readTelemetry("http://127.0.0.1:8095", "dp_key")).length, 2000);
+    for (const body of [{}, {jobs: "none"}, "not json"]) {
+      answer(200, body);
+      await assert.rejects(readTelemetry("http://127.0.0.1:8095", "dp_key"), (error: unknown) => error instanceof ServerError);
+    }
+    answer(500, {detail: "boom"});
+    await assert.rejects(readTelemetry("http://127.0.0.1:8095", "dp_key"),
+      (error: unknown) => error instanceof ServerError && error.failure === "failed");
+    answer(401, {detail: {code: "token_revoked"}});
+    await assert.rejects(readTelemetry("http://127.0.0.1:8095", "dp_key"),
+      (error: unknown) => error instanceof ServerError && error.failure !== "failed");
   } finally {
     globalThis.fetch = real;
   }

@@ -42,7 +42,7 @@
     "message": "downloadpulse.example.com"
   },
   "popupConnectServer": {
-    "message": "इस सर्वर से कनेक्ट करें"
+    "message": "सर्वर से कनेक्ट करें"
   },
   "popupWaiting": {
     "message": "अभी खुले DownloadPulse टैब में, इस ब्राउज़र को जोड़ने के लिए \"कनेक्ट करें\" चुनें।"
@@ -187,10 +187,22 @@
     "message": "डाउनलोड हो रहा है"
   },
   "jobPausedHere": {
-    "message": "इस ब्राउज़र से रोका गया"
+    "message": "रोका गया (इस ब्राउज़र से)"
   },
   "jobPausedServer": {
-    "message": "DownloadPulse में रोका गया"
+    "message": "रोका गया (DownloadPulse में)"
+  },
+  "jobPausedAdmin": {
+    "message": "रोका गया (व्यवस्थापक द्वारा)"
+  },
+  "jobStoppedHere": {
+    "message": "बंद किया गया (इस ब्राउज़र से)"
+  },
+  "jobStoppedServer": {
+    "message": "बंद किया गया (DownloadPulse में)"
+  },
+  "jobStoppedAdmin": {
+    "message": "बंद किया गया (व्यवस्थापक द्वारा)"
   },
   "jobNeedsAttention": {
     "message": "DownloadPulse में ध्यान देने की आवश्यकता है"
@@ -317,6 +329,9 @@
   },
   "optionsNotifications": {
     "message": "सूचनाएँ"
+  },
+  "optionsNotifyEach": {
+    "message": "चुनें कि हर DownloadPulse से कौन-सी ब्राउज़र सूचनाएँ मिलें।"
   },
   "optionsNotifyCompleted": {
     "message": "जब कोई डाउनलोड पूरा हो"
