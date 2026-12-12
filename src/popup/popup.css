@@ -592,7 +592,26 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
 .dp-dialog__text { margin: 0 0 var(--dp-row); text-align: center; color: var(--dp-text-secondary); font-size: 12.5px; }
 /* The default's handover: its two sentences on two lines, as written (the message's own line break). */
 .dp-dialog__note { margin: 0 0 var(--dp-row); text-align: start; color: var(--dp-text-primary); font-size: 12.5px; white-space: pre-line; }
-.dp-dialog__actions { display: flex; justify-content: space-between; gap: 12px; }
+.dp-dialog__actions { display: flex; justify-content: space-between; gap: 12px; padding-block-start: 14px;
+  border-block-start: 1px solid var(--dp-border-default); }
+
+/* ── DownloadPulse's modal windows (operator, 2026-12-12: every extension modal looks like DP) ──
+   The confirm windows (confirm/confirm.html, confirm/intent.html) are drawn as DP's own modals:
+   the person's theme (as the server they act for reported it), its title in a header above a
+   separator, its blocks a blank row apart, then a separator and the actions: Cancel at the start,
+   the primary action at the end. The window is sized to its content (confirm/fit.ts), never wider
+   than the modal or taller than what it shows. The in-popup dialogs above share the action row. */
+body.dp-window { inline-size: var(--dp-window-width); max-inline-size: 100%; margin: 0; background: var(--dp-bg-app);
+  color: var(--dp-text-primary); font: 14px/1.4 system-ui, sans-serif; }
+:root { --dp-window-width: 400px; }
+.dp-modal { box-sizing: border-box; display: flex; flex-direction: column; }
+.dp-modal__header { padding: 14px 18px; border-block-end: 1px solid var(--dp-border-default); }
+.dp-modal__title { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.dp-modal__body { display: grid; gap: var(--dp-row); padding: 18px; }
+.dp-modal__body > [hidden] { display: none; }
+.dp-modal__footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 14px 18px 18px;
+  border-block-start: 1px solid var(--dp-border-default); }
+.dp-modal__footer > .dp-btn { min-inline-size: 104px; }
 
 /* ── Scrollbars (1.0.14): one definition, for every surface that scrolls on its own (the Sent Downloads
    list and Settings). Native scrolling throughout -- wheel, drag, the track and arrow clicks, keyboard;

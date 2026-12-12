@@ -9,6 +9,7 @@
 // the session store, so an event page stopped while the window is open still knows it.
 
 import {captureKind, extractUrls} from "../shared/classify";
+import {appearanceFor, type Appearance} from "../shared/appearance";
 import {servers} from "../shared/connection";
 import {BATCH_LIMIT, SINGLE_LIMIT} from "./submit";
 
@@ -79,7 +80,7 @@ export function ask(question: Omit<Asked, "id" | "windowId" | "viewTabId">): Pro
     await save(questions);
     // A window of its own (Firefox for Android has none: a tab).
     if (chrome.windows?.create) {
-      const made = await chrome.windows.create({url, type: "popup", width: 460, height: 400, focused: true});
+      const made = await chrome.windows.create({url, type: "popup", width: 420, height: 360, focused: true});
       if (made?.id !== undefined) asked.windowId = made.id;
     } else {
       const made = await chrome.tabs.create({url, active: true});
@@ -93,7 +94,8 @@ export function ask(question: Omit<Asked, "id" | "windowId" | "viewTabId">): Pro
 }
 
 /** What a question's window shows: the site, and the links that would go (as a selection would send them). */
-export async function shown(id: string): Promise<{kind: PageRequest["kind"]; site: string; links: string[]; to?: string} | null> {
+export async function shown(id: string): Promise<{kind: PageRequest["kind"]; site: string; links: string[]; to?: string;
+  appearance: Appearance | null} | null> {
   const asked = (await all())[id];
   if (!asked) return null;
   let site = "";
@@ -105,7 +107,8 @@ export async function shown(id: string): Promise<{kind: PageRequest["kind"]; sit
   // With two or more servers, the one it would go to, by its short name (never its address).
   const saved = await servers();
   const name = saved.length > 1 ? saved.find((item) => item.server === asked.server)?.name : undefined;
-  const to = name ? {to: name} : {};
+  // Drawn in the theme of the server it would go to (DP modal standard, operator 2026-12-12).
+  const to = {...(name ? {to: name} : {}), appearance: await appearanceFor(asked.server)};
   const request = asked.request;
   if (request.kind !== "selection") return {kind: request.kind, site, links: [request.url], ...to};
   const urls = extractUrls(request.text);

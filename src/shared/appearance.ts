@@ -44,6 +44,14 @@ export async function saveAppearance(value: unknown): Promise<void> {
   if (parsed) await chrome.storage.local.set({[KEY]: parsed});
 }
 
+/**
+ * What a window acting for ``server`` is drawn in (the DP modal standard, operator 2026-12-12):
+ * that server's own appearance, else the default server's (``KEY``), else none (DP's own theme).
+ */
+export async function appearanceFor(server: string | undefined): Promise<Appearance | null> {
+  return (server ? (await serverAppearances())[server] : undefined) ?? await appearance();
+}
+
 /** Every connected server's appearance as last read, by origin (a malformed one is none). */
 export async function serverAppearances(): Promise<Record<string, Appearance>> {
   const stored = (await chrome.storage.local.get(SERVER_APPEARANCE))[SERVER_APPEARANCE] as Record<string, unknown> | undefined;

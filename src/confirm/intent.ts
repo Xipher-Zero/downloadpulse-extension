@@ -5,9 +5,12 @@
 // Individual transfers, revealed in place when a choice makes it apply. Only Add Downloads sends;
 // Cancel, Escape and closing the window send nothing.
 
+import type {Appearance} from "../shared/appearance";
 import {localize, message} from "../shared/i18n";
+import {presentWindow} from "./fit";
 
-interface Question { links: string[]; intent: {members: number; scoped: number[]; collections: number[]}; to?: string }
+interface Question { links: string[]; intent: {members: number; scoped: number[]; collections: number[]}; to?: string;
+  appearance?: Appearance | null }
 
 const id = new URLSearchParams(location.search).get("id") ?? "";
 const add = document.querySelector<HTMLButtonElement>('[data-action="add"]')!;
@@ -112,6 +115,7 @@ async function start(): Promise<void> {
     section.append(line("intentPlaylist"), address(links[index]!));
     questions.append(section);
   }
+  questions.hidden = questions.childElementCount === 0;
   // Every item a video (a playlist, or a video in one): the hint says "video".
   const videoOnly = intent.scoped.length + intent.collections.length >= intent.members;
   const grouping = document.querySelector<HTMLElement>('[data-testid="grouping"]')!;
@@ -134,6 +138,8 @@ async function start(): Promise<void> {
   cancel.addEventListener("click", () => void reply(null));
   addEventListener("keydown", (event) => { if (event.key === "Escape") void reply(null); });
   (document.querySelector<HTMLInputElement>("input:checked") ?? add).focus();
+  // Drawn as DP's own modal, in the theme of the server it sends to, and sized to what it shows.
+  await presentWindow(question.appearance);
 }
 
 void start();

@@ -70,7 +70,16 @@ test("Disconnect revokes this browser on the server and forgets it here @ci", as
   const settings = await options();
   await expect(settings.getByTestId("account")).toHaveText("Una");
   await settings.getByRole("button", {name: "Disconnect"}).click();
-  // 1.0.8 (WS-X1): confirmed in the dialog.
+  // 1.0.8 (WS-X1): confirmed in the dialog. The DP modal standard (operator, 2026-12-12): a separator
+  // above the actions, Cancel at the start and the action at the end, on one row.
+  const row = await settings.locator("dialog.dp-dialog[open] .dp-dialog__actions").evaluate((actions) => {
+    const [cancel, act] = [...actions.querySelectorAll("button:not([hidden])")].map((b) => b.getBoundingClientRect());
+    const box = actions.getBoundingClientRect();
+    return {rule: getComputedStyle(actions).borderTopWidth, oneRow: Math.abs(cancel.top - act.top) <= 1,
+      cancelAtStart: Math.abs(cancel.left - box.left) <= 1, actionAtEnd: Math.abs(act.right - box.right) <= 1};
+  });
+  expect(row).toEqual({rule: "1px", oneRow: true, cancelAtStart: true, actionAtEnd: true});
+  if (process.env.DP_SHOTS) await settings.screenshot({path: `${process.env.DP_SHOTS}/ext-modal-disconnect-dialog.png`});
   await settings.getByTestId("dialog-confirm").click();
   await expect(settings.getByTestId("connection-note")).toHaveText("Disconnected. DownloadPulse no longer accepts this browser.");
   expect(dp.state.disconnects).toBe(1);

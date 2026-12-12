@@ -9,22 +9,20 @@
   <title data-i18n="intentTitle"></title>
   <link rel="stylesheet" href="../popup/popup.css">
   <style>
-    body { margin: 0; width: auto; background: var(--dp-bg-app); color: var(--dp-text-primary); font: 14px/1.4 system-ui, sans-serif; }
-    main { box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 16px; min-height: 100vh; }
-    h1 { margin: 0; font-size: 17px; text-align: center; }
-    p { margin: 0; color: var(--dp-text-secondary); text-align: center; }
-    .dp-confirm__site { color: var(--dp-text-primary); font-weight: 600; overflow-wrap: anywhere; }
-    .dp-confirm__actions { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: auto; }
-    /* Each question centred: its line, its link, its choices. Each choice is one clickable unit,
-       its radio centred beside its title and hint, which share one start edge; a group's units
-       share one column, so their radios align. */
-    .dp-intent__questions { display: grid; gap: 14px; }
+    /* The DP modal shell is popup.css's (.dp-window, .dp-modal*). Here, only what a question needs:
+       each question centred -- its line, its link, then a blank row and its choices; each choice one
+       clickable unit, its radio centred beside its title and hint, which share one start edge; a
+       group's units share one column, a blank row apart, so their radios align. */
+    .dp-confirm__site { margin: 0; color: var(--dp-text-primary); font-weight: 600; overflow-wrap: anywhere; text-align: center; }
+    .dp-intent__questions { display: grid; gap: var(--dp-row); }
     .dp-intent__section { display: grid; gap: 8px; justify-items: center; }
     .dp-intent__section[hidden] { display: none; }
+    .dp-intent__section > p { margin: 0; color: var(--dp-text-secondary); text-align: center; }
+    .dp-intent__section > .dp-intent__choices { margin-block-start: calc(var(--dp-row) - 8px); }
     .dp-intent__link { max-inline-size: 100%; font: 12px/1.45 ui-monospace, monospace; color: var(--dp-text-primary);
       overflow-wrap: anywhere; text-align: center; }
     /* Every group one width, so every radio in the window shares one column. */
-    .dp-intent__choices { display: grid; gap: 6px; inline-size: min(100%, 22rem); }
+    .dp-intent__choices { display: grid; gap: var(--dp-row); inline-size: min(100%, 22rem); }
     .dp-intent__choice { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px;
       padding: 8px 12px; border: 1px solid var(--dp-border-default); border-radius: 8px; background: var(--dp-surface-1);
       cursor: pointer; }
@@ -36,19 +34,21 @@
   </style>
   <script src="intent.js" defer></script>
 </head>
-<body>
-  <main class="dp-confirm dp-intent">
-    <h1 data-i18n="intentTitle"></h1>
-    <p class="dp-confirm__site" data-testid="to" hidden></p>
-    <div class="dp-intent__questions" data-testid="questions"></div>
-    <section class="dp-intent__section" data-testid="grouping" hidden>
-      <p data-testid="members"></p>
-      <div class="dp-intent__choices" role="radiogroup" data-testid="grouping-choices"></div>
-    </section>
-    <div class="dp-confirm__actions">
+<body class="dp-window">
+  <main class="dp-modal dp-confirm dp-intent">
+    <header class="dp-modal__header"><h1 class="dp-modal__title" data-i18n="intentTitle"></h1></header>
+    <div class="dp-modal__body">
+      <p class="dp-confirm__site" data-testid="to" hidden></p>
+      <div class="dp-intent__questions" data-testid="questions"></div>
+      <section class="dp-intent__section" data-testid="grouping" hidden>
+        <p data-testid="members"></p>
+        <div class="dp-intent__choices" role="radiogroup" data-testid="grouping-choices"></div>
+      </section>
+    </div>
+    <footer class="dp-modal__footer dp-confirm__actions">
       <button type="button" class="dp-btn" data-action="cancel" data-i18n="popupCancel"></button>
       <button type="button" class="dp-btn dp-btn--primary" data-action="add" data-i18n="intentAdd"></button>
-    </div>
+    </footer>
   </main>
 </body>
 </html>

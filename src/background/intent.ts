@@ -11,12 +11,14 @@
 // (it says it is still there), and if the background was stopped regardless, its answer finds
 // nothing waiting -- nothing is sent, never anything other than what was chosen.
 
+import type {Appearance} from "../shared/appearance";
 import type {LinksIntent} from "../shared/server";
 
 export interface IntentAnswer { scopes: Record<string, "item" | "collection">; grouping: "grouped" | "individual" }
 
 /** What the window shows: the links, which of them ask what, and how many items there are. */
-export interface IntentQuestion { links: string[]; intent: LinksIntent; to?: string }
+/** ``appearance``: the theme of the server it sends to, the window is drawn in (DP modal standard). */
+export interface IntentQuestion { links: string[]; intent: LinksIntent; to?: string; appearance?: Appearance | null }
 
 interface Waiting { question: IntentQuestion; resolve: (answer: IntentAnswer | null) => void; windowId?: number; viewTabId?: number }
 
@@ -34,7 +36,7 @@ export async function askIntent(question: IntentQuestion): Promise<IntentAnswer 
   const url = chrome.runtime.getURL(`confirm/intent.html?id=${id}`);
   try {
     if (chrome.windows?.create) {
-      const made = await chrome.windows.create({url, type: "popup", width: 480, height: 560, focused: true});
+      const made = await chrome.windows.create({url, type: "popup", width: 420, height: 360, focused: true});
       const entry = waiting.get(id);
       if (entry && made?.id !== undefined) entry.windowId = made.id;
     } else {

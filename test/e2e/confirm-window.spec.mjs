@@ -62,6 +62,31 @@ const buttons = (page) => page.evaluate(() => [...document.documentElement.child
     const r = host.getBoundingClientRect();
     return {x: r.left + r.width / 2, y: r.top + r.height / 2};
   }));
+/** DP's modal standard (operator, 2026-12-12), measured in the window as drawn: the theme the
+ *  server reported, a header and a footer separator, Cancel at the footer's start and the
+ *  primary action at its end on one row, and the window sized to its content (never stretched). */
+async function modalShape(window) {
+  return window.evaluate(async () => {
+    const main = document.querySelector("main.dp-modal");
+    const header = main.querySelector(".dp-modal__header"), footer = main.querySelector(".dp-modal__footer");
+    const [cancel, primary] = [...footer.querySelectorAll(".dp-btn")].map((b) => b.getBoundingClientRect());
+    const f = footer.getBoundingClientRect(), m = main.getBoundingClientRect();
+    const style = getComputedStyle(footer), rtl = getComputedStyle(main).direction === "rtl";
+    const start = rtl ? f.right - parseFloat(style.paddingRight) : f.left + parseFloat(style.paddingLeft);
+    const end = rtl ? f.left + parseFloat(style.paddingLeft) : f.right - parseFloat(style.paddingRight);
+    const frame = await chrome.windows.getCurrent();
+    return {palette: document.documentElement.dataset.palette, mode: document.documentElement.dataset.mode,
+      background: getComputedStyle(document.body).backgroundColor,
+      headerRule: getComputedStyle(header).borderBottomWidth, footerRule: style.borderTopWidth,
+      oneRow: Math.abs(cancel.top - primary.top) <= 1,
+      cancelAtStart: Math.abs((rtl ? cancel.right : cancel.left) - start) <= 1,
+      primaryAtEnd: Math.abs((rtl ? primary.left : primary.right) - end) <= 1,
+      // Never stretched to the window: the footer ends the content, and the modal is its content's height.
+      unstretched: Math.abs(f.bottom - m.bottom) <= 1 && Math.abs(m.height - main.scrollHeight) <= 1 && m.height < innerHeight,
+      contentHeight: Math.ceil(main.scrollHeight), windowType: frame.type, windowWidth: frame.width, windowHeight: frame.height};
+  });
+}
+
 const confirmations = () => context.pages().filter((page) => page.url().includes("/confirm/confirm.html"));
 
 /** The person's hover and press on a link's button: answered by a confirmation window. */
@@ -97,6 +122,30 @@ test("a press opens DownloadPulse's window with the site and the link; only Send
   await closed;
   await expect.poll(() => dp.state.jobs.length).toBe(1);
   expect(dp.state.jobs[0].body.source).toEqual({kind: "magnet", magnet: `magnet:?xt=urn:btih:${"d".repeat(40)}&dn=thing`});
+});
+
+test("drawn as DP's own modal: the server's theme, Cancel at the start, Send at the end, sized to its content", async () => {
+  dp.state.appearance = {mode: "light", dark_palette: "dracula", light_palette: "gruvbox-light"};
+  await connect();
+  const page = await open("/page");
+  const asked = context.waitForEvent("page");
+  await press(page, "#magnet");
+  const window = await asked;
+  await window.waitForLoadState();
+  await expect(window.getByRole("heading", {name: "Send to DownloadPulse?"})).toBeVisible();
+  await expect.poll(async () => {
+    const shape = await modalShape(window);
+    return shape.windowType === "popup" && shape.windowWidth >= 400 && shape.windowWidth <= 440
+      && shape.windowHeight >= shape.contentHeight && shape.windowHeight <= shape.contentHeight + 120;
+  }, {timeout: 5_000}).toBe(true);
+  const shape = await modalShape(window);
+  expect({palette: shape.palette, mode: shape.mode, background: shape.background})
+    .toEqual({palette: "gruvbox-light", mode: "light", background: "rgb(242, 229, 188)"});
+  expect([shape.headerRule, shape.footerRule, shape.oneRow, shape.cancelAtStart, shape.primaryAtEnd, shape.unstretched])
+    .toEqual(["1px", "1px", true, true, true, true]);
+  if (process.env.DP_SHOTS) await window.screenshot({path: `${process.env.DP_SHOTS}/ext-modal-confirm-ltr.png`});
+  await window.getByRole("button", {name: "Cancel"}).click();
+  expect(dp.state.jobs).toEqual([]);
 });
 
 test("Cancel, or closing the window, sends nothing; one window at a time per tab", async () => {

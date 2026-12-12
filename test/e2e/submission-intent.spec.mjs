@@ -80,6 +80,31 @@ async function geometry(window) {
     }));
 }
 
+/** DP's modal standard (operator, 2026-12-12), measured in the window as drawn: the theme the
+ *  server reported, a header and a footer separator, Cancel at the footer's start and the
+ *  primary action at its end on one row, and the window sized to its content (never stretched). */
+async function modalShape(window) {
+  return window.evaluate(async () => {
+    const main = document.querySelector("main.dp-modal");
+    const header = main.querySelector(".dp-modal__header"), footer = main.querySelector(".dp-modal__footer");
+    const [cancel, primary] = [...footer.querySelectorAll(".dp-btn")].map((b) => b.getBoundingClientRect());
+    const f = footer.getBoundingClientRect(), m = main.getBoundingClientRect();
+    const style = getComputedStyle(footer), rtl = getComputedStyle(main).direction === "rtl";
+    const start = rtl ? f.right - parseFloat(style.paddingRight) : f.left + parseFloat(style.paddingLeft);
+    const end = rtl ? f.left + parseFloat(style.paddingLeft) : f.right - parseFloat(style.paddingRight);
+    const frame = await chrome.windows.getCurrent();
+    return {palette: document.documentElement.dataset.palette, mode: document.documentElement.dataset.mode,
+      background: getComputedStyle(document.body).backgroundColor,
+      headerRule: getComputedStyle(header).borderBottomWidth, footerRule: style.borderTopWidth,
+      oneRow: Math.abs(cancel.top - primary.top) <= 1,
+      cancelAtStart: Math.abs((rtl ? cancel.right : cancel.left) - start) <= 1,
+      primaryAtEnd: Math.abs((rtl ? primary.left : primary.right) - end) <= 1,
+      // Never stretched to the window: the footer ends the content, and the modal is its content's height.
+      unstretched: Math.abs(f.bottom - m.bottom) <= 1 && Math.abs(m.height - main.scrollHeight) <= 1 && m.height < innerHeight,
+      contentHeight: Math.ceil(main.scrollHeight), windowType: frame.type, windowWidth: frame.width, windowHeight: frame.height};
+  });
+}
+
 /** Every running animation finished (a disclosure's fade), so a picture shows the settled state. */
 async function settled(page) {
   await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => null))));
@@ -115,6 +140,41 @@ test("several links: one window, Grouped transfer by default; Individual transfe
   await expect.poll(() => dp.state.jobs.length).toBe(3);
   expect(dp.state.jobs.at(-1).body.source.links).toHaveLength(2);
   expect(dp.state.jobs.at(-1).body.acquisition_scopes).toBeUndefined();
+});
+
+test("drawn as DP's own modal: the server's theme, a blank row after the count and between the choices, Cancel at the start, sized to its content", async () => {
+  await launch();
+  dp.state.appearance = {mode: "light", dark_palette: "dracula", light_palette: "gruvbox-light"};
+  await connect();
+  const window = await quickAdd(`${A} ${B}`);
+  await settled(window);
+  await expect.poll(async () => (await modalShape(window)).windowType).toBe("popup");
+  // Sized to what it shows: as wide as the modal (400px and the frame), as tall as its content and the frame.
+  await expect.poll(async () => {
+    const shape = await modalShape(window);
+    return shape.windowWidth >= 400 && shape.windowWidth <= 440
+      && shape.windowHeight >= shape.contentHeight && shape.windowHeight <= shape.contentHeight + 120;
+  }, {timeout: 5_000}).toBe(true);
+  const shape = await modalShape(window);
+  expect({palette: shape.palette, mode: shape.mode, background: shape.background})
+    .toEqual({palette: "gruvbox-light", mode: "light", background: "rgb(242, 229, 188)"});
+  expect([shape.headerRule, shape.footerRule]).toEqual(["1px", "1px"]);
+  expect([shape.oneRow, shape.cancelAtStart, shape.primaryAtEnd, shape.unstretched]).toEqual([true, true, true, true]);
+  // A blank row (18px) after "Items: 2", and between the two choices.
+  const rows = await window.evaluate(() => {
+    const members = document.querySelector('[data-testid="members"]').getBoundingClientRect();
+    const [one, two] = [...document.querySelectorAll('[data-testid="grouping-choices"] .dp-intent__choice')].map((u) => u.getBoundingClientRect());
+    return [Math.round(one.top - members.bottom), Math.round(two.top - one.bottom)];
+  });
+  expect(rows).toEqual([18, 18]);
+  for (const dir of ["ltr", "rtl"]) {
+    await window.evaluate((value) => { document.documentElement.dir = value; }, dir);
+    const mirrored = await modalShape(window);
+    expect([dir, mirrored.oneRow, mirrored.cancelAtStart, mirrored.primaryAtEnd]).toEqual([dir, true, true, true]);
+    await window.screenshot({path: `${SHOTS}/ext-modal-intent-${dir}.png`});
+  }
+  await window.getByRole("button", {name: "Cancel"}).click();
+  expect(dp.state.jobs).toHaveLength(0);
 });
 
 test("a video in its playlist: Single video by default; Entire playlist reveals the grouping in place", async () => {

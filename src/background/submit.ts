@@ -6,6 +6,7 @@
 // is never sent, stored or logged. Feedback goes to the frame the gesture
 // came from, else to the toolbar badge (B6).
 
+import {appearanceFor} from "../shared/appearance";
 import {capabilities, defaultServer, forgetConnectionRefused, forgetCapabilities, servers, token, whileConnectedWith} from "../shared/connection";
 import {message} from "../shared/i18n";
 import {capturedName, isIndexerRefusal} from "../shared/capture";
@@ -267,7 +268,7 @@ async function sendLinks(links: string[], server: string, cookies: Cookie[] = []
   const saved = await servers();
   const name = saved.length > 1 ? saved.find((item) => item.server === server)?.name : undefined;
   context.asked = true;
-  const answer = await askIntent({links, intent, ...(name ? {to: name} : {})});
+  const answer = await askIntent({links, intent, appearance: await appearanceFor(server), ...(name ? {to: name} : {})});
   if (!answer) throw new Refused("sendCancelled");
   // A link that acquires a playlist (it is one, or its playlist was chosen) carries Individual
   // transfers in its own job: the videos chosen from it next each become a download of their own.

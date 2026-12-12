@@ -3,7 +3,9 @@
 // (1.0.8, WS-A3; background/confirm.ts): the site, the links, Send and Cancel. Only Send here
 // sends; closing the window sends nothing.
 
+import type {Appearance} from "../shared/appearance";
 import {localize, message} from "../shared/i18n";
+import {presentWindow} from "./fit";
 
 /**
  * Send answers only once the window has been in front this long (as the browser's own
@@ -36,7 +38,7 @@ async function reply(yes: boolean): Promise<void> {
 async function start(): Promise<void> {
   localize(document);
   const question = await chrome.runtime.sendMessage({type: "dp-confirm-get", id}) as
-    {kind: string; site: string; links: string[]; to?: string} | null;
+    {kind: string; site: string; links: string[]; to?: string; appearance?: Appearance | null} | null;
   if (!question) {
     window.close();
     return;
@@ -61,6 +63,8 @@ async function start(): Promise<void> {
   addEventListener("blur", () => { clearTimeout(armTimer); send.disabled = true; });
   arm();
   cancel.focus();
+  // Drawn as DP's own modal, in the theme of the server it would go to, and sized to what it shows.
+  await presentWindow(question.appearance);
 }
 
 void start();
