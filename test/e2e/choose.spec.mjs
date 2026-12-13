@@ -107,6 +107,67 @@ test("held at Select entries: the choice opens by itself, drawn as DP's modal; C
   await expect(popup.getByText("Waiting for you to choose videos")).toHaveCount(0, {timeout: 15_000});
 });
 
+test("opened by itself, it takes no early answer: it starts on Close, and Confirm and Cancel Transfer wait until it has been in front a moment", async () => {
+  // R2-1 (1.0.15 audit): hands already on the keyboard or mouse when the window comes up must not
+  // answer it. In this window only, the one 600 ms wait (armed.ts) is held until the test lets that
+  // moment pass, so "before the moment" is exact; everything else, and every input, is real. (That an
+  // armed Confirm sends exactly the selected entries is the first test's.)
+  await context.addInitScript(() => {
+    if (!location.pathname.endsWith("/confirm/choose.html")) return;
+    const waits = new Map(), wait = window.setTimeout.bind(window), unwait = window.clearTimeout.bind(window);
+    let next = -1;
+    window.setTimeout = (fn, ms, ...rest) => {
+      if (ms !== 600) return wait(fn, ms, ...rest);
+      waits.set(next, fn);
+      return next--;
+    };
+    window.clearTimeout = (id) => (waits.delete(id) ? undefined : unwait(id));
+    window.__momentPasses = () => { const due = [...waits.values()]; waits.clear(); for (const fn of due) fn(); return due.length; };
+  });
+  await popup.locator("#quick").fill(LINK);
+  await popup.locator(".dp-quick").getByRole("button", {name: "Add", exact: true}).click();
+  await expect.poll(() => dp.state.views.size, {timeout: 15_000}).toBe(1);
+  const opened = context.waitForEvent("page", {predicate: (page) => page.url().includes("/confirm/choose.html"), timeout: 20_000});
+  dp.awaitChoice("job_1", {manifest_id: "m-1", title: "Season .1 At Sea", entries: ENTRIES});
+  const window = await opened;
+  await window.waitForLoadState();
+  const confirm = window.getByRole("button", {name: "Confirm"});
+  const cancel = window.getByRole("button", {name: "Cancel Transfer"});
+  const press = async (button) => {                    // a real (trusted) click, whatever the button's state
+    const at = await button.boundingBox();
+    await window.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  };
+  const untouched = () => {
+    expect(dp.state.chosen).toEqual([]);
+    expect(dp.state.views.get("job_1").phase).not.toBe("withdrawn");
+  };
+  await expect(boxes(window)).toHaveCount(3);
+  for (const box of await boxes(window).all()) await expect(box).toBeChecked();          // still all selected
+  await expect(window.getByRole("button", {name: "Close"})).toBeFocused();
+  await expect(confirm).toBeDisabled();
+  await expect(cancel).toBeDisabled();
+  await press(confirm);
+  await press(cancel);
+  untouched();
+  // In front the whole moment: both answer. Losing the front takes them back, and coming back waits the
+  // whole moment again: a click before it is over still answers nothing.
+  expect(await window.evaluate(() => window.__momentPasses())).toBe(1);   // the one 600 ms wait, now over
+  await expect(confirm).toBeEnabled();
+  await expect(cancel).toBeEnabled();
+  await window.evaluate(() => dispatchEvent(new FocusEvent("blur")));
+  await expect(confirm).toBeDisabled();
+  await expect(cancel).toBeDisabled();
+  await window.evaluate(() => dispatchEvent(new FocusEvent("focus")));
+  await press(confirm);
+  await press(cancel);
+  await window.keyboard.press("Enter");                // and keys, wherever the clicks left the focus
+  await window.keyboard.press("Space");
+  untouched();
+  expect(await window.evaluate(() => window.__momentPasses())).toBe(1);   // only the latest wait is still pending
+  await expect(confirm).toBeEnabled();
+  untouched();
+});
+
 test("its row says it waits and opens the choice again; Close decides nothing; Cancel Transfer removes it", async () => {
   const window = await held();
   // Closing decides nothing: it keeps waiting, said on its row, whose Choose opens it again.

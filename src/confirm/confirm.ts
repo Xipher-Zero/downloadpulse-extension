@@ -5,27 +5,13 @@
 
 import type {Appearance} from "../shared/appearance";
 import {localize, message} from "../shared/i18n";
+import {armWhileInFront} from "./armed";
 import {presentWindow} from "./fit";
 import {drawSentTo} from "./sent-to";
-
-/**
- * Send answers only once the window has been in front this long (as the browser's own
- * permission dialogs wait): a window that comes up under a click or a key press already on its
- * way -- the person's hands still on the page -- can't catch it.
- */
-const ARMED_AFTER_MS = 600;
 
 const id = new URLSearchParams(location.search).get("id") ?? "";
 const send = document.querySelector<HTMLButtonElement>('[data-action="send"]')!;
 const cancel = document.querySelector<HTMLButtonElement>('[data-action="cancel"]')!;
-let armTimer = 0;
-
-function arm(): void {
-  send.disabled = true;
-  clearTimeout(armTimer);
-  armTimer = window.setTimeout(() => { send.disabled = false; }, ARMED_AFTER_MS);
-}
-
 let answered = false;
 async function reply(yes: boolean): Promise<void> {
   if (answered) return;
@@ -57,10 +43,8 @@ async function start(): Promise<void> {
   send.addEventListener("click", (event) => { if (event.isTrusted) void reply(true); });
   cancel.addEventListener("click", () => void reply(false));
   addEventListener("keydown", (event) => { if (event.key === "Escape") void reply(false); });
-  // Waits again whenever the window comes back to the front.
-  addEventListener("focus", arm);
-  addEventListener("blur", () => { clearTimeout(armTimer); send.disabled = true; });
-  arm();
+  // Send answers only once the window has been in front a moment (armed.ts), again each time it returns.
+  armWhileInFront((ready) => { send.disabled = !ready; });
   cancel.focus();
   // Drawn as DP's own modal, in the theme of the server it would go to, and sized to what it shows.
   await presentWindow(question.appearance);

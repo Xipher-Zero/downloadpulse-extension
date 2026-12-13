@@ -2,12 +2,14 @@
 // A playlist's choice of videos (background/choose.ts, B3-3): DownloadPulse's own Select entries in its
 // small window. Every video is selected to start, as there; Confirm chooses the selected ones (at least
 // one); Cancel Transfer removes the download; Close and Escape decide nothing (the download keeps
-// waiting, and its row opens this again). Where DownloadPulse says this browser may not answer (someone
+// waiting, and its row opens this again). It opens by itself, so it starts on Close, and Confirm and
+// Cancel Transfer answer only once it has been in front a moment (armed.ts, the confirm window's rule). Where DownloadPulse says this browser may not answer (someone
 // else also needs the download, or the person's role may not choose files), it says to choose there.
 
 import type {Appearance} from "../shared/appearance";
 import {localize, message} from "../shared/i18n";
 import type {Selection} from "../shared/server";
+import {armWhileInFront} from "./armed";
 import {presentWindow} from "./fit";
 import {drawSentTo} from "./sent-to";
 
@@ -24,6 +26,7 @@ const ERRORS: Record<string, string> = {
   not_connected: "sendNotConnected", job_withdrawn: "chooseGone",
 };
 let busy = false;
+let armed = false;
 
 const boxes = (): HTMLInputElement[] => [...document.querySelectorAll<HTMLInputElement>('[data-testid="entries"] input')];
 const chosen = (): string[] => boxes().filter((box) => box.checked).map((box) => box.value);
@@ -33,7 +36,8 @@ function update(): void {
   const count = chosen().length;
   $('[data-testid="count"]').textContent = message("chooseCount", [String(count), String(all.length)]);
   toggle.textContent = message(count === all.length ? "chooseDeselectAll" : "chooseSelectAll");
-  confirm.disabled = busy || count === 0;
+  confirm.disabled = busy || !armed || count === 0;
+  cancel.disabled = busy || !armed;
 }
 
 async function answer(action: "confirm" | "cancel"): Promise<void> {
@@ -48,7 +52,6 @@ async function answer(action: "confirm" | "cancel"): Promise<void> {
   // Decided: the background closes this window.
   if (outcome === "chosen" || outcome === "cancelled" || outcome === "selection_not_pending") return;
   busy = false;
-  cancel.disabled = false;
   error.textContent = message(ERRORS[outcome] ?? "chooseFailed");
   error.hidden = false;
   update();
@@ -109,7 +112,9 @@ async function start(): Promise<void> {
   cancel.addEventListener("click", (event) => { if (event.isTrusted) void answer("cancel"); });
   closer.addEventListener("click", () => window.close());
   addEventListener("keydown", (event) => { if (event.key === "Escape") window.close(); });
-  (selection.decidable ? confirm : closer).focus();
+  // Opened by itself: nothing decides until it has been in front a moment, and it starts on Close.
+  armWhileInFront((ready) => { armed = ready; update(); });
+  closer.focus();
   // Drawn as DP's own modal, in the theme of the server it is on, and sized to what it shows.
   await presentWindow(question.appearance);
 }
