@@ -2,7 +2,7 @@
 
 **Task type:** implementation, gated (Gates 0–9; hard stop at Gate 9). **This document stops at Gate 2 for operator design review**: it extends the external-client owner (`external/service.py`) for a second kind of client.
 
-**Repository:** `Xipher-Zero/debridpulse`, branch `1.0.14` (L29), base `550d3415` (WS-S1).
+**Repository:** the DownloadPulse server, in its history before 1.0.0 (archived), branch `1.0.14` (L29), base `550d3415` (WS-S1).
 
 **Authority:**
 - PLAN.md §5.3–§5.7, and decisions L10, L13–L16, L19, L23, L27;

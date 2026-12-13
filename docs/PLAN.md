@@ -6,13 +6,13 @@
 
 **Repositories:**
 - `Xipher-Zero/downloadpulse-extension`: this repository; the extension.
-- `Xipher-Zero/debridpulse`: the DownloadPulse server (the product is being renamed from DebridPulse; its repository and code still use the old name).
+- `Xipher-Zero/downloadpulse`: the DownloadPulse server. It was called DebridPulse when this plan was written, so the plan uses that name for the server.
 
 **Authority:** the operator's product decisions recorded in §2 are locked. DebridPulse source establishes existing behaviour. Facts marked **verified** were read in the DebridPulse checkout at `b032be9c` (tree `9b279913`, branch `1.0.14`) on 2026-11-17. Everything else is a lead to verify at the relevant task's Gate 0.
 
 **Governing handbooks:**
-- *DebridPulse — Development and Architecture*: core ownership; Rules C1–C3, D3, T1–T3, U1–U3; §6A standing contracts.
-- *DebridPulse — Prompt Authoring and Gates*: §4 invariants, §4.7 localization, §6 gates, the test budget.
+- *DownloadPulse - Development and Architecture*: core ownership; Rules C1–C3, D3, T1–T3, U1–U3; §6A standing contracts.
+- *DownloadPulse - Prompt Authoring and Gates*: §4 invariants, §4.7 localization, §6 gates, the test budget.
 
 ---
 

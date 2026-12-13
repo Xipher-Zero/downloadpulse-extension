@@ -4,7 +4,7 @@
 - unauthenticated endpoints;
 - a credential deliberately narrower than its account.
 
-**Repository:** `Xipher-Zero/debridpulse`, branch `1.0.14` (L29), base `b032be9c` (tree `9b279913`).
+**Repository:** the DownloadPulse server, in its history before 1.0.0 (archived), branch `1.0.14` (L29), base `b032be9c` (tree `9b279913`).
 
 **Authority:**
 - PLAN.md §5.1, §5.2, §5.7, and decisions L7–L10, L22, L26, L28;
