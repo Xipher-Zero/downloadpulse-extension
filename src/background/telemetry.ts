@@ -74,7 +74,10 @@ async function liveOf(server: string): Promise<{seq: number; jobs: Live[]} | nul
   const wait = pace.failures ? BACKOFF_MS[Math.min(pace.failures, BACKOFF_MS.length) - 1]! : FLOOR_MS;
   if (!pace.reading && Date.now() - pace.readAt >= wait) pace.reading = read(server, browserToken, pace);
   if (pace.reading) await pace.reading;
-  return paces.get(server) === pace && pace.browserToken === browserToken ? pace.last : null;
+  // Given out only while the connection still holds the token it was read with (a re-pairing or a
+  // disconnection during the wait ends it): another identity's answer, or a gone connection's, never.
+  return paces.get(server) === pace && pace.browserToken === browserToken && (await token(server)) === browserToken
+    ? pace.last : null;
 }
 
 async function read(server: string, browserToken: string, pace: Pace): Promise<void> {

@@ -25,6 +25,7 @@ import {jobSpeedSlot} from "../shared/speed";
 import {consented, recordConsent} from "../shared/consent";
 import {active, effectiveAddress, isLocal, isSharedAddressRange, LOCAL_ORIGINS, unsettled, type Failure, type Job, type Live} from "../shared/server";
 import {fileTypes, isOffSite, saveSettings, settings, siteOf, type Settings} from "../shared/settings";
+import {replacesLive} from "./live-order";
 
 const FAILURE_KEYS: Record<Failure, string> = {
   unreachable: "failureUnreachable", certificate: "failureCertificate", not_downloadpulse: "failureNotDownloadPulse",
@@ -589,7 +590,7 @@ async function askLive(server: string): Promise<void> {
       }
       return;
     }
-    if (held && held.epoch === answer.epoch && held.seq >= answer.seq) return;
+    if (!replacesLive(held, {epoch: answer.epoch, seq: answer.seq})) return;
     live.set(server, {epoch: answer.epoch, seq: answer.seq, jobs: new Map((answer.jobs as Live[]).map((item) => [item.id, item]))});
     await patchLive(server);
   } finally {
