@@ -60,9 +60,13 @@ async function hoverOffered(page, selector) {
 async function options() {
   const page = await context.newPage();
   await page.goto(`${base}/options/options.html`);
-  // Loaded: the switches are enabled once they show what is stored (popup.ts renderSettings).
-  // Before that a switch shows the markup's default, and acting on it would do nothing.
-  await expect(page.locator('[data-notify="completed"]')).toBeEnabled();
+  // Loaded: Notifications draws a card per connected server from what is stored (popup.ts
+  // renderNotify), so one "When a download finishes" switch for each server means it has drawn.
+  const servers = await page.evaluate(async () =>
+    Object.keys((await chrome.storage.local.get("connections")).connections ?? {}).length);
+  expect(servers).toBeGreaterThan(0);
+  await expect(page.locator('[data-notify="completed"]')).toHaveCount(servers);
+  await expect(page.locator('[data-notify="completed"]:disabled')).toHaveCount(0);
   return page;
 }
 

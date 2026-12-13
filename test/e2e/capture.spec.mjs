@@ -204,12 +204,15 @@ test("refused by DownloadPulse, the browser keeps downloading it @ci", async () 
 });
 
 test("refused with its sign-in and page: what DownloadPulse takes is read again with the next send", async () => {
+  // What this fake DownloadPulse says it takes, as the kept record holds it (shared/connection.ts
+  // Capabilities): sign-in and page, and not the Choose How to Add question or live figures.
+  const KEPT = {videoCookies: true, referrer: true, submissionIntent: false, telemetry: false};
   await connect("Send them to DownloadPulse");
   // Closed, so no appearance refresh reads the session meanwhile: only sends do.
   await popup.close();
   const kept = () => worker.evaluate(async () => Object.entries(await chrome.storage.session.get(null))
     .find(([key]) => key.startsWith("capabilities@"))?.[1] ?? null);
-  expect(await kept()).toEqual({videoCookies: true, referrer: true});
+  expect(await kept()).toEqual(KEPT);
   dp.state.refuse = "source_refused";
   await download("big");
   await expect.poll(kept, {timeout: 15_000}).toBe(null);
@@ -219,7 +222,7 @@ test("refused with its sign-in and page: what DownloadPulse takes is read again 
   await download("pdf");
   await expect.poll(() => dp.state.jobs.length, {timeout: 15_000}).toBe(1);
   expect(dp.state.sessionAuth.length).toBe(reads + 1);
-  expect(await kept()).toEqual({videoCookies: true, referrer: true});
+  expect(await kept()).toEqual(KEPT);
 });
 
 test("'Not now' leaves downloads in the browser; the switch turns it on later", async () => {
