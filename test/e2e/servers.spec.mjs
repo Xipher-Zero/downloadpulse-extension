@@ -628,7 +628,9 @@ test("each server's icon in its own theme on every surface naming it; notificati
   await expect(quick.nth(1)).toHaveAccessibleName("localhost 2");
   await expect(quick.nth(1).locator("svg.dp-server-icon")).toHaveAttribute("data-palette", "gruvbox-light");
   await popup.keyboard.press("Escape");
-  await expect(popup.getByTestId("open-icon").locator("svg.dp-server-icon")).toHaveAttribute("data-palette", "debridpulse-dark");
+  // Two servers: Open's own button carries no icon; its ▾ list names each by its own (B3-1).
+  await expect(popup.getByTestId("open-icon")).toBeHidden();
+  await expect(popup.getByTestId("open-server").locator("svg.dp-server-icon")).toHaveCount(0);
   await popup.getByTestId("open-server").click();
   const opens = popup.getByTestId("open-menu").getByRole("menuitem");
   await expect(opens.nth(0).locator("svg.dp-server-icon")).toHaveAttribute("data-palette", "debridpulse-dark");
@@ -653,9 +655,20 @@ test("each server's icon in its own theme on every surface naming it; notificati
     [origin(b)]: {completed: false, failed: true, attention: false}});
   await expect(popup.getByRole("group", {name: "localhost 2"}).getByLabel("When a download fails")).toBeFocused();
   // Its switch beneath its name, indented past the icon (EC09), never under the icon.
-  const title = await cards.nth(1).locator(".dp-server-name").boundingBox();
-  const option = await cards.nth(1).locator(".dp-check").first().boundingBox();
-  expect(Math.abs(option.x - title.x)).toBeLessThanOrEqual(2);
+  // Read in one pass on the settled card: a switch toggled redraws the cards (its focus kept), so
+  // two separate reads could straddle that redraw.
+  await expect.poll(() => cards.nth(1).evaluate((card) => {
+    const title = card.querySelector(".dp-server-name")?.getBoundingClientRect();
+    const option = card.querySelector(".dp-check")?.getBoundingClientRect();
+    return title && option && title.width > 0 ? Math.abs(option.left - title.left) <= 2 : null;
+  })).toBe(true);
+});
+
+test("one server: Open's button carries that server's icon (EC06, B3-1)", async () => {
+  await withServers(1);
+  await expect.poll(() => popup.getByTestId("open-icon").locator("svg.dp-server-icon").getAttribute("data-palette"),
+    {timeout: 15_000}).toBe("debridpulse-dark");
+  await expect(popup.getByTestId("open-icon")).toBeVisible();
 });
 
 test("live figures per server: one whose telemetry hangs never holds back another's, read and shown every 500 ms (B01)", async () => {

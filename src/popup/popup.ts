@@ -1386,8 +1386,9 @@ function renderMany(list: readonly Server[]): void {
   server.textContent = many && chosen ? `(${chosen.name})` : "";
   server.hidden = !(many && chosen);
   const openButton = $('[data-testid="open-server"]');
-  // The server it opens closed (the default, EC06), named by its icon; the ▾ list names each.
-  const opened = chosen ? serverIcon(chosen.server) : null;
+  // One server: the button carries its icon (EC06). Two or more: the button carries none, and
+  // the ▾ list names each by its own icon (operator, 2026-12-12, B3-1).
+  const opened = chosen && !many ? serverIcon(chosen.server) : null;
   const slot = $('[data-testid="open-icon"]');
   slot.replaceChildren(...(opened ? [opened] : []));
   slot.hidden = !opened;
