@@ -28,6 +28,7 @@ import {forgetTab, pageSend, pageSingles} from "./page-sends";
 import {answer as answerConfirmation, ask as askConfirmation, shown as confirmationShown, type PageRequest} from "./confirm";
 import {forgetSentKey} from "./sent-keys";
 import {intentAnswered, intentShown} from "./intent";
+import {choiceAnswered, choiceShown, openChoice} from "./choose";
 import {listen as listenForDownloads, settleHeld} from "./capture";
 
 type Request =
@@ -42,6 +43,8 @@ type Request =
   | {type: "dp-confirm-get"; id: string} | {type: "dp-confirm-answer"; id: string; send: boolean}
   | {type: "dp-intent-get"; id: string} | {type: "dp-intent-answer"; id: string; answer: unknown}
   | {type: "dp-intent-alive"; id: string}
+  | {type: "dp-choose-open"; server: string; id: string} | {type: "dp-choose-get"; id: string}
+  | {type: "dp-choose-answer"; id: string; answer: unknown}
   | {type: "dp-mark-cleared"; entries: unknown};
 
 /** The server an extension page named (by origin, as the popup knows them), if it is a saved one; else the default. */
@@ -333,6 +336,20 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
       // The open window keeps this background awake while the person decides (nothing else).
       respond({waiting: !fromPage && typeof request.id === "string" && intentShown(request.id) !== null});
       return undefined;
+    // A playlist's choice of videos (B3-3): the popup's row opens it; its window (an extension page) only reads and answers.
+    case "dp-choose-open":
+      if (fromPage || typeof request.server !== "string" || typeof request.id !== "string") return undefined;
+      void openChoice(request.server, request.id).then((shown) => respond({shown}), () => respond({shown: false}));
+      return true;
+    case "dp-choose-get":
+      if (fromPage || typeof request.id !== "string") return undefined;
+      respond(choiceShown(request.id));
+      return undefined;
+    case "dp-choose-answer":
+      if (fromPage || typeof request.id !== "string") return undefined;
+      void choiceAnswered(request.id, request.answer).then((outcome) => { wake(); respond({outcome}); },
+        () => respond({outcome: "failed"}));
+      return true;
     case "dp-confirm-answer":
       if (fromPage || typeof request.id !== "string") return undefined;
       void confirmed(request.id, request.send === true).then(() => respond({}), () => respond({}));

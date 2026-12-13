@@ -1012,5 +1012,81 @@
   },
   "sendSomeFailed": {
     "message": "Beberapa unduhan tidak dapat dikirim ke DownloadPulse."
+  },
+  "jobChoosing": {
+    "message": "Menunggu Anda memilih video",
+    "description": "A download's state in the popup list: a playlist sent from this browser waits for the person to choose which of its videos to download (DownloadPulse holds it at its Select entries)."
+  },
+  "jobChoose": {
+    "message": "Pilih video",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to choose the playlist's videos."
+  },
+  "chooseTitle": {
+    "message": "Pilih entri",
+    "description": "The window for choosing a playlist's videos: its title (DownloadPulse's own Select entries dialog title)."
+  },
+  "chooseSelectAll": {
+    "message": "Pilih semua",
+    "description": "That window: button that selects every video."
+  },
+  "chooseDeselectAll": {
+    "message": "Batalkan semua pilihan",
+    "description": "That window: button that deselects every video."
+  },
+  "chooseCount": {
+    "message": "$SELECTED$ dari $TOTAL$ entri dipilih",
+    "description": "That window: how many videos are selected, of how many.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "chooseHint": {
+    "message": "Hanya video yang dipilih yang diunduh. Tidak ada yang diunduh sampai Anda mengonfirmasi.",
+    "description": "That window: note under the list of videos."
+  },
+  "chooseTruncated": {
+    "message": "Hanya $COUNT$ video pertama dari daftar putar ini yang ditampilkan.",
+    "description": "That window: the playlist is longer than the list; only this many of its first videos are shown and can be chosen.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "chooseElsewhere": {
+    "message": "Pilih video daftar putar ini di DownloadPulse.",
+    "description": "That window, instead of its controls: this browser may not make this choice (someone else also needs the download, or the account may not choose files), so the person chooses in the DownloadPulse app."
+  },
+  "chooseGone": {
+    "message": "Pilihan ini sudah tidak menunggu lagi.",
+    "description": "The choice was already made (here or in DownloadPulse), or the download was removed: nothing is waiting to be chosen."
+  },
+  "chooseLimit": {
+    "message": "Browser ini memiliki terlalu banyak unduhan yang belum selesai. Pilih lebih sedikit video, atau coba lagi nanti.",
+    "description": "Error in that window: DownloadPulse refused because this browser has too many unfinished downloads."
+  },
+  "chooseFailed": {
+    "message": "Pilihan Anda tidak dapat dikirim. Coba lagi.",
+    "description": "Error in that window: the choice could not be sent; try again."
+  },
+  "chooseCancelTransfer": {
+    "message": "Batalkan transfer",
+    "description": "That window's footer button: cancel (remove) the whole download."
+  },
+  "chooseClose": {
+    "message": "Tutup",
+    "description": "That window's footer button: close the window without choosing (the download keeps waiting)."
+  },
+  "chooseConfirm": {
+    "message": "Konfirmasi",
+    "description": "That window's footer button: download the selected videos."
   }
 }

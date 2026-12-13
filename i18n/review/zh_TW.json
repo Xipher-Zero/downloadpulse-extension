@@ -1786,7 +1786,14 @@
         "ai-review"
       ]
     },
-    "confirmSentTo": {"source": "e79c8bcbc7add1f9", "translation": "43af50450bf63d89", "provenance": ["ai-generated", "ai-review"]},
+    "confirmSentTo": {
+      "source": "e79c8bcbc7add1f9",
+      "translation": "43af50450bf63d89",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
     "menuServerDefault": {
       "source": "85a2e9428407a3bc",
       "translation": "e5aae8b27a6901f1",
@@ -2025,6 +2032,128 @@
       "translation": "d8faf6fd62f41949",
       "provenance": [
         "ai-generated",
+        "ai-review"
+      ]
+    },
+    "jobChoosing": {
+      "source": "24d79721ecc8fa5a",
+      "translation": "aac6cb49276f28aa",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "jobChoose": {
+      "source": "7cf6424b74f065e9",
+      "translation": "5b93c9971f09c409",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "chooseTitle": {
+      "source": "abcf597493b65290",
+      "translation": "ef307731678fe9e1",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-review"
+      ]
+    },
+    "chooseSelectAll": {
+      "source": "d1ec69e64b9609d0",
+      "translation": "1ffe5f02d5b3ad30",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-review"
+      ]
+    },
+    "chooseDeselectAll": {
+      "source": "5cd261bcc680ffda",
+      "translation": "547704e83fce772b",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-review"
+      ]
+    },
+    "chooseCount": {
+      "source": "3f96ede79269bef8",
+      "translation": "f237034beb405e61",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-review"
+      ]
+    },
+    "chooseHint": {
+      "source": "e6046069fe1340a7",
+      "translation": "1346dd544c9c4da6",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "chooseTruncated": {
+      "source": "6a96295c725c4a84",
+      "translation": "b2230ba157abd322",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "chooseElsewhere": {
+      "source": "8164429034b4fe60",
+      "translation": "e5eb73b9f0e3dbc6",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "chooseGone": {
+      "source": "6fde40951975d5df",
+      "translation": "14e9251a624cd538",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-review-corrected"
+      ]
+    },
+    "chooseLimit": {
+      "source": "68e50fbea94e71d1",
+      "translation": "df9f79f1c92a9deb",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "chooseFailed": {
+      "source": "fecc656252901873",
+      "translation": "c8fa842121cbeaac",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-review-corrected"
+      ]
+    },
+    "chooseCancelTransfer": {
+      "source": "dc5324346ff099f7",
+      "translation": "b1e5dd1c771cc73e",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-review"
+      ]
+    },
+    "chooseClose": {
+      "source": "7d9eb7acb13e2462",
+      "translation": "c7fdddf79eaa8c4f",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-review"
+      ]
+    },
+    "chooseConfirm": {
+      "source": "eebdd24a77d9ad32",
+      "translation": "dce52f3e11196e3d",
+      "provenance": [
+        "downloadpulse-catalog",
         "ai-review"
       ]
     }

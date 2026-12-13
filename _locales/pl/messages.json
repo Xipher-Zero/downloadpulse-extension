@@ -1012,5 +1012,81 @@
   },
   "sendSomeFailed": {
     "message": "Nie udało się wysłać niektórych pobierań do DownloadPulse."
+  },
+  "jobChoosing": {
+    "message": "Czeka na wybór filmów",
+    "description": "A download's state in the popup list: a playlist sent from this browser waits for the person to choose which of its videos to download (DownloadPulse holds it at its Select entries)."
+  },
+  "jobChoose": {
+    "message": "Wybierz filmy",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to choose the playlist's videos."
+  },
+  "chooseTitle": {
+    "message": "Wybierz pozycje",
+    "description": "The window for choosing a playlist's videos: its title (DownloadPulse's own Select entries dialog title)."
+  },
+  "chooseSelectAll": {
+    "message": "Zaznacz wszystko",
+    "description": "That window: button that selects every video."
+  },
+  "chooseDeselectAll": {
+    "message": "Odznacz wszystko",
+    "description": "That window: button that deselects every video."
+  },
+  "chooseCount": {
+    "message": "Zaznaczono $SELECTED$ z $TOTAL$ pozycji",
+    "description": "That window: how many videos are selected, of how many.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "chooseHint": {
+    "message": "Pobierane są tylko zaznaczone filmy. Nic nie zostanie pobrane, dopóki nie potwierdzisz.",
+    "description": "That window: note under the list of videos."
+  },
+  "chooseTruncated": {
+    "message": "Wyświetlane są tylko pierwsze filmy z tej playlisty ($COUNT$).",
+    "description": "That window: the playlist is longer than the list; only this many of its first videos are shown and can be chosen.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "chooseElsewhere": {
+    "message": "Wybierz filmy z tej playlisty w DownloadPulse.",
+    "description": "That window, instead of its controls: this browser may not make this choice (someone else also needs the download, or the account may not choose files), so the person chooses in the DownloadPulse app."
+  },
+  "chooseGone": {
+    "message": "Ten wybór już nie oczekuje.",
+    "description": "The choice was already made (here or in DownloadPulse), or the download was removed: nothing is waiting to be chosen."
+  },
+  "chooseLimit": {
+    "message": "Ta przeglądarka ma zbyt wiele nieukończonych pobrań. Wybierz mniej filmów lub spróbuj ponownie później.",
+    "description": "Error in that window: DownloadPulse refused because this browser has too many unfinished downloads."
+  },
+  "chooseFailed": {
+    "message": "Nie udało się wysłać wyboru. Spróbuj ponownie.",
+    "description": "Error in that window: the choice could not be sent; try again."
+  },
+  "chooseCancelTransfer": {
+    "message": "Anuluj transfer",
+    "description": "That window's footer button: cancel (remove) the whole download."
+  },
+  "chooseClose": {
+    "message": "Zamknij",
+    "description": "That window's footer button: close the window without choosing (the download keeps waiting)."
+  },
+  "chooseConfirm": {
+    "message": "Potwierdź",
+    "description": "That window's footer button: download the selected videos."
   }
 }

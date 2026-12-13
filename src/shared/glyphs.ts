@@ -38,6 +38,9 @@ const GEOMETRY = {
   chevronLeft: [["path", {d: "m15 18-6-6 6-6"}]],
   // More than one server (WS-X1): connect another, the lists' ▾, rename, the default, the grab handle.
   plus: [["path", {d: "M5 12h14"}], ["path", {d: "M12 5v14"}]],
+  // Lucide list-checks: a playlist's choice of videos (B3-3).
+  listChecks: [["path", {d: "M13 5h8"}], ["path", {d: "M13 12h8"}], ["path", {d: "M13 19h8"}], ["path", {d: "m3 17 2 2 4-4"}],
+    ["path", {d: "m3 7 2 2 4-4"}]],
   chevronDown: [["path", {d: "m6 9 6 6 6-6"}]],
   pencil: [["path", {d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],
     ["path", {d: "m15 5 4 4"}]],

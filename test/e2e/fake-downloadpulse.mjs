@@ -44,7 +44,10 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     telemetry: false, live: new Map(), telemetryReads: [],
     // Its telemetry alone impaired (B01, B02): ``telemetryDelay`` ms before it answers (longer than the
     // extension waits: unanswered), or ``telemetryFail`` (a 500) -- its listing unaffected.
-    telemetryDelay: 0, telemetryFail: false};
+    telemetryDelay: 0, telemetryFail: false,
+    // ``selections``: a playlist's choice of videos a job waits for (B3-3), by job ID, as DownloadPulse's
+    // GET .../selection says it; ``chosen`` each answer it took; ``chooseRefuse`` a refusal code to answer with.
+    selections: new Map(), chosen: [], chooseRefuse: null};
   // A job's public view (DebridPulse BROWSER_CLIENT.md §2a), moved by ``setJob``.
   const touch = (view) => { view.cursor = ++state.seq; state.views.set(view.id, view); return view; };
   const server = http.createServer(async (req, res) => {
@@ -212,11 +215,33 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       if (state.telemetryDelay) return setTimeout(() => send(200, {jobs}), state.telemetryDelay);
       return send(200, {jobs});
     }
+    const choice = /^\/api\/browser\/v1\/jobs\/([^/]+)\/selection$/.exec(url.pathname);
+    if (choice) {
+      if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
+      const id = decodeURIComponent(choice[1]);
+      const view = state.views.get(id);
+      if (!view) return send(404, {detail: {code: "job_not_found"}});
+      const waiting = state.selections.get(id);
+      if (req.method === "GET") return send(200, waiting ? {awaiting: true, ...waiting} : {awaiting: false});
+      if (req.method !== "POST") return send(405, {detail: "Method Not Allowed"});
+      if (state.chooseRefuse) return send(409, {detail: {code: state.chooseRefuse, message: "refused", retryable: true}});
+      if (!waiting) return send(409, {detail: {code: "selection_not_pending", message: "decided", retryable: false}});
+      const offered = new Set(waiting.entries.map((entry) => entry.entry_id));
+      if (Object.keys(body).some((key) => !["manifest_id", "entry_ids"].includes(key)) || body.manifest_id !== waiting.manifest_id
+          || !Array.isArray(body.entry_ids) || !body.entry_ids.length || !body.entry_ids.every((entry) => offered.has(entry))) {
+        return send(422, {detail: {code: "invalid_request", message: "invalid", retryable: false}});
+      }
+      state.chosen.push({job: id, ...body});
+      state.selections.delete(id);
+      touch({...view, phase: "processing", reason: "downloading", actionability: "wait"});
+      return send(200, {...state.views.get(id), chosen: body.entry_ids.length});
+    }
     const control = /^\/api\/browser\/v1\/jobs\/([^/]+)\/(controls|withdraw)$/.exec(url.pathname);
     if (control && req.method === "POST") {
       const view = state.views.get(decodeURIComponent(control[1]));
       if (!view) return send(404, {detail: {code: "job_not_found"}});
       if (control[2] === "withdraw") {
+        state.selections.delete(view.id);
         touch({...view, phase: "withdrawn", reason: "withdrawn_by_client", actionability: "none"});
         return send(200, {ok: true});
       }
@@ -236,6 +261,11 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     state, port: server.address().port,
     setJob(id, fields) {
       return touch({...state.views.get(id), ...fields});
+    },
+    /** A job now waits for its playlist's videos to be chosen (B3-3), as DownloadPulse says it. */
+    awaitChoice(id, selection) {
+      state.selections.set(id, {decidable: true, selected_entry_ids: [], source_truncated: false, source_total: null, ...selection});
+      return touch({...state.views.get(id), phase: "processing", reason: "selection_required", actionability: "operator"});
     },
     setLive(id, figures) {
       state.live.set(id, figures);

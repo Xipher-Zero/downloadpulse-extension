@@ -1012,5 +1012,81 @@
   },
   "sendSomeFailed": {
     "message": "कुछ डाउनलोड DownloadPulse को नहीं भेजे जा सके।"
+  },
+  "jobChoosing": {
+    "message": "आपके वीडियो चुनने की प्रतीक्षा",
+    "description": "A download's state in the popup list: a playlist sent from this browser waits for the person to choose which of its videos to download (DownloadPulse holds it at its Select entries)."
+  },
+  "jobChoose": {
+    "message": "वीडियो चुनें",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to choose the playlist's videos."
+  },
+  "chooseTitle": {
+    "message": "प्रविष्टियाँ चुनें",
+    "description": "The window for choosing a playlist's videos: its title (DownloadPulse's own Select entries dialog title)."
+  },
+  "chooseSelectAll": {
+    "message": "सभी चुनें",
+    "description": "That window: button that selects every video."
+  },
+  "chooseDeselectAll": {
+    "message": "सभी का चयन हटाएँ",
+    "description": "That window: button that deselects every video."
+  },
+  "chooseCount": {
+    "message": "$TOTAL$ में से $SELECTED$ प्रविष्टियाँ चयनित",
+    "description": "That window: how many videos are selected, of how many.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "chooseHint": {
+    "message": "केवल चुने गए वीडियो डाउनलोड होते हैं। आपकी पुष्टि तक कुछ भी डाउनलोड नहीं होता।",
+    "description": "That window: note under the list of videos."
+  },
+  "chooseTruncated": {
+    "message": "इस प्लेलिस्ट के केवल पहले $COUNT$ वीडियो दिखाए गए हैं।",
+    "description": "That window: the playlist is longer than the list; only this many of its first videos are shown and can be chosen.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "chooseElsewhere": {
+    "message": "इस प्लेलिस्ट के वीडियो DownloadPulse में चुनें।",
+    "description": "That window, instead of its controls: this browser may not make this choice (someone else also needs the download, or the account may not choose files), so the person chooses in the DownloadPulse app."
+  },
+  "chooseGone": {
+    "message": "यह चयन अब प्रतीक्षा में नहीं है।",
+    "description": "The choice was already made (here or in DownloadPulse), or the download was removed: nothing is waiting to be chosen."
+  },
+  "chooseLimit": {
+    "message": "इस ब्राउज़र में बहुत अधिक अधूरे डाउनलोड हैं। कम वीडियो चुनें, या बाद में फिर से प्रयास करें।",
+    "description": "Error in that window: DownloadPulse refused because this browser has too many unfinished downloads."
+  },
+  "chooseFailed": {
+    "message": "आपका चयन भेजा नहीं जा सका। फिर से प्रयास करें।",
+    "description": "Error in that window: the choice could not be sent; try again."
+  },
+  "chooseCancelTransfer": {
+    "message": "स्थानांतरण रद्द करें",
+    "description": "That window's footer button: cancel (remove) the whole download."
+  },
+  "chooseClose": {
+    "message": "बंद करें",
+    "description": "That window's footer button: close the window without choosing (the download keeps waiting)."
+  },
+  "chooseConfirm": {
+    "message": "पुष्टि करें",
+    "description": "That window's footer button: download the selected videos."
   }
 }

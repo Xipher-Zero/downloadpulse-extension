@@ -1012,5 +1012,81 @@
   },
   "sendSomeFailed": {
     "message": "Не удалось отправить в DownloadPulse некоторые загрузки."
+  },
+  "jobChoosing": {
+    "message": "Ожидает выбора видео",
+    "description": "A download's state in the popup list: a playlist sent from this browser waits for the person to choose which of its videos to download (DownloadPulse holds it at its Select entries)."
+  },
+  "jobChoose": {
+    "message": "Выбрать видео",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to choose the playlist's videos."
+  },
+  "chooseTitle": {
+    "message": "Выбор элементов",
+    "description": "The window for choosing a playlist's videos: its title (DownloadPulse's own Select entries dialog title)."
+  },
+  "chooseSelectAll": {
+    "message": "Выбрать все",
+    "description": "That window: button that selects every video."
+  },
+  "chooseDeselectAll": {
+    "message": "Снять выбор",
+    "description": "That window: button that deselects every video."
+  },
+  "chooseCount": {
+    "message": "Выбрано элементов: $SELECTED$ из $TOTAL$",
+    "description": "That window: how many videos are selected, of how many.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "chooseHint": {
+    "message": "Скачиваются только выбранные видео. Ничего не скачивается, пока вы не подтвердите.",
+    "description": "That window: note under the list of videos."
+  },
+  "chooseTruncated": {
+    "message": "Показаны только первые видео этого плейлиста: $COUNT$.",
+    "description": "That window: the playlist is longer than the list; only this many of its first videos are shown and can be chosen.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "chooseElsewhere": {
+    "message": "Выберите видео этого плейлиста в DownloadPulse.",
+    "description": "That window, instead of its controls: this browser may not make this choice (someone else also needs the download, or the account may not choose files), so the person chooses in the DownloadPulse app."
+  },
+  "chooseGone": {
+    "message": "Этот выбор больше не ожидается.",
+    "description": "The choice was already made (here or in DownloadPulse), or the download was removed: nothing is waiting to be chosen."
+  },
+  "chooseLimit": {
+    "message": "В этом браузере слишком много незавершённых загрузок. Выберите меньше видео или повторите попытку позже.",
+    "description": "Error in that window: DownloadPulse refused because this browser has too many unfinished downloads."
+  },
+  "chooseFailed": {
+    "message": "Не удалось отправить ваш выбор. Повторите попытку.",
+    "description": "Error in that window: the choice could not be sent; try again."
+  },
+  "chooseCancelTransfer": {
+    "message": "Отменить передачу",
+    "description": "That window's footer button: cancel (remove) the whole download."
+  },
+  "chooseClose": {
+    "message": "Закрыть",
+    "description": "That window's footer button: close the window without choosing (the download keeps waiting)."
+  },
+  "chooseConfirm": {
+    "message": "Подтвердить",
+    "description": "That window's footer button: download the selected videos."
   }
 }

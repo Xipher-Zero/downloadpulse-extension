@@ -1012,5 +1012,81 @@
   },
   "sendSomeFailed": {
     "message": "일부 다운로드를 DownloadPulse로 보내지 못했습니다."
+  },
+  "jobChoosing": {
+    "message": "동영상 선택을 기다리는 중",
+    "description": "A download's state in the popup list: a playlist sent from this browser waits for the person to choose which of its videos to download (DownloadPulse holds it at its Select entries)."
+  },
+  "jobChoose": {
+    "message": "동영상 선택",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to choose the playlist's videos."
+  },
+  "chooseTitle": {
+    "message": "항목 선택",
+    "description": "The window for choosing a playlist's videos: its title (DownloadPulse's own Select entries dialog title)."
+  },
+  "chooseSelectAll": {
+    "message": "모두 선택",
+    "description": "That window: button that selects every video."
+  },
+  "chooseDeselectAll": {
+    "message": "모두 선택 해제",
+    "description": "That window: button that deselects every video."
+  },
+  "chooseCount": {
+    "message": "항목 $TOTAL$개 중 $SELECTED$개 선택됨",
+    "description": "That window: how many videos are selected, of how many.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "chooseHint": {
+    "message": "선택한 동영상만 다운로드됩니다. 확인하기 전에는 아무것도 다운로드되지 않습니다.",
+    "description": "That window: note under the list of videos."
+  },
+  "chooseTruncated": {
+    "message": "이 재생 목록의 처음 $COUNT$개 동영상만 표시됩니다.",
+    "description": "That window: the playlist is longer than the list; only this many of its first videos are shown and can be chosen.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "chooseElsewhere": {
+    "message": "이 재생 목록의 동영상은 DownloadPulse에서 선택하세요.",
+    "description": "That window, instead of its controls: this browser may not make this choice (someone else also needs the download, or the account may not choose files), so the person chooses in the DownloadPulse app."
+  },
+  "chooseGone": {
+    "message": "이 선택은 더 이상 대기 중이 아닙니다.",
+    "description": "The choice was already made (here or in DownloadPulse), or the download was removed: nothing is waiting to be chosen."
+  },
+  "chooseLimit": {
+    "message": "이 브라우저에 완료되지 않은 다운로드가 너무 많습니다. 동영상을 더 적게 선택하거나 나중에 다시 시도하세요.",
+    "description": "Error in that window: DownloadPulse refused because this browser has too many unfinished downloads."
+  },
+  "chooseFailed": {
+    "message": "선택 내용을 보낼 수 없습니다. 다시 시도하세요.",
+    "description": "Error in that window: the choice could not be sent; try again."
+  },
+  "chooseCancelTransfer": {
+    "message": "전송 취소",
+    "description": "That window's footer button: cancel (remove) the whole download."
+  },
+  "chooseClose": {
+    "message": "닫기",
+    "description": "That window's footer button: close the window without choosing (the download keeps waiting)."
+  },
+  "chooseConfirm": {
+    "message": "확인",
+    "description": "That window's footer button: download the selected videos."
   }
 }

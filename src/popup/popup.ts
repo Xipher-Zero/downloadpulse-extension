@@ -474,6 +474,8 @@ function state(job: Job): {key: string; tone: string} {
     const by = job.paused_by === "client" ? "Here" : job.paused_by === "administrator" ? "Admin" : "Server";
     return {key: `job${stopped ? "Stopped" : "Paused"}${by}`, tone: "paused"};
   }
+  // A playlist waiting for its videos to be chosen (B3-3): its row's Choose opens that choice.
+  if (job.reason === "selection_required") return {key: "jobChoosing", tone: "queued"};
   if (job.actionability === "operator") return {key: "jobNeedsAttention", tone: "queued"};
   if (job.reason === "downloading") return {key: "jobDownloading", tone: "downloading"};
   if (job.phase === "processing") return {key: "jobWorking", tone: "processing"};
@@ -734,7 +736,9 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
       // Pause or Resume; Stop and Restart where DownloadPulse says the download starts over
       // (job-control.ts), in Pause's and Resume's own colour, as its Downloads row shows them.
       const control = jobControl(job);
-      if (control) controls.append(controlButton(control, job.id, server));
+      if (job.reason === "selection_required") {
+        controls.append(glyphButton("listChecks", "jobChoose", "blue", {job: job.id, server, jobAction: "choose"}));
+      } else if (control) controls.append(controlButton(control, job.id, server));
       controls.append(glyphButton("trash2", "jobRemove", "danger", {job: job.id, server, jobAction: "remove"}));
       line.append(controls);
       const progress = document.createElement("div");
@@ -780,6 +784,15 @@ async function act(id: string, server: string, action: string): Promise<void> {
   if (action === "stop") return openStop(id, server);
   notes.delete(noteKey(server, id));
   if (action === "forget") return forget(id, server);
+  if (action === "choose") {
+    // Its window opens over the popup (which then closes); nothing waiting to choose: said on its row.
+    const shown = await chrome.runtime.sendMessage({type: "dp-choose-open", id, server}) as {shown?: boolean} | undefined;
+    if (!shown?.shown) {
+      notes.set(noteKey(server, id), message("chooseGone"));
+      await renderList();
+    }
+    return;
+  }
   if (action === "restart") action = "resume";
   const request = action === "remove" ? {type: "dp-withdraw", id, server} : {type: "dp-control", id, kind: action, server};
   const answer = await chrome.runtime.sendMessage(request) as {ok: boolean; reason?: string} | undefined;

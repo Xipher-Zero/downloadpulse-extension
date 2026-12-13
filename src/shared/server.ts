@@ -661,6 +661,58 @@ export async function controlJob(origin: string, browserToken: string, id: strin
   return {disposition: String(body["disposition"] ?? ""), reason: String(body["reason"] ?? "")};
 }
 
+/** A playlist's choice of videos DownloadPulse holds a job at (B3-3): its own entries, by its own ids. */
+export interface Selection {
+  awaiting: boolean;
+  /** Whether this browser may answer it (else it is chosen in DownloadPulse). */
+  decidable: boolean;
+  manifest_id: string;
+  title: string | null;
+  entries: {entry_id: string; name: string; size_bytes: number}[];
+  selected_entry_ids: string[];
+  source_truncated: boolean;
+  source_total: number | null;
+}
+
+const NO_SELECTION: Selection = {awaiting: false, decidable: false, manifest_id: "", title: null, entries: [],
+  selected_entry_ids: [], source_truncated: false, source_total: null};
+
+/** The choice the job waits for, if any; an older DownloadPulse (no such route) has none. */
+export async function readSelection(origin: string, browserToken: string, id: string): Promise<Selection> {
+  const response = await request(origin, `/api/browser/v1/jobs/${encodeURIComponent(id)}/selection`, {
+    headers: authorized(browserToken)});
+  if (response.status === 401) throw await tokenRefused(response);
+  if (response.status === 404 || response.status === 405) return NO_SELECTION;
+  if (!response.ok) throw new ServerError("failed");
+  const body = await json(response);
+  if (body["awaiting"] !== true) return NO_SELECTION;
+  const entries = Array.isArray(body["entries"]) ? body["entries"] as Record<string, unknown>[] : [];
+  return {
+    awaiting: true, decidable: body["decidable"] === true, manifest_id: String(body["manifest_id"] ?? ""),
+    title: typeof body["title"] === "string" ? body["title"] : null,
+    entries: entries.filter((entry) => typeof entry?.["entry_id"] === "string").map((entry) => ({
+      entry_id: String(entry["entry_id"]), name: String(entry["name"] ?? ""),
+      size_bytes: typeof entry["size_bytes"] === "number" ? entry["size_bytes"] : 0})),
+    selected_entry_ids: Array.isArray(body["selected_entry_ids"]) ? (body["selected_entry_ids"] as unknown[]).map(String) : [],
+    source_truncated: body["source_truncated"] === true,
+    source_total: typeof body["source_total"] === "number" ? body["source_total"] : null,
+  };
+}
+
+/** Answer it with DownloadPulse's own entries: "chosen", or why not (its refusal code). */
+export async function chooseEntries(origin: string, browserToken: string, id: string, manifestId: string,
+                                    entryIds: string[]): Promise<string> {
+  const response = await request(origin, `/api/browser/v1/jobs/${encodeURIComponent(id)}/selection`, {
+    method: "POST", headers: {...authorized(browserToken), "Content-Type": "application/json"},
+    body: JSON.stringify({manifest_id: manifestId, entry_ids: entryIds}),
+  });
+  if (response.status === 401) throw await tokenRefused(response);
+  if (response.ok) return "chosen";
+  const body = await json(response).catch(() => ({} as Record<string, unknown>));
+  const detail = (body["detail"] ?? body) as Record<string, unknown>;
+  return typeof detail?.["code"] === "string" ? detail["code"] : "failed";
+}
+
 /** Remove: withdraw this browser's request. */
 export async function withdrawJob(origin: string, browserToken: string, id: string): Promise<void> {
   const response = await request(origin, `/api/browser/v1/jobs/${encodeURIComponent(id)}/withdraw`, {

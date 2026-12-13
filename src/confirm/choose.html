@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- A playlist's choice of videos (background/choose.ts, B3-3): DownloadPulse's own Select entries,
+     in the confirm window's shell. Only Confirm chooses; Cancel Transfer removes the download; Close
+     decides nothing (the row opens it again). No page can cover or script it. -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <title data-i18n="chooseTitle"></title>
+  <link rel="stylesheet" href="../popup/popup.css">
+  <style>
+    /* The DP modal shell is popup.css's (.dp-window, .dp-modal*). Here: the playlist's name and the
+       Select All toggle on one line, the videos one row each (checkbox, then the name on one line,
+       cut with an ellipsis, its whole name its tooltip), the count beneath. */
+    .dp-choose__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .dp-choose__playlist { margin: 0; min-inline-size: 0; color: var(--dp-text-secondary); font-weight: 600;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dp-choose__toggle { flex: none; }
+    .dp-choose__note { margin: 0; color: var(--dp-text-muted); font-size: 11.5px; line-height: 1.4; }
+    .dp-choose__note[hidden], .dp-choose__error[hidden], .dp-choose__head[hidden] { display: none; }
+    .dp-choose__list { display: grid; gap: 2px; margin: 0; padding: 4px; list-style: none; max-block-size: 18rem;
+      overflow-y: auto; border: 1px solid var(--dp-border-default); border-radius: 8px; background: var(--dp-surface-1); }
+    .dp-choose__list[hidden] { display: none; }
+    .dp-choose__entry { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px;
+      padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+    .dp-choose__entry:hover { background: var(--dp-surface-2, var(--dp-surface-1)); }
+    .dp-choose__entry input { margin: 0; accent-color: var(--dp-accent-purple-bright); }
+    .dp-choose__entry:has(input:focus-visible) { box-shadow: var(--dp-focus-ring); }
+    .dp-choose__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+    .dp-choose__count { margin: 0; font-weight: 600; }
+    .dp-choose__error { margin: 0; color: var(--dp-state-error); text-align: center; }
+    .dp-choose__end { display: flex; flex-wrap: wrap; gap: 10px; margin-inline-start: auto; }
+    .dp-choose__end > .dp-btn { min-inline-size: 104px; }
+    /* A control this browser may not use is gone (the button style's display would otherwise show it). */
+    .dp-choose .dp-btn[hidden] { display: none; }
+  </style>
+  <script src="choose.js" defer></script>
+</head>
+<body class="dp-window">
+  <main class="dp-modal dp-confirm dp-choose">
+    <header class="dp-modal__header"><h1 class="dp-modal__title" data-i18n="chooseTitle"></h1></header>
+    <div class="dp-modal__body">
+      <p class="dp-confirm__site dp-sent-to" data-testid="to" hidden></p>
+      <div class="dp-choose__head" data-testid="head">
+        <p class="dp-choose__playlist" data-testid="playlist"></p>
+        <button type="button" class="dp-btn dp-choose__toggle" data-action="toggle"></button>
+      </div>
+      <ul class="dp-choose__list" data-testid="entries"></ul>
+      <p class="dp-choose__note" data-testid="truncated" hidden></p>
+      <p class="dp-choose__count" data-testid="count" aria-live="polite"></p>
+      <p class="dp-choose__note" data-testid="hint"></p>
+      <p class="dp-choose__error" data-testid="error" role="alert" hidden></p>
+    </div>
+    <footer class="dp-modal__footer dp-confirm__actions">
+      <button type="button" class="dp-btn dp-btn--danger" data-action="cancel" data-i18n="chooseCancelTransfer"></button>
+      <div class="dp-choose__end">
+        <button type="button" class="dp-btn" data-action="close" data-i18n="chooseClose"></button>
+        <button type="button" class="dp-btn dp-btn--primary" data-action="confirm" data-i18n="chooseConfirm"></button>
+      </div>
+    </footer>
+  </main>
+  <template data-logo-source><span data-logo-slot></span></template>
+</body>
+</html>

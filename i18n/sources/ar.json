@@ -249,5 +249,20 @@
   "intentIndividualHintVideo": "0945da9918439d97",
   "intentMembers": "3d763a56b265d957",
   "sendCancelled": "1805798db72f04c5",
-  "sendSomeFailed": "d8c9bbef8e06923b"
+  "sendSomeFailed": "d8c9bbef8e06923b",
+  "jobChoosing": "24d79721ecc8fa5a",
+  "jobChoose": "7cf6424b74f065e9",
+  "chooseTitle": "abcf597493b65290",
+  "chooseSelectAll": "d1ec69e64b9609d0",
+  "chooseDeselectAll": "5cd261bcc680ffda",
+  "chooseCount": "3f96ede79269bef8",
+  "chooseHint": "e6046069fe1340a7",
+  "chooseTruncated": "6a96295c725c4a84",
+  "chooseElsewhere": "8164429034b4fe60",
+  "chooseGone": "6fde40951975d5df",
+  "chooseLimit": "68e50fbea94e71d1",
+  "chooseFailed": "fecc656252901873",
+  "chooseCancelTransfer": "dc5324346ff099f7",
+  "chooseClose": "7d9eb7acb13e2462",
+  "chooseConfirm": "eebdd24a77d9ad32"
 }

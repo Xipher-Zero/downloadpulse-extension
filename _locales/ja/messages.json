@@ -1012,5 +1012,81 @@
   },
   "sendSomeFailed": {
     "message": "一部のダウンロードを DownloadPulse に送信できませんでした。"
+  },
+  "jobChoosing": {
+    "message": "動画の選択を待っています",
+    "description": "A download's state in the popup list: a playlist sent from this browser waits for the person to choose which of its videos to download (DownloadPulse holds it at its Select entries)."
+  },
+  "jobChoose": {
+    "message": "動画を選択",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to choose the playlist's videos."
+  },
+  "chooseTitle": {
+    "message": "エントリを選択",
+    "description": "The window for choosing a playlist's videos: its title (DownloadPulse's own Select entries dialog title)."
+  },
+  "chooseSelectAll": {
+    "message": "すべて選択",
+    "description": "That window: button that selects every video."
+  },
+  "chooseDeselectAll": {
+    "message": "すべて選択解除",
+    "description": "That window: button that deselects every video."
+  },
+  "chooseCount": {
+    "message": "$TOTAL$ 件中 $SELECTED$ 件のエントリを選択",
+    "description": "That window: how many videos are selected, of how many.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "chooseHint": {
+    "message": "選択した動画だけがダウンロードされます。確認するまで何もダウンロードされません。",
+    "description": "That window: note under the list of videos."
+  },
+  "chooseTruncated": {
+    "message": "このプレイリストの最初の $COUNT$ 本の動画のみ表示しています。",
+    "description": "That window: the playlist is longer than the list; only this many of its first videos are shown and can be chosen.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "chooseElsewhere": {
+    "message": "このプレイリストの動画は DownloadPulse で選択してください。",
+    "description": "That window, instead of its controls: this browser may not make this choice (someone else also needs the download, or the account may not choose files), so the person chooses in the DownloadPulse app."
+  },
+  "chooseGone": {
+    "message": "この選択はもう待機していません。",
+    "description": "The choice was already made (here or in DownloadPulse), or the download was removed: nothing is waiting to be chosen."
+  },
+  "chooseLimit": {
+    "message": "このブラウザーには未完了のダウンロードが多すぎます。選択する動画を減らすか、後でもう一度お試しください。",
+    "description": "Error in that window: DownloadPulse refused because this browser has too many unfinished downloads."
+  },
+  "chooseFailed": {
+    "message": "選択内容を送信できませんでした。もう一度お試しください。",
+    "description": "Error in that window: the choice could not be sent; try again."
+  },
+  "chooseCancelTransfer": {
+    "message": "転送をキャンセル",
+    "description": "That window's footer button: cancel (remove) the whole download."
+  },
+  "chooseClose": {
+    "message": "閉じる",
+    "description": "That window's footer button: close the window without choosing (the download keeps waiting)."
+  },
+  "chooseConfirm": {
+    "message": "確認",
+    "description": "That window's footer button: download the selected videos."
   }
 }

@@ -1012,5 +1012,81 @@
   },
   "sendSomeFailed": {
     "message": "部分下載無法傳送到DownloadPulse。"
+  },
+  "jobChoosing": {
+    "message": "等待你選取影片",
+    "description": "A download's state in the popup list: a playlist sent from this browser waits for the person to choose which of its videos to download (DownloadPulse holds it at its Select entries)."
+  },
+  "jobChoose": {
+    "message": "選取影片",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to choose the playlist's videos."
+  },
+  "chooseTitle": {
+    "message": "選取項目",
+    "description": "The window for choosing a playlist's videos: its title (DownloadPulse's own Select entries dialog title)."
+  },
+  "chooseSelectAll": {
+    "message": "全選",
+    "description": "That window: button that selects every video."
+  },
+  "chooseDeselectAll": {
+    "message": "全部取消選取",
+    "description": "That window: button that deselects every video."
+  },
+  "chooseCount": {
+    "message": "已選取$SELECTED$個項目，共$TOTAL$個",
+    "description": "That window: how many videos are selected, of how many.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "chooseHint": {
+    "message": "只會下載所選影片。在你確認之前不會下載任何內容。",
+    "description": "That window: note under the list of videos."
+  },
+  "chooseTruncated": {
+    "message": "僅顯示此播放清單的前 $COUNT$ 部影片。",
+    "description": "That window: the playlist is longer than the list; only this many of its first videos are shown and can be chosen.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "chooseElsewhere": {
+    "message": "請在 DownloadPulse 中選取此播放清單的影片。",
+    "description": "That window, instead of its controls: this browser may not make this choice (someone else also needs the download, or the account may not choose files), so the person chooses in the DownloadPulse app."
+  },
+  "chooseGone": {
+    "message": "此選擇已不再待處理。",
+    "description": "The choice was already made (here or in DownloadPulse), or the download was removed: nothing is waiting to be chosen."
+  },
+  "chooseLimit": {
+    "message": "此瀏覽器未完成的下載過多。請少選一些影片，或稍後再試。",
+    "description": "Error in that window: DownloadPulse refused because this browser has too many unfinished downloads."
+  },
+  "chooseFailed": {
+    "message": "無法傳送你的選擇。請再試一次。",
+    "description": "Error in that window: the choice could not be sent; try again."
+  },
+  "chooseCancelTransfer": {
+    "message": "取消傳輸",
+    "description": "That window's footer button: cancel (remove) the whole download."
+  },
+  "chooseClose": {
+    "message": "關閉",
+    "description": "That window's footer button: close the window without choosing (the download keeps waiting)."
+  },
+  "chooseConfirm": {
+    "message": "確認",
+    "description": "That window's footer button: download the selected videos."
   }
 }

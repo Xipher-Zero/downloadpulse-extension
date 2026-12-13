@@ -1012,5 +1012,81 @@
   },
   "sendSomeFailed": {
     "message": "Bazı indirmeler DownloadPulse'a gönderilemedi."
+  },
+  "jobChoosing": {
+    "message": "Videoları seçmeniz bekleniyor",
+    "description": "A download's state in the popup list: a playlist sent from this browser waits for the person to choose which of its videos to download (DownloadPulse holds it at its Select entries)."
+  },
+  "jobChoose": {
+    "message": "Videoları seç",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to choose the playlist's videos."
+  },
+  "chooseTitle": {
+    "message": "Girdileri seçin",
+    "description": "The window for choosing a playlist's videos: its title (DownloadPulse's own Select entries dialog title)."
+  },
+  "chooseSelectAll": {
+    "message": "Tümünü seç",
+    "description": "That window: button that selects every video."
+  },
+  "chooseDeselectAll": {
+    "message": "Tüm seçimleri kaldır",
+    "description": "That window: button that deselects every video."
+  },
+  "chooseCount": {
+    "message": "$SELECTED$/$TOTAL$ girdi seçili",
+    "description": "That window: how many videos are selected, of how many.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "chooseHint": {
+    "message": "Yalnızca seçili videolar indirilir. Onaylayana kadar hiçbir şey indirilmez.",
+    "description": "That window: note under the list of videos."
+  },
+  "chooseTruncated": {
+    "message": "Bu oynatma listesinin yalnızca ilk $COUNT$ videosu gösteriliyor.",
+    "description": "That window: the playlist is longer than the list; only this many of its first videos are shown and can be chosen.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "chooseElsewhere": {
+    "message": "Bu oynatma listesinin videolarını DownloadPulse'ta seçin.",
+    "description": "That window, instead of its controls: this browser may not make this choice (someone else also needs the download, or the account may not choose files), so the person chooses in the DownloadPulse app."
+  },
+  "chooseGone": {
+    "message": "Bu seçim artık beklemiyor.",
+    "description": "The choice was already made (here or in DownloadPulse), or the download was removed: nothing is waiting to be chosen."
+  },
+  "chooseLimit": {
+    "message": "Bu tarayıcının tamamlanmamış indirmesi çok fazla. Daha az video seçin veya daha sonra tekrar deneyin.",
+    "description": "Error in that window: DownloadPulse refused because this browser has too many unfinished downloads."
+  },
+  "chooseFailed": {
+    "message": "Seçiminiz gönderilemedi. Tekrar deneyin.",
+    "description": "Error in that window: the choice could not be sent; try again."
+  },
+  "chooseCancelTransfer": {
+    "message": "Aktarımı iptal et",
+    "description": "That window's footer button: cancel (remove) the whole download."
+  },
+  "chooseClose": {
+    "message": "Kapat",
+    "description": "That window's footer button: close the window without choosing (the download keeps waiting)."
+  },
+  "chooseConfirm": {
+    "message": "Onayla",
+    "description": "That window's footer button: download the selected videos."
   }
 }

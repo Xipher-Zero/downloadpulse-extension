@@ -6,6 +6,7 @@
 // a notification when a job completes, fails or needs attention. It runs
 // only while a job is unsettled or the popup is open.
 
+import {openChoice} from "./choose";
 import {connections, forgetConnectionRefused, notifications, servers, token, whileConnectedWith, type NotifyKind} from "../shared/connection";
 import {stateKey} from "../shared/server-state";
 import {clearedFor, unmarkCleared, writeCleared, type ClearedEntry} from "../shared/cleared";
@@ -152,6 +153,11 @@ async function pollServer(server: string): Promise<boolean> {
         const kind = notice(job, jobs[job.id]);
         // A job first seen already settled (an earlier session's) is listed quietly.
         if (kind && (jobs[job.id] || unsettled(job) || cursor > 0)) await notify(server, job, kind);
+        // A playlist sent from here, now waiting for its videos to be chosen (B3-3): its choice opens
+        // once, as it starts waiting; after that its row opens it again.
+        if (job.reason === "selection_required" && jobs[job.id]?.reason !== "selection_required") {
+          void openChoice(server, job.id).catch(() => undefined);
+        }
         // Settled (finished, failed, or removed in DownloadPulse itself): sending it again is a
         // new request, never a replay of this job (review, 2026-11-19).
         if (!unsettled(job) && (!jobs[job.id] || unsettled(jobs[job.id]!))) await forgetSentKey(job.id);
