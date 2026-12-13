@@ -937,14 +937,9 @@
   "sendServerGone": {
     "message": "O DownloadPulse artık bu tarayıcıya bağlı değil."
   },
-  "confirmTo": {
-    "message": "Hedef: $NAME$",
-    "placeholders": {
-      "name": {
-        "content": "$1",
-        "example": "Seedbox"
-      }
-    }
+  "confirmSentTo": {
+    "message": "Hedef:",
+    "description": "Confirmation windows (before anything is sent), with two or more servers: the label before the server's logo and short name that the links go to, e.g. 'Sent to: [logo] Seedbox'."
   },
   "menuServerDefault": {
     "message": "$NAME$ (varsayılan)",

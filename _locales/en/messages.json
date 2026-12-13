@@ -1167,15 +1167,9 @@
     "message": "That DownloadPulse is no longer connected to this browser.",
     "description": "In-page message: the server chosen in the list was disconnected in the meantime, so nothing was sent."
   },
-  "confirmTo": {
-    "message": "To: $NAME$",
-    "description": "Firefox's confirmation window for a page's download button, with two or more servers: which DownloadPulse it would be sent to (its short name, chosen by the person).",
-    "placeholders": {
-      "name": {
-        "content": "$1",
-        "example": "Seedbox"
-      }
-    }
+  "confirmSentTo": {
+    "message": "Sent to:",
+    "description": "Confirmation windows (before anything is sent), with two or more servers: the label before the server's logo and short name that the links go to, e.g. 'Sent to: [logo] Seedbox'."
   },
   "menuServerDefault": {
     "message": "$NAME$ (default)",

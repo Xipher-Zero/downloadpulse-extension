@@ -1793,15 +1793,7 @@
         "ai-review"
       ]
     },
-    "confirmTo": {
-      "source": "4bb073fdd54e082a",
-      "translation": "b266031c12bfe590",
-      "provenance": [
-        "ai-generated",
-        "ai-self-review",
-        "ai-review"
-      ]
-    },
+    "confirmSentTo": {"source": "e79c8bcbc7add1f9", "translation": "7652468d9644c08f", "provenance": ["ai-generated", "ai-review"]},
     "menuServerDefault": {
       "source": "85a2e9428407a3bc",
       "translation": "2aa7e9c28ee65121",

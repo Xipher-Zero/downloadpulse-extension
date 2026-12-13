@@ -1789,15 +1789,7 @@
         "ai-review"
       ]
     },
-    "confirmTo": {
-      "source": "4bb073fdd54e082a",
-      "translation": "b8028f7aeacfc2c2",
-      "provenance": [
-        "ai-generated",
-        "ai-self-review",
-        "ai-review"
-      ]
-    },
+    "confirmSentTo": {"source": "e79c8bcbc7add1f9", "translation": "8e793367275a4054", "provenance": ["ai-generated", "ai-review", "ai-review-corrected"]},
     "menuServerDefault": {
       "source": "85a2e9428407a3bc",
       "translation": "86a8533033487b1a",

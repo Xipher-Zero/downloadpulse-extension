@@ -603,6 +603,25 @@ test("each server's icon in its own theme on every surface naming it; notificati
     const whole = await block(server).boundingBox();
     expect(Math.abs(centre(handle) - centre(whole))).toBeLessThanOrEqual(2);
   }
+  // The icon under the reach light, in its column (operator, 2026-12-12): the name and both lines
+  // share one start edge beside them, never pushed in by the icon. LTR and RTL.
+  for (const dir of ["ltr", "rtl"]) {
+    await popup.evaluate((value) => { document.documentElement.dir = value; }, dir);
+    for (const server of [A, origin(b)]) {
+      const shape = await block(server).evaluate((li) => {
+        const rtl = getComputedStyle(li).direction === "rtl";
+        const box = (selector) => li.querySelector(selector).getBoundingClientRect();
+        const dot = box(".dp-server__dot"), icon = box("svg.dp-server-icon"), name = box(".dp-server__name");
+        const starts = [name, ...[...li.querySelectorAll(".dp-server__line")].map((el) => el.getBoundingClientRect())]
+          .map((r) => Math.round(rtl ? r.right : r.left));
+        return {sameColumn: Math.abs((dot.left + dot.right) / 2 - (icon.left + icon.right) / 2) <= 1,
+          under: icon.top >= dot.bottom, oneStart: new Set(starts).size === 1, lines: starts.length,
+          beside: rtl ? name.right <= icon.left : name.left >= icon.right};
+      });
+      expect(shape).toEqual({sameColumn: true, under: true, oneStart: true, lines: 3, beside: true});
+    }
+  }
+  await popup.evaluate(() => { document.documentElement.dir = "ltr"; });
   // Quick Add's and Open's lists, and Open's own button: the icon, the name the item's accessible name.
   await popup.getByTestId("quick-more").click();
   const quick = popup.getByTestId("quick-menu").getByRole("menuitem");

@@ -937,14 +937,9 @@
   "sendServerGone": {
     "message": "لم يعد DownloadPulse المحدد مرتبطًا بهذا المتصفح."
   },
-  "confirmTo": {
-    "message": "الوجهة: $NAME$",
-    "placeholders": {
-      "name": {
-        "content": "$1",
-        "example": "Seedbox"
-      }
-    }
+  "confirmSentTo": {
+    "message": "سيُرسَل إلى:",
+    "description": "Confirmation windows (before anything is sent), with two or more servers: the label before the server's logo and short name that the links go to, e.g. 'Sent to: [logo] Seedbox'."
   },
   "menuServerDefault": {
     "message": "$NAME$ (الافتراضي)",

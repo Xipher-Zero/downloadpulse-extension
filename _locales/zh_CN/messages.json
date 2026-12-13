@@ -937,14 +937,9 @@
   "sendServerGone": {
     "message": "该DownloadPulse已不再连接到此浏览器。"
   },
-  "confirmTo": {
-    "message": "发送到：$NAME$",
-    "placeholders": {
-      "name": {
-        "content": "$1",
-        "example": "Seedbox"
-      }
-    }
+  "confirmSentTo": {
+    "message": "发送到：",
+    "description": "Confirmation windows (before anything is sent), with two or more servers: the label before the server's logo and short name that the links go to, e.g. 'Sent to: [logo] Seedbox'."
   },
   "menuServerDefault": {
     "message": "$NAME$（默认）",

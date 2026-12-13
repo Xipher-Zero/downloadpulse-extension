@@ -937,14 +937,9 @@
   "sendServerGone": {
     "message": "해당 DownloadPulse는 더 이상 이 브라우저에 연결되어 있지 않습니다."
   },
-  "confirmTo": {
-    "message": "보낼 곳: $NAME$",
-    "placeholders": {
-      "name": {
-        "content": "$1",
-        "example": "Seedbox"
-      }
-    }
+  "confirmSentTo": {
+    "message": "보낼 곳:",
+    "description": "Confirmation windows (before anything is sent), with two or more servers: the label before the server's logo and short name that the links go to, e.g. 'Sent to: [logo] Seedbox'."
   },
   "menuServerDefault": {
     "message": "$NAME$(기본)",

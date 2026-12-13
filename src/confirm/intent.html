@@ -19,8 +19,9 @@
     .dp-intent__section[hidden] { display: none; }
     .dp-intent__section > p { margin: 0; color: var(--dp-text-secondary); text-align: center; }
     .dp-intent__section > .dp-intent__choices { margin-block-start: calc(var(--dp-row) - 8px); }
-    .dp-intent__link { max-inline-size: 100%; font: 12px/1.45 ui-monospace, monospace; color: var(--dp-text-primary);
-      overflow-wrap: anywhere; text-align: center; }
+    /* The link stands apart (operator, 2026-12-12): 26px from the line above it and from the choices below. */
+    .dp-intent__link { max-inline-size: 100%; margin-block: 18px 8px; font: 12px/1.45 ui-monospace, monospace;
+      color: var(--dp-text-primary); overflow-wrap: anywhere; text-align: center; }
     /* Every group one width, so every radio in the window shares one column. */
     .dp-intent__choices { display: grid; gap: var(--dp-row); inline-size: min(100%, 22rem); }
     .dp-intent__choice { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px;
@@ -38,7 +39,7 @@
   <main class="dp-modal dp-confirm dp-intent">
     <header class="dp-modal__header"><h1 class="dp-modal__title" data-i18n="intentTitle"></h1></header>
     <div class="dp-modal__body">
-      <p class="dp-confirm__site" data-testid="to" hidden></p>
+      <p class="dp-confirm__site dp-sent-to" data-testid="to" hidden></p>
       <div class="dp-intent__questions" data-testid="questions"></div>
       <section class="dp-intent__section" data-testid="grouping" hidden>
         <p data-testid="members"></p>
@@ -50,5 +51,6 @@
       <button type="button" class="dp-btn dp-btn--primary" data-action="add" data-i18n="intentAdd"></button>
     </footer>
   </main>
+  <template data-logo-source><span data-logo-slot></span></template>
 </body>
 </html>

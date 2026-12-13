@@ -18,7 +18,9 @@ export interface IntentAnswer { scopes: Record<string, "item" | "collection">; g
 
 /** What the window shows: the links, which of them ask what, and how many items there are. */
 /** ``appearance``: the theme of the server it sends to, the window is drawn in (DP modal standard). */
-export interface IntentQuestion { links: string[]; intent: LinksIntent; to?: string; appearance?: Appearance | null }
+/** ``toLook``: that server's own appearance, its icon on the "Sent to" line (none: its name alone). */
+export interface IntentQuestion { links: string[]; intent: LinksIntent; to?: string; appearance?: Appearance | null;
+  toLook?: Appearance | null }
 
 interface Waiting { question: IntentQuestion; resolve: (answer: IntentAnswer | null) => void; windowId?: number; viewTabId?: number }
 

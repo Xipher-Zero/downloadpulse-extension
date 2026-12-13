@@ -61,6 +61,13 @@ for (const browser of ["chromium", "firefox"]) {
   if (!logo.startsWith("<svg ") || /<script|on[a-z]+=|<title|<desc/i.test(logo) || !logo.includes('aria-hidden="true"')) {
     throw new Error("the logo could not be prepared for inlining");
   }
+  // The confirm windows carry the same mark, unrendered (a <template>), for the "Sent to" line's
+  // server icon (shared/server-icon.ts; operator, 2026-12-12).
+  for (const page of ["confirm/confirm.html", "confirm/intent.html"]) {
+    const html = (await readFile(path(`src/${page}`), "utf8")).replace("<span data-logo-slot></span>", logo);
+    if (!html.includes("dp-brand__logo")) throw new Error(`${page} has no logo slot`);
+    await writeFile(out + page, html);
+  }
   const popupPage = (await readFile(path("src/popup/popup.html"), "utf8")).replace("<span data-logo-slot></span>", logo);
   if (!popupPage.includes("dp-brand__logo")) throw new Error("popup.html has no logo slot");
   await writeFile(out + "popup/popup.html", popupPage);

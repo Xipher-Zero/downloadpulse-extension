@@ -13,8 +13,7 @@ import {
   renameServer, servers, serverOrder, setDefaultServer, setNotify, setPairing, setServerOrder, successor, type Notify, type NotifyKind,
   type Server,
 } from "../shared/connection";
-import {logoColours} from "../shared/logo-mark";
-import {knownPalette} from "../shared/palettes";
+import {themedServerIcon} from "../shared/server-icon";
 import {MAX_SERVERS, moved, NAME_MAX} from "../shared/servers";
 import {isStateKey, stateKey} from "../shared/server-state";
 import {clearedFor, isCleared, markCleared} from "../shared/cleared";
@@ -77,42 +76,15 @@ function serverName(server: string): string {
 
 /** Each connected server's own appearance, by origin, as last read from it (appearance.ts). */
 let looks: Record<string, Appearance> = {};
-let iconCount = 0;
-const LOGO_PARTS = [["surface", 0], ["outline-start", 1], ["outline-end", 2], ["arrow-start", 3], ["arrow-mid", 4],
-  ["arrow-end", 5], ["ekg-start", 6], ["ekg-mid", 7], ["ekg-end", 8]] as const;
-
 /**
  * DownloadPulse's mark (logo.svg, as the title row draws it) in ``server``'s own appearance: the one
- * identity icon beside a server's name everywhere it is named. Decorative (its name is beside it).
- * Its colours are this extension's own palette values for that server's palette ID (logo-mark.ts),
- * never a value the server sent. ``null`` while the server has said none (an older DownloadPulse,
- * or not read yet): the name shows alone.
+ * identity icon beside a server's name everywhere it is named (shared/server-icon.ts). ``null`` while
+ * the server has said none (an older DownloadPulse, or not read yet): the name shows alone.
  */
 function serverIcon(server: string): SVGSVGElement | null {
   const look = looks[server];
   const mark = document.querySelector<SVGSVGElement>("svg.dp-brand__logo");
-  if (!look || !mark) return null;
-  const icon = mark.cloneNode(true) as SVGSVGElement;
-  icon.setAttribute("class", "dp-server-icon");
-  icon.setAttribute("aria-hidden", "true");
-  icon.setAttribute("focusable", "false");
-  // Decorative: the name beside it is its name (the mark's own title and description never join it).
-  for (const element of icon.querySelectorAll("title, desc")) element.remove();
-  // Its gradients and glow are its own: another icon's (another server's) never paints it.
-  const suffix = `-icon${++iconCount}`;
-  for (const element of icon.querySelectorAll("[id]")) element.id += suffix;
-  for (const element of icon.querySelectorAll("[fill], [stroke], [filter]")) {
-    for (const name of ["fill", "stroke", "filter"]) {
-      const value = element.getAttribute(name);
-      if (value?.startsWith("url(#")) element.setAttribute(name, `${value.slice(0, -1)}${suffix})`);
-    }
-  }
-  const colours = logoColours(look);
-  const values = [colours.surface, ...colours.outline, ...colours.arrow, ...colours.ekg];
-  for (const [name, at] of LOGO_PARTS) icon.style.setProperty(`--dp-logo-${name}`, values[at]!);
-  icon.dataset["mode"] = look.mode;
-  icon.dataset["palette"] = knownPalette(look.mode, look.mode === "dark" ? look.dark_palette : look.light_palette);
-  return icon;
+  return look && mark ? themedServerIcon(mark, look) : null;
 }
 
 /** A server's name with its icon before it, for a title (Settings' cards). */
@@ -277,9 +249,11 @@ function serverBlock(item: Server, state: Reach, many: boolean): HTMLLIElement {
   dot.dataset["reach"] = state;
   dot.setAttribute("aria-hidden", "true");
   breathe(dot, downloadingNow.has(item.server));
-  top.append(dot);
+  // The light, and the server's icon under it (operator, 2026-12-12), in their own column: the
+  // name and its lines start together beside them, never pushed in by the icon.
+  body.append(dot);
   const icon = serverIcon(item.server);
-  if (icon) top.append(icon);
+  if (icon) body.append(icon);
   if (renaming?.server === item.server) {
     const field = document.createElement("input");
     field.type = "text";

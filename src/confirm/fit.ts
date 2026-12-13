@@ -17,15 +17,23 @@ export async function presentWindow(look: Appearance | null | undefined): Promis
   const main = document.querySelector<HTMLElement>("main")!;
   let last = "";
   const fit = (): void => {
-    // The frame the browser draws around the page (title bar, borders), added to the content's own size.
-    const width = WIDTH + Math.max(0, window.outerWidth - window.innerWidth);
-    const height = Math.min(screen.availHeight, Math.ceil(main.scrollHeight) + Math.max(0, window.outerHeight - window.innerHeight));
+    // The frame the browser draws around the page (title bar, borders), as it is now, added to the
+    // content's own size. Measured again on every resize: a frame not yet final when the window
+    // first opens (B2-2: Brave drew the window short, with a scroll bar) is corrected by the next
+    // measurement, so nothing scrolls while the screen has room for it all.
+    // The modal itself (never stretched to the window) is the content: the document's own scroll
+    // size is never less than the window, so it could only ever grow it.
+    const width = Math.min(screen.availWidth, WIDTH + Math.max(0, window.outerWidth - window.innerWidth));
+    const height = Math.min(screen.availHeight,
+      Math.ceil(main.getBoundingClientRect().height) + Math.max(0, window.outerHeight - window.innerHeight));
     const size = `${width}x${height}`;
     if (size === last) return;
     last = size;
     void chrome.windows.update(id, {width, height}).catch(() => undefined);
   };
   fit();
-  // A section shown or put away in place (the grouping question) refits the window.
+  // A section shown or put away in place (the grouping question) refits the window; so does the
+  // window's own resize, until what it shows fits (the size then stops changing).
   new ResizeObserver(fit).observe(main);
+  addEventListener("resize", fit);
 }

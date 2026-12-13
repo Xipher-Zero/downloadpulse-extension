@@ -8,9 +8,10 @@
 import type {Appearance} from "../shared/appearance";
 import {localize, message} from "../shared/i18n";
 import {presentWindow} from "./fit";
+import {drawSentTo} from "./sent-to";
 
 interface Question { links: string[]; intent: {members: number; scoped: number[]; collections: number[]}; to?: string;
-  appearance?: Appearance | null }
+  appearance?: Appearance | null; toLook?: Appearance | null }
 
 const id = new URLSearchParams(location.search).get("id") ?? "";
 const add = document.querySelector<HTMLButtonElement>('[data-action="add"]')!;
@@ -78,9 +79,7 @@ async function start(): Promise<void> {
   }
   // While the person decides, this window keeps the background awake to receive the answer.
   setInterval(() => void chrome.runtime.sendMessage({type: "dp-intent-alive", id}).catch(() => undefined), 20_000);
-  const to = document.querySelector<HTMLElement>('[data-testid="to"]')!;
-  to.hidden = !question.to;
-  if (question.to) to.textContent = message("confirmTo", [question.to]);
+  drawSentTo(document.querySelector<HTMLElement>('[data-testid="to"]')!, question.to, question.toLook);
   const {links, intent} = question;
   const questions = document.querySelector<HTMLElement>('[data-testid="questions"]')!;
   const address = (link: string): HTMLElement => {

@@ -512,7 +512,13 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
   background: var(--dp-surface-1); overflow: hidden; }
 /* The grab handle beside the whole block, centred on it (EC02); the block's own rows beside it. */
 .dp-server { display: flex; align-items: center; gap: 6px; padding: 6px 8px 8px; min-width: 0; }
-.dp-server__body { flex: 1 1 auto; display: grid; gap: 2px; min-width: 0; }
+/* Two columns: the reach light, and the server's icon beneath it (operator, 2026-12-12); then the
+   name row and the lines, sharing one start edge. */
+.dp-server__body { flex: 1 1 auto; display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 6px; row-gap: 2px;
+  min-width: 0; }
+.dp-server__body > * { grid-column: 2; }
+.dp-server__body > .dp-server__dot { grid-column: 1; grid-row: 1; justify-self: center; align-self: center; }
+.dp-server__body > .dp-server-icon { grid-column: 1; grid-row: 2; justify-self: center; align-self: center; }
 .dp-server + .dp-server { border-top: 1px solid var(--dp-border-default); }
 .dp-server--dragging { background: color-mix(in srgb, var(--dp-accent-purple) 8%, var(--dp-surface-1)); }
 .dp-server__top { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -527,10 +533,9 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
 .dp-server__star[aria-pressed="true"] { color: var(--dp-state-caution); }
 .dp-server__star[aria-pressed="true"] svg, .dp-menu__star, .dp-settings__star { fill: currentColor; }
 /* The address and account lines start where the name does: past the dot (and the server's icon). */
-.dp-server__line { padding-inline-start: 14px; color: var(--dp-text-secondary); font-size: 12px; overflow-wrap: anywhere; }
-.dp-server:has(.dp-server-icon) :is(.dp-server__line, .dp-server__problem) { padding-inline-start: 36px; }
+.dp-server__line { color: var(--dp-text-secondary); font-size: 12px; overflow-wrap: anywhere; }
 .dp-server__label { color: var(--dp-text-muted); }
-.dp-server__problem { padding-inline-start: 14px; color: var(--dp-state-error); font-size: 12px; }
+.dp-server__problem { color: var(--dp-state-error); font-size: 12px; }
 /* A server's identity icon (EC06): DownloadPulse's mark in that server's own appearance, before its
    name wherever it is named, one size everywhere. */
 .dp-server-icon { inline-size: 16px; block-size: 16px; flex: 0 0 auto; }
@@ -612,6 +617,10 @@ body.dp-window { inline-size: var(--dp-window-width); max-inline-size: 100%; mar
 .dp-modal__footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 14px 18px 18px;
   border-block-start: 1px solid var(--dp-border-default); }
 .dp-modal__footer > .dp-btn { min-inline-size: 104px; }
+/* "Sent to: [the server's icon] its name" (operator, 2026-12-12): one line, the icon on the name's centre. */
+.dp-sent-to:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.dp-intent .dp-sent-to { justify-content: center; }
+.dp-sent-to__label { color: var(--dp-text-secondary); font-weight: 400; }
 
 /* ── Scrollbars (1.0.14): one definition, for every surface that scrolls on its own (the Sent Downloads
    list and Settings). Native scrolling throughout -- wheel, drag, the track and arrow clicks, keyboard;

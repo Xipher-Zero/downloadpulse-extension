@@ -22,12 +22,13 @@ test.beforeAll(requireLocalPortFree);
 
 let dp, context, profile, popup;
 
-async function launch(args = []) {
+async function launch(args = [], {realWindow = false} = {}) {
   dp = await fakeDownloadPulse({port: LOCAL_PORT});
   dp.state.submissionIntent = true;
   profile = await mkdtemp(join(tmpdir(), "dp-ext-intent-"));
   context = await chromium.launchPersistentContext(profile, {
-    channel: "chromium", headless: true, viewport: {width: 1000, height: 800},
+    // A real window (B2-2) where what is measured is the window as drawn, not an emulated viewport.
+    channel: "chromium", headless: true, viewport: realWindow ? null : {width: 1000, height: 800},
     args: [...LOCAL_ARGS, ...args, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
@@ -100,8 +101,10 @@ async function modalShape(window) {
       cancelAtStart: Math.abs((rtl ? cancel.right : cancel.left) - start) <= 1,
       primaryAtEnd: Math.abs((rtl ? primary.left : primary.right) - end) <= 1,
       // Never stretched to the window: the footer ends the content, and the modal is its content's height.
-      unstretched: Math.abs(f.bottom - m.bottom) <= 1 && Math.abs(m.height - main.scrollHeight) <= 1 && m.height < innerHeight,
-      contentHeight: Math.ceil(main.scrollHeight), windowType: frame.type, windowWidth: frame.width, windowHeight: frame.height};
+      unstretched: Math.abs(f.bottom - m.bottom) <= 1 && Math.abs(m.height - main.scrollHeight) <= 1 && m.height <= innerHeight + 1,
+      contentHeight: Math.ceil(main.scrollHeight), windowType: frame.type, windowWidth: frame.width, windowHeight: frame.height,
+      // B2-2: drawn large enough that nothing scrolls, either way (a real window, not an emulated viewport).
+      noScroll: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth};
   });
 }
 
@@ -143,7 +146,7 @@ test("several links: one window, Grouped transfer by default; Individual transfe
 });
 
 test("drawn as DP's own modal: the server's theme, a blank row after the count and between the choices, Cancel at the start, sized to its content", async () => {
-  await launch();
+  await launch([], {realWindow: true});
   dp.state.appearance = {mode: "light", dark_palette: "dracula", light_palette: "gruvbox-light"};
   await connect();
   const window = await quickAdd(`${A} ${B}`);
@@ -153,7 +156,7 @@ test("drawn as DP's own modal: the server's theme, a blank row after the count a
   await expect.poll(async () => {
     const shape = await modalShape(window);
     return shape.windowWidth >= 400 && shape.windowWidth <= 440
-      && shape.windowHeight >= shape.contentHeight && shape.windowHeight <= shape.contentHeight + 120;
+      && shape.windowHeight >= shape.contentHeight && shape.windowHeight <= shape.contentHeight + 120 && shape.noScroll;
   }, {timeout: 5_000}).toBe(true);
   const shape = await modalShape(window);
   expect({palette: shape.palette, mode: shape.mode, background: shape.background})
@@ -185,6 +188,12 @@ test("a video in its playlist: Single video by default; Entire playlist reveals 
   await expect(window.getByText(VIDEO)).toBeVisible();
   await expect(radio(window, "Single video")).toBeChecked();
   await expect(window.getByTestId("grouping")).toBeHidden();
+  // The link stands apart (operator, 2026-12-12): 26px from the line above it and from the choices below.
+  expect(await window.locator('[data-testid="scope"]').evaluate((section) => {
+    const [line, link, choices] = [section.querySelector("p"), section.querySelector(".dp-intent__link"),
+      section.querySelector(".dp-intent__choices")].map((el) => el.getBoundingClientRect());
+    return [Math.round(link.top - line.bottom), Math.round(choices.top - link.bottom)];
+  })).toEqual([26, 26]);
   await settled(window); await window.screenshot({path: `${SHOTS}/ext-scope-default.png`});
   await radio(window, "Entire playlist").check();
   await expect(window.getByTestId("grouping")).toBeVisible();

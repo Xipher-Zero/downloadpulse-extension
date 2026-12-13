@@ -937,14 +937,9 @@
   "sendServerGone": {
     "message": "वह DownloadPulse अब इस ब्राउज़र से कनेक्ट नहीं है।"
   },
-  "confirmTo": {
-    "message": "गंतव्य: $NAME$",
-    "placeholders": {
-      "name": {
-        "content": "$1",
-        "example": "Seedbox"
-      }
-    }
+  "confirmSentTo": {
+    "message": "गंतव्य:",
+    "description": "Confirmation windows (before anything is sent), with two or more servers: the label before the server's logo and short name that the links go to, e.g. 'Sent to: [logo] Seedbox'."
   },
   "menuServerDefault": {
     "message": "$NAME$ (डिफ़ॉल्ट)",

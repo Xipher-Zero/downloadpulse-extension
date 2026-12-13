@@ -18,12 +18,13 @@ test.beforeAll(requireLocalPortFree);
 
 let dp, site, context, profile, extensionId;
 
-test.beforeEach(async () => {
+test.beforeEach(async ({}, testInfo) => {
   dp = await fakeDownloadPulse({port: LOCAL_PORT});
   site = await fakeSite();
   profile = await mkdtemp(join(tmpdir(), "dp-ext-confirm-"));
   context = await chromium.launchPersistentContext(profile, {
-    channel: "chromium", headless: true, viewport: {width: 1100, height: 800},
+    // The modal's own test measures the real window (B2-2): no emulated viewport there.
+    channel: "chromium", headless: true, viewport: testInfo.title.startsWith("drawn as DP") ? null : {width: 1100, height: 800},
     args: [...LOCAL_ARGS, `--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
@@ -82,8 +83,10 @@ async function modalShape(window) {
       cancelAtStart: Math.abs((rtl ? cancel.right : cancel.left) - start) <= 1,
       primaryAtEnd: Math.abs((rtl ? primary.left : primary.right) - end) <= 1,
       // Never stretched to the window: the footer ends the content, and the modal is its content's height.
-      unstretched: Math.abs(f.bottom - m.bottom) <= 1 && Math.abs(m.height - main.scrollHeight) <= 1 && m.height < innerHeight,
-      contentHeight: Math.ceil(main.scrollHeight), windowType: frame.type, windowWidth: frame.width, windowHeight: frame.height};
+      unstretched: Math.abs(f.bottom - m.bottom) <= 1 && Math.abs(m.height - main.scrollHeight) <= 1 && m.height <= innerHeight + 1,
+      contentHeight: Math.ceil(main.scrollHeight), windowType: frame.type, windowWidth: frame.width, windowHeight: frame.height,
+      // B2-2: drawn large enough that nothing scrolls, either way (a real window, not an emulated viewport).
+      noScroll: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth};
   });
 }
 
@@ -136,7 +139,7 @@ test("drawn as DP's own modal: the server's theme, Cancel at the start, Send at 
   await expect.poll(async () => {
     const shape = await modalShape(window);
     return shape.windowType === "popup" && shape.windowWidth >= 400 && shape.windowWidth <= 440
-      && shape.windowHeight >= shape.contentHeight && shape.windowHeight <= shape.contentHeight + 120;
+      && shape.windowHeight >= shape.contentHeight && shape.windowHeight <= shape.contentHeight + 120 && shape.noScroll;
   }, {timeout: 5_000}).toBe(true);
   const shape = await modalShape(window);
   expect({palette: shape.palette, mode: shape.mode, background: shape.background})
@@ -260,7 +263,12 @@ test("with two servers (WS-X1), the window names the one chosen in the page's li
     await page.mouse.click(at.left + 40, at.top + 70);                  // the second server
     const window = await asked;
     await window.waitForLoadState();
-    await expect(window.getByTestId("to")).toHaveText("To: localhost 2");
+    // "Sent to: [its icon] its name" (operator, 2026-12-12): the label, that server's own icon, its name.
+    const to = window.getByTestId("to");
+    await expect(to.locator(".dp-sent-to__label")).toHaveText("Sent to:");
+    await expect(to.locator("svg.dp-server-icon")).toHaveCount(1);
+    await expect(to.locator(".dp-server-name")).toHaveText("localhost 2");
+    if (process.env.DP_SHOTS) await window.screenshot({path: `${process.env.DP_SHOTS}/ext-modal-confirm-sent-to.png`});
     await page.waitForTimeout(800);
     const closed = window.waitForEvent("close");
     await window.getByRole("button", {name: "Send", exact: true}).click();

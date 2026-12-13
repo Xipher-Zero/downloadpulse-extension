@@ -6,6 +6,7 @@
 import type {Appearance} from "../shared/appearance";
 import {localize, message} from "../shared/i18n";
 import {presentWindow} from "./fit";
+import {drawSentTo} from "./sent-to";
 
 /**
  * Send answers only once the window has been in front this long (as the browser's own
@@ -38,7 +39,7 @@ async function reply(yes: boolean): Promise<void> {
 async function start(): Promise<void> {
   localize(document);
   const question = await chrome.runtime.sendMessage({type: "dp-confirm-get", id}) as
-    {kind: string; site: string; links: string[]; to?: string; appearance?: Appearance | null} | null;
+    {kind: string; site: string; links: string[]; to?: string; appearance?: Appearance | null; toLook?: Appearance | null} | null;
   if (!question) {
     window.close();
     return;
@@ -46,9 +47,7 @@ async function start(): Promise<void> {
   document.querySelector('[data-testid="site"]')!.textContent = message("confirmFrom", [question.site]);
   document.querySelector('[data-testid="count"]')!.textContent = message("confirmLinks", [String(question.links.length)]);
   // Two or more servers (WS-X1): the one it goes to.
-  const to = document.querySelector<HTMLElement>('[data-testid="to"]')!;
-  to.hidden = !question.to;
-  if (question.to) to.textContent = message("confirmTo", [question.to]);
+  drawSentTo(document.querySelector<HTMLElement>('[data-testid="to"]')!, question.to, question.toLook);
   const list = document.querySelector('[data-testid="links"]')!;
   for (const link of question.links) {
     const item = document.createElement("li");

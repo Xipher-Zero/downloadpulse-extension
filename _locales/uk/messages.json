@@ -937,14 +937,9 @@
   "sendServerGone": {
     "message": "Вибраний DownloadPulse більше не підключений до цього браузера."
   },
-  "confirmTo": {
-    "message": "Куди: $NAME$",
-    "placeholders": {
-      "name": {
-        "content": "$1",
-        "example": "Seedbox"
-      }
-    }
+  "confirmSentTo": {
+    "message": "Надіслати на:",
+    "description": "Confirmation windows (before anything is sent), with two or more servers: the label before the server's logo and short name that the links go to, e.g. 'Sent to: [logo] Seedbox'."
   },
   "menuServerDefault": {
     "message": "$NAME$ (за замовчуванням)",
