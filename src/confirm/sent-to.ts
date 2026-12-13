@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The confirm windows' destination line (operator, 2026-12-12): "Sent to: [the server's icon] its
+// The confirm windows' destination line (operator, 2026-12-12): "Send to: [the server's icon] its
 // name", only with two or more servers (as before). The icon is the popup's own (shared/server-icon.ts),
 // in that server's reported appearance; a server that has said none shows its name alone.
 

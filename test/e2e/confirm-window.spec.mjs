@@ -263,9 +263,9 @@ test("with two servers (WS-X1), the window names the one chosen in the page's li
     await page.mouse.click(at.left + 40, at.top + 70);                  // the second server
     const window = await asked;
     await window.waitForLoadState();
-    // "Sent to: [its icon] its name" (operator, 2026-12-12): the label, that server's own icon, its name.
+    // "Send to: [its icon] its name" (operator, 2026-12-12): the label, that server's own icon, its name.
     const to = window.getByTestId("to");
-    await expect(to.locator(".dp-sent-to__label")).toHaveText("Sent to:");
+    await expect(to.locator(".dp-sent-to__label")).toHaveText("Send to:");
     await expect(to.locator("svg.dp-server-icon")).toHaveCount(1);
     await expect(to.locator(".dp-server-name")).toHaveText("localhost 2");
     if (process.env.DP_SHOTS) await window.screenshot({path: `${process.env.DP_SHOTS}/ext-modal-confirm-sent-to.png`});

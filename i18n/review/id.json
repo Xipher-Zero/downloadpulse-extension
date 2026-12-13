@@ -1790,11 +1790,12 @@
       ]
     },
     "confirmSentTo": {
-      "source": "e79c8bcbc7add1f9",
-      "translation": "daa3ac2ce299ede2",
+      "source": "c6331a5ddc9d28b2",
+      "translation": "c8a9ca91db2f6bb6",
       "provenance": [
         "ai-generated",
-        "ai-review"
+        "ai-review",
+        "ai-review-corrected"
       ]
     },
     "menuServerDefault": {

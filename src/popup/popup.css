@@ -617,7 +617,7 @@ body.dp-window { inline-size: var(--dp-window-width); max-inline-size: 100%; mar
 .dp-modal__footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 14px 18px 18px;
   border-block-start: 1px solid var(--dp-border-default); }
 .dp-modal__footer > .dp-btn { min-inline-size: 104px; }
-/* "Sent to: [the server's icon] its name" (operator, 2026-12-12): one line, the icon on the name's centre. */
+/* "Send to: [the server's icon] its name" (operator, 2026-12-12): one line, the icon on the name's centre. */
 .dp-sent-to:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
 .dp-intent .dp-sent-to { justify-content: center; }
 .dp-sent-to__label { color: var(--dp-text-secondary); font-weight: 400; }

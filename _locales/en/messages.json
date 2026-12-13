@@ -1168,8 +1168,8 @@
     "description": "In-page message: the server chosen in the list was disconnected in the meantime, so nothing was sent."
   },
   "confirmSentTo": {
-    "message": "Sent to:",
-    "description": "Confirmation windows (before anything is sent), with two or more servers: the label before the server's logo and short name that the links go to, e.g. 'Sent to: [logo] Seedbox'."
+    "message": "Send to:",
+    "description": "Confirmation windows (before anything is sent), with two or more servers: the label before the logo and short name of the server the links will be sent to, e.g. 'Send to: [logo] Seedbox'. An instruction/destination label, not a past 'sent'."
   },
   "menuServerDefault": {
     "message": "$NAME$ (default)",
