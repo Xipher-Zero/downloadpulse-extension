@@ -1482,11 +1482,13 @@
     },
     "optionsDownloadsUnavailable": {
       "source": "b3817b02796926b2",
-      "translation": "a0c6146c40645762",
+      "translation": "589b13d049d73adb",
       "provenance": [
         "ai-generated",
-        "ai-review"
-      ]
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "This browser does not let extensions handle its downloads, so they stay in the browser. Sending links yourself still works."
     },
     "popupSomeConnected": {
       "source": "8a9e1afbd3625eb1",
@@ -2042,11 +2044,12 @@
     },
     "jobChoosing": {
       "source": "24d79721ecc8fa5a",
-      "translation": "2a3fc0db02c23c6c",
+      "translation": "bf51be534116536d",
       "provenance": [
         "ai-generated",
         "ai-review"
-      ]
+      ],
+      "note": "Register: tú subjunctive found by the independent review; changed to usted as it proposed."
     },
     "jobChoose": {
       "source": "7cf6424b74f065e9",
@@ -2090,11 +2093,12 @@
     },
     "chooseHint": {
       "source": "e6046069fe1340a7",
-      "translation": "117bca72ad7d4f0a",
+      "translation": "e38d744dbbd84b95",
       "provenance": [
         "ai-generated",
         "ai-review"
-      ]
+      ],
+      "note": "Register: tú subjunctive found by the independent review; changed to usted as it proposed."
     },
     "chooseTruncated": {
       "source": "6a96295c725c4a84",
@@ -2106,11 +2110,13 @@
     },
     "chooseElsewhere": {
       "source": "8164429034b4fe60",
-      "translation": "4b66c37a2022b0f0",
+      "translation": "ba8b85db11b34e12",
       "provenance": [
         "ai-generated",
-        "ai-review"
-      ]
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Choose the videos from this playlist in DownloadPulse."
     },
     "chooseGone": {
       "source": "6fde40951975d5df",
@@ -2122,19 +2128,23 @@
     },
     "chooseLimit": {
       "source": "68e50fbea94e71d1",
-      "translation": "020d69989ccd8618",
+      "translation": "1a5f33b59c627563",
       "provenance": [
         "ai-generated",
-        "ai-review"
-      ]
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "This browser has too many unfinished downloads. Choose fewer videos or try again later."
     },
     "chooseFailed": {
       "source": "fecc656252901873",
-      "translation": "079b2ad9c9da372b",
+      "translation": "155eed818ab7254f",
       "provenance": [
         "ai-generated",
-        "ai-review"
-      ]
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Your choice could not be sent. Try again."
     },
     "chooseCancelTransfer": {
       "source": "dc5324346ff099f7",

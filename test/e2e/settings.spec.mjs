@@ -66,7 +66,9 @@ async function options() {
     Object.keys((await chrome.storage.local.get("connections")).connections ?? {}).length);
   expect(servers).toBeGreaterThan(0);
   await expect(page.locator('[data-notify="completed"]')).toHaveCount(servers);
-  await expect(page.locator('[data-notify="completed"]:disabled')).toHaveCount(0);
+  // The settings switches are disabled in the markup until they show what is stored (popup.ts:
+  // renderSettings enables them before it draws Notifications), so none may be disabled now.
+  await expect(page.locator("[data-setting]:disabled")).toHaveCount(0);
   return page;
 }
 
