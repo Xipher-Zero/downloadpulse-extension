@@ -373,6 +373,13 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
 .dp-popup > [data-state="connected"] > * { flex: none; }
 .dp-popup > [data-state="connected"] > .dp-jobs { flex: 0 1 auto; min-height: 0; }
 .dp-job { position: relative; display: grid; gap: 6px; padding: 8px 10px; border: 1px solid var(--dp-border-default); border-radius: 8px; background: var(--dp-surface-1); min-width: 0; }
+/* One of this browser's downloads its person may place in DownloadPulse's queue (1.0.16, WS2.2): its
+   grab handle at the row's start, as a server's in the list of servers. */
+.dp-job--movable { padding-inline-start: 30px; }
+.dp-job__handle { position: absolute; inset-inline-start: 2px; inset-block-start: 8px; cursor: grab; touch-action: none;
+  color: var(--dp-text-muted); }
+.dp-job--dragging { background: color-mix(in srgb, var(--dp-accent-purple) 8%, var(--dp-surface-1)); }
+.dp-job--dragging .dp-job__handle { cursor: grabbing; }
 .dp-job--focus { border-color: var(--dp-accent-purple-bright); box-shadow: 0 0 0 1px var(--dp-accent-purple-bright); }
 .dp-job__name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .dp-job__line { display: flex; align-items: center; gap: 8px; min-height: 26px; min-width: 0; }

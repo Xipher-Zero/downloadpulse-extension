@@ -1088,5 +1088,169 @@
   "chooseConfirm": {
     "message": "確認",
     "description": "That window's footer button: download the selected videos."
+  },
+  "signinTitle": {
+    "message": "需要驗證",
+    "description": "The sign-in window's title (DownloadPulse's own Authentication Required dialog title)."
+  },
+  "signinTitleIdentity": {
+    "message": "驗證伺服器身分",
+    "description": "The sign-in window's title when DownloadPulse asks to confirm the server's identity (its dialog's own)."
+  },
+  "signinIdentityNote": {
+    "message": "繼續之前，請先將此指紋與伺服器應有的身分進行比對。",
+    "description": "The sign-in window: note under the server's fingerprint."
+  },
+  "signinCredentialsHeld": {
+    "message": "已提供此伺服器的認證資訊。",
+    "description": "The sign-in window, when only the server's identity is asked: the credentials were already given."
+  },
+  "signinUsername": {
+    "message": "使用者名稱",
+    "description": "The sign-in window: label of the username field."
+  },
+  "signinPassword": {
+    "message": "密碼",
+    "description": "The sign-in window: label of the password field."
+  },
+  "signinPassphrase": {
+    "message": "複雜密碼",
+    "description": "The sign-in window: label of the private key's passphrase field."
+  },
+  "signinKeySelect": {
+    "message": "選取金鑰檔",
+    "description": "The sign-in window's button: choose a private key file."
+  },
+  "signinKeyReplace": {
+    "message": "已提供金鑰 · 更換金鑰",
+    "description": "The sign-in window's button once a key file is chosen: choose another."
+  },
+  "signinContinue": {
+    "message": "繼續",
+    "description": "The sign-in window's button: send the sign-in."
+  },
+  "signinVerifyContinue": {
+    "message": "驗證並繼續",
+    "description": "The sign-in window's button: confirm the server's identity and continue."
+  },
+  "signinAuthenticating": {
+    "message": "驗證中…",
+    "description": "The sign-in window's button while DownloadPulse signs in."
+  },
+  "signinVerifying": {
+    "message": "確認中…",
+    "description": "The sign-in window's button while DownloadPulse confirms the server's identity."
+  },
+  "signinSignInTo": {
+    "message": "登入$AUTHORITY$",
+    "description": "The sign-in window: the server the sign-in is for, e.g. 'Sign in to files.example.com'.",
+    "placeholders": {
+      "authority": {
+        "content": "$1",
+        "example": "files.example.com"
+      }
+    }
+  },
+  "signinFingerprintOf": {
+    "message": "$ALGORITHM$指紋",
+    "description": "The sign-in window: label of the server's fingerprint, e.g. 'ED25519 fingerprint'.",
+    "placeholders": {
+      "algorithm": {
+        "content": "$1",
+        "example": "ED25519"
+      }
+    }
+  },
+  "signinFailed": {
+    "message": "驗證失敗。請檢查您的認證資訊後再試一次。",
+    "description": "The sign-in window: DownloadPulse's sign-in failed."
+  },
+  "signinChanged": {
+    "message": "驗證要求已變更。請檢查可用的驗證方式後再試一次。",
+    "description": "The sign-in window: DownloadPulse asks differently now (another method or question)."
+  },
+  "signinUsernameRequired": {
+    "message": "必須輸入使用者名稱。",
+    "description": "The sign-in window: the username is missing."
+  },
+  "signinPasswordRequired": {
+    "message": "必須輸入密碼。",
+    "description": "The sign-in window: the password is missing."
+  },
+  "signinKeyMissing": {
+    "message": "請先選取私密金鑰再繼續。",
+    "description": "The sign-in window: no key file was chosen."
+  },
+  "signinKeyEmpty": {
+    "message": "所選的金鑰是空的。",
+    "description": "The sign-in window: the key file is empty."
+  },
+  "signinKeyTooLarge": {
+    "message": "所選的金鑰過大。",
+    "description": "The sign-in window: the key file is too large."
+  },
+  "signinKeyInvalid": {
+    "message": "所選的金鑰無效。",
+    "description": "The sign-in window: the file is not a private key."
+  },
+  "signinKeyUnreadable": {
+    "message": "無法讀取所選的金鑰。",
+    "description": "The sign-in window: the key file could not be read."
+  },
+  "jobMoveLabel": {
+    "message": "移動$NAME$。拖曳，或按Alt+↑或Alt+↓。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    },
+    "description": "Popup download list: tooltip and accessible label of the grab handle that reorders this browser's downloads in DownloadPulse's queue. Keep 'Alt+Up' and 'Alt+Down' as key names your language's keyboards use."
+  },
+  "jobMoved": {
+    "message": "已將$NAME$移至第$POSITION$位（共$TOTAL$個）",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    },
+    "description": "Popup download list: announced to screen readers after a download was moved in DownloadPulse's queue, e.g. 'movie.mkv moved to position 1 of 3'."
+  },
+  "jobSigningIn": {
+    "message": "正在等待您登入",
+    "description": "State of a download that DownloadPulse holds until the person signs in to the server it downloads from (its app's 'Authentication Required')."
+  },
+  "jobSignIn": {
+    "message": "登入",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to sign in."
+  },
+  "signinGone": {
+    "message": "此登入已不再等待。",
+    "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
+  },
+  "jobMoveRefused": {
+    "message": "DownloadPulse 中的順序已變更。請再試一次。",
+    "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
+  },
+  "signinElsewhere": {
+    "message": "請在 DownloadPulse 中為此下載登入。",
+    "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
+  },
+  "signinInsecure": {
+    "message": "此連線無法安全傳送登入資訊。請在 DownloadPulse 中為此下載登入。",
+    "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
+  },
+  "signinNotSent": {
+    "message": "無法傳送您的登入資訊。請再試一次。",
+    "description": "The sign-in window: the answer could not be sent (DownloadPulse unreachable or it failed)."
   }
 }

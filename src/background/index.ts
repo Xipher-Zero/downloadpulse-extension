@@ -29,6 +29,8 @@ import {answer as answerConfirmation, ask as askConfirmation, shown as confirmat
 import {forgetSentKey} from "./sent-keys";
 import {intentAnswered, intentShown} from "./intent";
 import {choiceAnswered, choiceShown, openChoice} from "./choose";
+import {openSignIn, signInAnswered, signInShown} from "./signin";
+import {queueOrder, rearrange} from "./queue";
 import {listen as listenForDownloads, settleHeld} from "./capture";
 
 type Request =
@@ -45,6 +47,9 @@ type Request =
   | {type: "dp-intent-alive"; id: string}
   | {type: "dp-choose-open"; server: string; id: string} | {type: "dp-choose-get"; id: string}
   | {type: "dp-choose-answer"; id: string; answer: unknown}
+  | {type: "dp-signin-open"; server: string; id: string} | {type: "dp-signin-get"; id: string}
+  | {type: "dp-signin-answer"; id: string; answer: unknown}
+  | {type: "dp-queue-get"; server: string} | {type: "dp-queue-move"; server: string; order: unknown[]; expected: unknown[]}
   | {type: "dp-mark-cleared"; entries: unknown};
 
 /** The server an extension page named (by origin, as the popup knows them), if it is a saved one; else the default. */
@@ -349,6 +354,32 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
       if (fromPage || typeof request.id !== "string") return undefined;
       void choiceAnswered(request.id, request.answer).then((outcome) => { wake(); respond({outcome}); },
         () => respond({outcome: "failed"}));
+      return true;
+    // A download's sign-in (1.0.16, WS2.1): the popup's row opens it; its window (an extension page) only reads and answers.
+    case "dp-signin-open":
+      if (fromPage || typeof request.server !== "string" || typeof request.id !== "string") return undefined;
+      void openSignIn(request.server, request.id).then((shown) => respond({shown}), () => respond({shown: false}));
+      return true;
+    case "dp-signin-get":
+      if (fromPage || typeof request.id !== "string") return undefined;
+      respond(signInShown(request.id));
+      return undefined;
+    case "dp-signin-answer":
+      if (fromPage || typeof request.id !== "string") return undefined;
+      void signInAnswered(request.id, request.answer).then((reply) => { wake(); respond(reply); },
+        () => respond({outcome: "failed"}));
+      return true;
+    // The order of this browser's own downloads in DownloadPulse's queue (1.0.16, WS2.2): read, and rearranged.
+    case "dp-queue-get":
+      if (fromPage || typeof request.server !== "string") return undefined;
+      void queueOrder(request.server).then((jobs) => respond({jobs}), () => respond({jobs: []}));
+      return true;
+    case "dp-queue-move":
+      if (fromPage || typeof request.server !== "string" || !Array.isArray(request.order) || !Array.isArray(request.expected)) {
+        return undefined;
+      }
+      void rearrange(request.server, request.order, request.expected).then((jobs) => { wake(); respond({jobs}); },
+        () => respond({jobs: null}));
       return true;
     case "dp-confirm-answer":
       if (fromPage || typeof request.id !== "string") return undefined;

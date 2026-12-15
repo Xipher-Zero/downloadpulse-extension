@@ -25,12 +25,14 @@ const ENTRIES = {
   "confirm/confirm": "src/confirm/confirm.ts",
   "confirm/intent": "src/confirm/intent.ts",
   "confirm/choose": "src/confirm/choose.ts",
+  "confirm/signin": "src/confirm/signin.ts",
 };
 const STATIC = [
   ["src/popup/popup.css", "popup/popup.css"],
   ["src/confirm/confirm.html", "confirm/confirm.html"],
   ["src/confirm/intent.html", "confirm/intent.html"],
   ["src/confirm/choose.html", "confirm/choose.html"],
+  ["src/confirm/signin.html", "confirm/signin.html"],
   ["_locales", "_locales"],
   ["static/icons", "icons"],
   ["static/fonts", "fonts"],
@@ -65,7 +67,7 @@ for (const browser of ["chromium", "firefox"]) {
   }
   // The confirm windows carry the same mark, unrendered (a <template>), for the "Sent to" line's
   // server icon (shared/server-icon.ts; operator, 2026-12-12).
-  for (const page of ["confirm/confirm.html", "confirm/intent.html", "confirm/choose.html"]) {
+  for (const page of ["confirm/confirm.html", "confirm/intent.html", "confirm/choose.html", "confirm/signin.html"]) {
     const html = (await readFile(path(`src/${page}`), "utf8")).replace("<span data-logo-slot></span>", logo);
     if (!html.includes("dp-brand__logo")) throw new Error(`${page} has no logo slot`);
     await writeFile(out + page, html);

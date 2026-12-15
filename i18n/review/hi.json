@@ -2157,6 +2157,272 @@
         "downloadpulse-catalog",
         "ai-review"
       ]
+    },
+    "signinTitle": {
+      "source": "732c5220f394086a",
+      "translation": "0783f70ad779fc93",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinTitleIdentity": {
+      "source": "0739f572f7c1c5c6",
+      "translation": "3b36176e15536e4a",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinIdentityNote": {
+      "source": "90b2d702a7af40f5",
+      "translation": "83cf9aa18a2eb223",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinCredentialsHeld": {
+      "source": "5113c4853839d923",
+      "translation": "ed18a2c6ef43073e",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinUsername": {
+      "source": "e3b89e9d33f88e52",
+      "translation": "20d871b6b9380bdd",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinPassword": {
+      "source": "e7cf3ef4f17c3999",
+      "translation": "dc410ce2f1688b11",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinPassphrase": {
+      "source": "e7611f0537df5fc5",
+      "translation": "22d8ad2d6dbcf8c5",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinKeySelect": {
+      "source": "1f72c6e66c36163c",
+      "translation": "126cbd12437f3332",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinKeyReplace": {
+      "source": "7f7cb75528895f24",
+      "translation": "468844677a0bbc71",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinContinue": {
+      "source": "31fbef162594de01",
+      "translation": "5318c134abaf15c3",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinVerifyContinue": {
+      "source": "ce8b07b208d34f79",
+      "translation": "bae13961f3084bd9",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinAuthenticating": {
+      "source": "a705b07515ab1c96",
+      "translation": "a06e6964171b5bf5",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinVerifying": {
+      "source": "63bbd08c916b4e99",
+      "translation": "eb3626ce5a4ce6e3",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinSignInTo": {
+      "source": "e1967307d2d9a1b0",
+      "translation": "060bafcf0fa4cc14",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinFingerprintOf": {
+      "source": "8e6d703da760c444",
+      "translation": "40628c73830f1ccc",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinFailed": {
+      "source": "b8620abc23f32e75",
+      "translation": "642548c23cba4edf",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinChanged": {
+      "source": "ce15e01a3162fb2f",
+      "translation": "6e48b42359805984",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinUsernameRequired": {
+      "source": "fd932064226de9d5",
+      "translation": "171cfa145ea8f295",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinPasswordRequired": {
+      "source": "4a6bfc94b5309968",
+      "translation": "139e7255f12b30c6",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinKeyMissing": {
+      "source": "3838030e52312f35",
+      "translation": "7e225c48aaa3e5fa",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinKeyEmpty": {
+      "source": "6cbb56b00f4ec2c2",
+      "translation": "68915311b59c8256",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinKeyTooLarge": {
+      "source": "0fba11df86667f34",
+      "translation": "873551f1471a4d16",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinKeyInvalid": {
+      "source": "8a7db7d530065221",
+      "translation": "ab9c48cd09b8b55b",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "signinKeyUnreadable": {
+      "source": "a54c60818bdc5720",
+      "translation": "3fd7e1f9b8b1845a",
+      "provenance": [
+        "downloadpulse-catalog",
+        "ai-self-review"
+      ]
+    },
+    "jobMoveLabel": {
+      "source": "59da80bf89fb6d41",
+      "translation": "15619fadb1966c61",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "same-text-as:serverMoveLabel"
+      ]
+    },
+    "jobMoved": {
+      "source": "5d2d11cb09d8e70f",
+      "translation": "5d204645e0ba4fe4",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "same-text-as:serverMoved"
+      ]
+    },
+    "jobSigningIn": {
+      "source": "5e858d72a925731c",
+      "translation": "84cdec5d7a8917b4",
+      "provenance": [
+        "ai-generated",
+        "ai-self-review"
+      ]
+    },
+    "jobSignIn": {
+      "source": "bfd402b2f6f38125",
+      "translation": "5fe967d210a0d44e",
+      "provenance": [
+        "ai-generated",
+        "ai-self-review"
+      ]
+    },
+    "signinGone": {
+      "source": "721553edfd5a719b",
+      "translation": "c6f504b05379901b",
+      "provenance": [
+        "ai-generated",
+        "ai-self-review"
+      ]
+    },
+    "jobMoveRefused": {
+      "source": "b29e518305f59500",
+      "translation": "7b7244f002bb07aa",
+      "provenance": [
+        "ai-generated",
+        "ai-self-review"
+      ]
+    },
+    "signinElsewhere": {
+      "source": "ee0b59381243a7d4",
+      "translation": "f1978c440f62932e",
+      "provenance": [
+        "ai-generated",
+        "ai-self-review"
+      ]
+    },
+    "signinInsecure": {
+      "source": "cae2a8fe924daa99",
+      "translation": "2ae06995c3607dce",
+      "provenance": [
+        "ai-generated",
+        "ai-self-review"
+      ]
+    },
+    "signinNotSent": {
+      "source": "3675b6577b53af2d",
+      "translation": "216489908e2c10b7",
+      "provenance": [
+        "ai-generated",
+        "ai-self-review"
+      ]
     }
   }
 }

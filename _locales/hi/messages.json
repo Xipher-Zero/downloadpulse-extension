@@ -1088,5 +1088,169 @@
   "chooseConfirm": {
     "message": "पुष्टि करें",
     "description": "That window's footer button: download the selected videos."
+  },
+  "signinTitle": {
+    "message": "प्रमाणीकरण आवश्यक",
+    "description": "The sign-in window's title (DownloadPulse's own Authentication Required dialog title)."
+  },
+  "signinTitleIdentity": {
+    "message": "सर्वर की पहचान सत्यापित करें",
+    "description": "The sign-in window's title when DownloadPulse asks to confirm the server's identity (its dialog's own)."
+  },
+  "signinIdentityNote": {
+    "message": "जारी रखने से पहले इस फ़िंगरप्रिंट की तुलना सर्वर की अपेक्षित पहचान से करें।",
+    "description": "The sign-in window: note under the server's fingerprint."
+  },
+  "signinCredentialsHeld": {
+    "message": "इस सर्वर के क्रेडेंशियल पहले ही दिए जा चुके हैं।",
+    "description": "The sign-in window, when only the server's identity is asked: the credentials were already given."
+  },
+  "signinUsername": {
+    "message": "उपयोगकर्ता नाम",
+    "description": "The sign-in window: label of the username field."
+  },
+  "signinPassword": {
+    "message": "पासवर्ड",
+    "description": "The sign-in window: label of the password field."
+  },
+  "signinPassphrase": {
+    "message": "पासफ़्रेज़",
+    "description": "The sign-in window: label of the private key's passphrase field."
+  },
+  "signinKeySelect": {
+    "message": "कुंजी फ़ाइल चुनें",
+    "description": "The sign-in window's button: choose a private key file."
+  },
+  "signinKeyReplace": {
+    "message": "कुंजी दी गई · कुंजी बदलें",
+    "description": "The sign-in window's button once a key file is chosen: choose another."
+  },
+  "signinContinue": {
+    "message": "जारी रखें",
+    "description": "The sign-in window's button: send the sign-in."
+  },
+  "signinVerifyContinue": {
+    "message": "सत्यापित करें और जारी रखें",
+    "description": "The sign-in window's button: confirm the server's identity and continue."
+  },
+  "signinAuthenticating": {
+    "message": "प्रमाणीकरण हो रहा है…",
+    "description": "The sign-in window's button while DownloadPulse signs in."
+  },
+  "signinVerifying": {
+    "message": "सत्यापन हो रहा है…",
+    "description": "The sign-in window's button while DownloadPulse confirms the server's identity."
+  },
+  "signinSignInTo": {
+    "message": "$AUTHORITY$ में साइन इन करें",
+    "description": "The sign-in window: the server the sign-in is for, e.g. 'Sign in to files.example.com'.",
+    "placeholders": {
+      "authority": {
+        "content": "$1",
+        "example": "files.example.com"
+      }
+    }
+  },
+  "signinFingerprintOf": {
+    "message": "$ALGORITHM$ फ़िंगरप्रिंट",
+    "description": "The sign-in window: label of the server's fingerprint, e.g. 'ED25519 fingerprint'.",
+    "placeholders": {
+      "algorithm": {
+        "content": "$1",
+        "example": "ED25519"
+      }
+    }
+  },
+  "signinFailed": {
+    "message": "प्रमाणीकरण विफल रहा। अपने क्रेडेंशियल जाँचें और फिर से प्रयास करें।",
+    "description": "The sign-in window: DownloadPulse's sign-in failed."
+  },
+  "signinChanged": {
+    "message": "प्रमाणीकरण की आवश्यकताएँ बदल गई हैं। उपलब्ध विधि की समीक्षा करें और फिर से प्रयास करें।",
+    "description": "The sign-in window: DownloadPulse asks differently now (another method or question)."
+  },
+  "signinUsernameRequired": {
+    "message": "उपयोगकर्ता नाम आवश्यक है।",
+    "description": "The sign-in window: the username is missing."
+  },
+  "signinPasswordRequired": {
+    "message": "पासवर्ड आवश्यक है।",
+    "description": "The sign-in window: the password is missing."
+  },
+  "signinKeyMissing": {
+    "message": "जारी रखने से पहले कोई निजी कुंजी चुनें।",
+    "description": "The sign-in window: no key file was chosen."
+  },
+  "signinKeyEmpty": {
+    "message": "चुनी गई कुंजी खाली है।",
+    "description": "The sign-in window: the key file is empty."
+  },
+  "signinKeyTooLarge": {
+    "message": "चुनी गई कुंजी बहुत बड़ी है।",
+    "description": "The sign-in window: the key file is too large."
+  },
+  "signinKeyInvalid": {
+    "message": "चुनी गई कुंजी मान्य नहीं है।",
+    "description": "The sign-in window: the file is not a private key."
+  },
+  "signinKeyUnreadable": {
+    "message": "चुनी गई कुंजी पढ़ी नहीं जा सकी।",
+    "description": "The sign-in window: the key file could not be read."
+  },
+  "jobMoveLabel": {
+    "message": "$NAME$ को खिसकाएँ। खींचें, या Alt+↑ या Alt+↓ दबाएँ।",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    },
+    "description": "Popup download list: tooltip and accessible label of the grab handle that reorders this browser's downloads in DownloadPulse's queue. Keep 'Alt+Up' and 'Alt+Down' as key names your language's keyboards use."
+  },
+  "jobMoved": {
+    "message": "$NAME$ को $TOTAL$ में से स्थान $POSITION$ पर ले जाया गया",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    },
+    "description": "Popup download list: announced to screen readers after a download was moved in DownloadPulse's queue, e.g. 'movie.mkv moved to position 1 of 3'."
+  },
+  "jobSigningIn": {
+    "message": "आपके साइन इन करने की प्रतीक्षा है",
+    "description": "State of a download that DownloadPulse holds until the person signs in to the server it downloads from (its app's 'Authentication Required')."
+  },
+  "jobSignIn": {
+    "message": "साइन इन करें",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to sign in."
+  },
+  "signinGone": {
+    "message": "यह साइन इन अब प्रतीक्षा में नहीं है।",
+    "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
+  },
+  "jobMoveRefused": {
+    "message": "DownloadPulse में क्रम बदल गया। फिर से कोशिश करें।",
+    "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
+  },
+  "signinElsewhere": {
+    "message": "इस डाउनलोड के लिए DownloadPulse में साइन इन करें।",
+    "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
+  },
+  "signinInsecure": {
+    "message": "यह कनेक्शन साइन इन को सुरक्षित रूप से नहीं भेज सकता। इस डाउनलोड के लिए DownloadPulse में साइन इन करें।",
+    "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
+  },
+  "signinNotSent": {
+    "message": "आपका साइन इन भेजा नहीं जा सका। फिर से कोशिश करें।",
+    "description": "The sign-in window: the answer could not be sent (DownloadPulse unreachable or it failed)."
   }
 }

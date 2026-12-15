@@ -1088,5 +1088,169 @@
   "chooseConfirm": {
     "message": "確認",
     "description": "That window's footer button: download the selected videos."
+  },
+  "signinTitle": {
+    "message": "認証が必要です",
+    "description": "The sign-in window's title (DownloadPulse's own Authentication Required dialog title)."
+  },
+  "signinTitleIdentity": {
+    "message": "サーバーの身元を確認",
+    "description": "The sign-in window's title when DownloadPulse asks to confirm the server's identity (its dialog's own)."
+  },
+  "signinIdentityNote": {
+    "message": "続行する前に、このフィンガープリントがサーバーの本来の身元と一致することを確認してください。",
+    "description": "The sign-in window: note under the server's fingerprint."
+  },
+  "signinCredentialsHeld": {
+    "message": "このサーバーの認証情報はすでに入力されています。",
+    "description": "The sign-in window, when only the server's identity is asked: the credentials were already given."
+  },
+  "signinUsername": {
+    "message": "ユーザー名",
+    "description": "The sign-in window: label of the username field."
+  },
+  "signinPassword": {
+    "message": "パスワード",
+    "description": "The sign-in window: label of the password field."
+  },
+  "signinPassphrase": {
+    "message": "パスフレーズ",
+    "description": "The sign-in window: label of the private key's passphrase field."
+  },
+  "signinKeySelect": {
+    "message": "キーファイルを選択",
+    "description": "The sign-in window's button: choose a private key file."
+  },
+  "signinKeyReplace": {
+    "message": "キー指定済み · キーを置換",
+    "description": "The sign-in window's button once a key file is chosen: choose another."
+  },
+  "signinContinue": {
+    "message": "続行",
+    "description": "The sign-in window's button: send the sign-in."
+  },
+  "signinVerifyContinue": {
+    "message": "確認して続行",
+    "description": "The sign-in window's button: confirm the server's identity and continue."
+  },
+  "signinAuthenticating": {
+    "message": "認証中…",
+    "description": "The sign-in window's button while DownloadPulse signs in."
+  },
+  "signinVerifying": {
+    "message": "確認中…",
+    "description": "The sign-in window's button while DownloadPulse confirms the server's identity."
+  },
+  "signinSignInTo": {
+    "message": "$AUTHORITY$ にサインイン",
+    "description": "The sign-in window: the server the sign-in is for, e.g. 'Sign in to files.example.com'.",
+    "placeholders": {
+      "authority": {
+        "content": "$1",
+        "example": "files.example.com"
+      }
+    }
+  },
+  "signinFingerprintOf": {
+    "message": "$ALGORITHM$ フィンガープリント",
+    "description": "The sign-in window: label of the server's fingerprint, e.g. 'ED25519 fingerprint'.",
+    "placeholders": {
+      "algorithm": {
+        "content": "$1",
+        "example": "ED25519"
+      }
+    }
+  },
+  "signinFailed": {
+    "message": "認証に失敗しました。認証情報を確認して、もう一度お試しください。",
+    "description": "The sign-in window: DownloadPulse's sign-in failed."
+  },
+  "signinChanged": {
+    "message": "認証の要件が変わりました。利用可能な方法を確認して、もう一度お試しください。",
+    "description": "The sign-in window: DownloadPulse asks differently now (another method or question)."
+  },
+  "signinUsernameRequired": {
+    "message": "ユーザー名は必須です。",
+    "description": "The sign-in window: the username is missing."
+  },
+  "signinPasswordRequired": {
+    "message": "パスワードは必須です。",
+    "description": "The sign-in window: the password is missing."
+  },
+  "signinKeyMissing": {
+    "message": "続行する前に秘密キーを選択してください。",
+    "description": "The sign-in window: no key file was chosen."
+  },
+  "signinKeyEmpty": {
+    "message": "選択したキーは空です。",
+    "description": "The sign-in window: the key file is empty."
+  },
+  "signinKeyTooLarge": {
+    "message": "選択したキーが大きすぎます。",
+    "description": "The sign-in window: the key file is too large."
+  },
+  "signinKeyInvalid": {
+    "message": "選択したキーは有効ではありません。",
+    "description": "The sign-in window: the file is not a private key."
+  },
+  "signinKeyUnreadable": {
+    "message": "選択したキーを読み取れませんでした。",
+    "description": "The sign-in window: the key file could not be read."
+  },
+  "jobMoveLabel": {
+    "message": "$NAME$ を移動。ドラッグするか、Alt+↑ または Alt+↓ を押します。",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    },
+    "description": "Popup download list: tooltip and accessible label of the grab handle that reorders this browser's downloads in DownloadPulse's queue. Keep 'Alt+Up' and 'Alt+Down' as key names your language's keyboards use."
+  },
+  "jobMoved": {
+    "message": "$NAME$ を $TOTAL$ 台中 $POSITION$ 番目に移動しました",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    },
+    "description": "Popup download list: announced to screen readers after a download was moved in DownloadPulse's queue, e.g. 'movie.mkv moved to position 1 of 3'."
+  },
+  "jobSigningIn": {
+    "message": "サインインを待っています",
+    "description": "State of a download that DownloadPulse holds until the person signs in to the server it downloads from (its app's 'Authentication Required')."
+  },
+  "jobSignIn": {
+    "message": "サインイン",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to sign in."
+  },
+  "signinGone": {
+    "message": "このサインインはもう待機していません。",
+    "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
+  },
+  "jobMoveRefused": {
+    "message": "DownloadPulse で順序が変わりました。もう一度お試しください。",
+    "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
+  },
+  "signinElsewhere": {
+    "message": "このダウンロードのサインインは DownloadPulse で行ってください。",
+    "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
+  },
+  "signinInsecure": {
+    "message": "この接続ではサインイン情報を安全に送信できません。このダウンロードのサインインは DownloadPulse で行ってください。",
+    "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
+  },
+  "signinNotSent": {
+    "message": "サインイン情報を送信できませんでした。もう一度お試しください。",
+    "description": "The sign-in window: the answer could not be sent (DownloadPulse unreachable or it failed)."
   }
 }

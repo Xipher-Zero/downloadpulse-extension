@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later -->
+<!-- A download's sign-in (background/signin.ts, 1.0.16 WS2.1): DownloadPulse's own Authentication
+     Required question, in the confirm window's shell. Continue answers it; Cancel Transfer removes the
+     download; Close decides nothing (the row opens it again). No page can cover or script it. -->
+<html>
+<head>
+  <meta charset="utf-8">
+  <title data-i18n="signinTitle"></title>
+  <link rel="stylesheet" href="../popup/popup.css">
+  <style>
+    /* The DP modal shell is popup.css's (.dp-window, .dp-modal*). Here: DP's authentication fields
+       (label over input), the server's identity when it is asked to be confirmed, the error beneath. */
+    .dp-signin__field { display: grid; gap: 6px; }
+    .dp-signin__field[hidden], .dp-signin__note[hidden], .dp-signin__identity[hidden], .dp-signin__error[hidden] { display: none; }
+    .dp-signin__label { font-weight: 600; color: var(--dp-text-secondary); }
+    /* popup.css's text field, for the password field too. */
+    .dp-signin__field input { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--dp-secondary-border);
+      background: var(--dp-surface-1); color: var(--dp-text-primary); min-width: 0; }
+    .dp-signin__field input:focus-visible { outline: none; box-shadow: var(--dp-focus-ring); }
+    .dp-signin__note { margin: 0; color: var(--dp-text-muted); font-size: 11.5px; line-height: 1.4; }
+    .dp-signin__identity { display: grid; gap: 6px; }
+    .dp-signin__host { font-weight: 600; overflow-wrap: anywhere; }
+    .dp-signin__fingerprint { font-family: ui-monospace, monospace; font-size: 11.5px; overflow-wrap: anywhere;
+      padding: 6px 8px; border: 1px solid var(--dp-border-default); border-radius: 6px; background: var(--dp-surface-1); }
+    .dp-signin__error { margin: 0; color: var(--dp-state-error); text-align: center; }
+    .dp-signin__key.is-selected { color: var(--dp-state-success); border-color: var(--dp-state-success); }
+    .dp-signin__end { display: flex; flex-wrap: wrap; gap: 10px; margin-inline-start: auto; }
+    .dp-signin__end > .dp-btn { min-inline-size: 104px; }
+    .dp-signin .dp-btn[hidden] { display: none; }
+  </style>
+  <script src="signin.js" defer></script>
+</head>
+<body class="dp-window">
+  <main class="dp-modal dp-confirm dp-signin" aria-busy="false">
+    <header class="dp-modal__header"><h1 class="dp-modal__title" data-testid="title"></h1></header>
+    <form class="dp-modal__body" data-testid="form" novalidate>
+      <p class="dp-confirm__site dp-sent-to" data-testid="to" hidden></p>
+      <p class="dp-signin__note" data-testid="authority" hidden></p>
+      <div class="dp-signin__identity" data-testid="identity" hidden>
+        <div class="dp-signin__host" data-testid="host"></div>
+        <div class="dp-signin__label" data-testid="algorithm"></div>
+        <code class="dp-signin__fingerprint" data-testid="fingerprint"></code>
+        <p class="dp-signin__note" data-i18n="signinIdentityNote"></p>
+      </div>
+      <p class="dp-signin__note" data-testid="held" data-i18n="signinCredentialsHeld" hidden></p>
+      <label class="dp-signin__field" data-testid="username-field">
+        <span class="dp-signin__label" data-i18n="signinUsername"></span>
+        <input type="text" autocomplete="off" spellcheck="false" data-testid="username">
+      </label>
+      <label class="dp-signin__field" data-testid="secret-field">
+        <span class="dp-signin__label" data-testid="secret-label"></span>
+        <input type="password" autocomplete="off" data-testid="secret">
+      </label>
+      <p class="dp-signin__note" data-testid="elsewhere" role="status" hidden></p>
+      <p class="dp-signin__error" data-testid="error" role="alert" hidden></p>
+      <input type="file" data-testid="key-input" hidden>
+    </form>
+    <footer class="dp-modal__footer dp-confirm__actions">
+      <button type="button" class="dp-btn dp-btn--danger" data-action="cancel" data-i18n="chooseCancelTransfer"></button>
+      <div class="dp-signin__end">
+        <button type="button" class="dp-btn dp-signin__key" data-action="key" hidden></button>
+        <button type="button" class="dp-btn" data-action="close" data-i18n="chooseClose"></button>
+        <button type="button" class="dp-btn dp-btn--primary" data-action="continue"></button>
+      </div>
+    </footer>
+  </main>
+  <template data-logo-source><span data-logo-slot></span></template>
+</body>
+</html>

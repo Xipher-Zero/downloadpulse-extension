@@ -1088,5 +1088,169 @@
   "chooseConfirm": {
     "message": "Potwierdź",
     "description": "That window's footer button: download the selected videos."
+  },
+  "signinTitle": {
+    "message": "Wymagane uwierzytelnienie",
+    "description": "The sign-in window's title (DownloadPulse's own Authentication Required dialog title)."
+  },
+  "signinTitleIdentity": {
+    "message": "Weryfikacja tożsamości serwera",
+    "description": "The sign-in window's title when DownloadPulse asks to confirm the server's identity (its dialog's own)."
+  },
+  "signinIdentityNote": {
+    "message": "Przed kontynuowaniem porównaj ten odcisk klucza z oczekiwaną tożsamością serwera.",
+    "description": "The sign-in window: note under the server's fingerprint."
+  },
+  "signinCredentialsHeld": {
+    "message": "Dane logowania do tego serwera zostały już podane.",
+    "description": "The sign-in window, when only the server's identity is asked: the credentials were already given."
+  },
+  "signinUsername": {
+    "message": "Nazwa użytkownika",
+    "description": "The sign-in window: label of the username field."
+  },
+  "signinPassword": {
+    "message": "Hasło",
+    "description": "The sign-in window: label of the password field."
+  },
+  "signinPassphrase": {
+    "message": "Hasło klucza",
+    "description": "The sign-in window: label of the private key's passphrase field."
+  },
+  "signinKeySelect": {
+    "message": "Wybierz plik klucza",
+    "description": "The sign-in window's button: choose a private key file."
+  },
+  "signinKeyReplace": {
+    "message": "Klucz wybrany · Zastąp klucz",
+    "description": "The sign-in window's button once a key file is chosen: choose another."
+  },
+  "signinContinue": {
+    "message": "Kontynuuj",
+    "description": "The sign-in window's button: send the sign-in."
+  },
+  "signinVerifyContinue": {
+    "message": "Zweryfikuj i kontynuuj",
+    "description": "The sign-in window's button: confirm the server's identity and continue."
+  },
+  "signinAuthenticating": {
+    "message": "Uwierzytelnianie…",
+    "description": "The sign-in window's button while DownloadPulse signs in."
+  },
+  "signinVerifying": {
+    "message": "Weryfikowanie…",
+    "description": "The sign-in window's button while DownloadPulse confirms the server's identity."
+  },
+  "signinSignInTo": {
+    "message": "Zaloguj się do $AUTHORITY$",
+    "description": "The sign-in window: the server the sign-in is for, e.g. 'Sign in to files.example.com'.",
+    "placeholders": {
+      "authority": {
+        "content": "$1",
+        "example": "files.example.com"
+      }
+    }
+  },
+  "signinFingerprintOf": {
+    "message": "Odcisk klucza $ALGORITHM$",
+    "description": "The sign-in window: label of the server's fingerprint, e.g. 'ED25519 fingerprint'.",
+    "placeholders": {
+      "algorithm": {
+        "content": "$1",
+        "example": "ED25519"
+      }
+    }
+  },
+  "signinFailed": {
+    "message": "Uwierzytelnienie nie powiodło się. Sprawdź dane logowania i spróbuj ponownie.",
+    "description": "The sign-in window: DownloadPulse's sign-in failed."
+  },
+  "signinChanged": {
+    "message": "Wymagania uwierzytelniania zmieniły się. Sprawdź dostępną metodę i spróbuj ponownie.",
+    "description": "The sign-in window: DownloadPulse asks differently now (another method or question)."
+  },
+  "signinUsernameRequired": {
+    "message": "Nazwa użytkownika jest wymagana.",
+    "description": "The sign-in window: the username is missing."
+  },
+  "signinPasswordRequired": {
+    "message": "Hasło jest wymagane.",
+    "description": "The sign-in window: the password is missing."
+  },
+  "signinKeyMissing": {
+    "message": "Przed kontynuowaniem wybierz klucz prywatny.",
+    "description": "The sign-in window: no key file was chosen."
+  },
+  "signinKeyEmpty": {
+    "message": "Wybrany klucz jest pusty.",
+    "description": "The sign-in window: the key file is empty."
+  },
+  "signinKeyTooLarge": {
+    "message": "Wybrany klucz jest za duży.",
+    "description": "The sign-in window: the key file is too large."
+  },
+  "signinKeyInvalid": {
+    "message": "Wybrany klucz jest nieprawidłowy.",
+    "description": "The sign-in window: the file is not a private key."
+  },
+  "signinKeyUnreadable": {
+    "message": "Nie udało się odczytać wybranego klucza.",
+    "description": "The sign-in window: the key file could not be read."
+  },
+  "jobMoveLabel": {
+    "message": "Przenieś $NAME$. Przeciągnij lub naciśnij Alt+↑ albo Alt+↓.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    },
+    "description": "Popup download list: tooltip and accessible label of the grab handle that reorders this browser's downloads in DownloadPulse's queue. Keep 'Alt+Up' and 'Alt+Down' as key names your language's keyboards use."
+  },
+  "jobMoved": {
+    "message": "Przeniesiono $NAME$ na pozycję $POSITION$ z $TOTAL$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    },
+    "description": "Popup download list: announced to screen readers after a download was moved in DownloadPulse's queue, e.g. 'movie.mkv moved to position 1 of 3'."
+  },
+  "jobSigningIn": {
+    "message": "Czeka na Twoje zalogowanie",
+    "description": "State of a download that DownloadPulse holds until the person signs in to the server it downloads from (its app's 'Authentication Required')."
+  },
+  "jobSignIn": {
+    "message": "Zaloguj się",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to sign in."
+  },
+  "signinGone": {
+    "message": "To logowanie już nie oczekuje.",
+    "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
+  },
+  "jobMoveRefused": {
+    "message": "Kolejność zmieniła się w DownloadPulse. Spróbuj ponownie.",
+    "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
+  },
+  "signinElsewhere": {
+    "message": "Zaloguj się do tego pobierania w DownloadPulse.",
+    "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
+  },
+  "signinInsecure": {
+    "message": "To połączenie nie może bezpiecznie przesłać danych logowania. Zaloguj się do tego pobierania w DownloadPulse.",
+    "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
+  },
+  "signinNotSent": {
+    "message": "Nie udało się wysłać danych logowania. Spróbuj ponownie.",
+    "description": "The sign-in window: the answer could not be sent (DownloadPulse unreachable or it failed)."
   }
 }

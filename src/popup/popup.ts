@@ -9,7 +9,8 @@
 
 import {appearance, applyAppearance, serverAppearances, type Appearance} from "../shared/appearance";
 import {
-  choosePlainHttp, connection, connections, connectionState, defaultServer, everyNotify, forgetConnection, NOTIFY_KINDS, pairing,
+  choosePlainHttp, connection, connections, connectionState, defaultServer, everyNotify, forgetConnection, keptCapabilities,
+  NOTIFY_KINDS, pairing,
   renameServer, servers, serverOrder, setDefaultServer, setNotify, setPairing, setServerOrder, successor, type Notify, type NotifyKind,
   type Server,
 } from "../shared/connection";
@@ -219,6 +220,8 @@ function breathe(dot: HTMLElement | null, on: boolean): void {
 
 let renaming: {server: string; problem: "blank" | "duplicate" | null} | null = null;
 let dragging: {server: string; pointer: number; moved: boolean} | null = null;
+/** A download's row being dragged by its grab handle (WS2.2), with the order shown when it began. */
+let jobDragging: {server: string; id: string; pointer: number; moved: boolean; expected: string[]} | null = null;
 // After the list is drawn again: this server's handle (a keyboard move) or rename field gets the focus.
 let refocus: {server: string; what: "handle" | "rename" | "pencil" | "star"} | null = null;
 
@@ -477,6 +480,8 @@ function state(job: Job): {key: string; tone: string} {
   }
   // A playlist waiting for its videos to be chosen (B3-3): its row's Choose opens that choice.
   if (job.reason === "selection_required") return {key: "jobChoosing", tone: "queued"};
+  // Held at a sign-in DownloadPulse asks for (1.0.16, WS2.1): its row's Sign in opens it.
+  if (job.reason === "input_required") return {key: "jobSigningIn", tone: "queued"};
   if (job.actionability === "operator") return {key: "jobNeedsAttention", tone: "queued"};
   if (job.reason === "downloading") return {key: "jobDownloading", tone: "downloading"};
   if (job.phase === "processing") return {key: "jobWorking", tone: "processing"};
@@ -673,6 +678,14 @@ interface Listed { job: Job; server: string }
 /** The notes' key: two servers may each have a job of the same ID. */
 const noteKey = (server: string, id: string): string => `${server}\n${id}`;
 
+/**
+ * Per server, what its DownloadPulse offers this popup beyond the list (its kept session capabilities):
+ * a job's sign-in here (``input``), and the order of this browser's own downloads in its queue
+ * (``order``: the movable ones, first first, as it last said; absent where it offers none).
+ */
+interface Offers { input: boolean; order?: string[] }
+let offers: Record<string, Offers> = {};
+
 function renderJobs(entries: Listed[], names: Record<string, string> | null): void {
   const list = $<HTMLUListElement>('[data-testid="jobs"]');
   $('[data-testid="list-empty"]').hidden = entries.length > 0;
@@ -690,6 +703,17 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
     row.dataset["server"] = server;
     row.dataset["phase"] = job.phase;
     row.dataset["tone"] = tone;
+    // One of this browser's downloads its person may place in DownloadPulse's queue (WS2.2): its grab
+    // handle beside the whole row, as a server's in the list of servers.
+    const movable = unsettled(job) && Boolean(offers[server]?.order?.includes(job.id));
+    if (movable) {
+      row.classList.add("dp-job--movable");
+      const handle = glyphButton("gripVertical", "jobMoveLabel", "bare", {job: job.id, server, jobAction: "move"});
+      handle.classList.add("dp-job__handle");
+      handle.setAttribute("aria-label", message("jobMoveLabel", [jobName(job)]));
+      handle.title = message("jobMoveLabel", [jobName(job)]);
+      row.append(handle);
+    }
     const title = span("dp-job__name", jobName(job));
     title.title = jobName(job);
     // Two or more servers: each row names the server its download is on.
@@ -739,6 +763,9 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
       const control = jobControl(job);
       if (job.reason === "selection_required") {
         controls.append(glyphButton("listChecks", "jobChoose", "blue", {job: job.id, server, jobAction: "choose"}));
+      } else if (job.reason === "input_required" && offers[server]?.input) {
+        // DownloadPulse's own mark for a transfer that needs input; it opens the sign-in.
+        controls.append(glyphButton("triangleAlert", "jobSignIn", "blue", {job: job.id, server, jobAction: "signin"}));
       } else if (control) controls.append(controlButton(control, job.id, server));
       controls.append(glyphButton("trash2", "jobRemove", "danger", {job: job.id, server, jobAction: "remove"}));
       line.append(controls);
@@ -794,6 +821,15 @@ async function act(id: string, server: string, action: string): Promise<void> {
     }
     return;
   }
+  if (action === "signin") {
+    const shown = await chrome.runtime.sendMessage({type: "dp-signin-open", id, server}) as {shown?: boolean} | undefined;
+    if (!shown?.shown) {
+      notes.set(noteKey(server, id), message("signinGone"));
+      await renderList();
+    }
+    return;
+  }
+  if (action === "move") return;
   if (action === "restart") action = "resume";
   const request = action === "remove" ? {type: "dp-withdraw", id, server} : {type: "dp-control", id, kind: action, server};
   const answer = await chrome.runtime.sendMessage(request) as {ok: boolean; reason?: string} | undefined;
@@ -853,8 +889,65 @@ async function forget(id: string, server: string): Promise<void> {
   (target ?? $<HTMLElement>('[data-testid="clear-list"]')).focus();
 }
 
+/**
+ * Each server's movable downloads in DownloadPulse's queue order, within the places their rows hold in
+ * the list: every other row keeps its place (as the queue keeps everyone else's).
+ */
+function inQueueOrder(entries: Listed[]): Listed[] {
+  const placed = entries.slice();
+  for (const [server, offer] of Object.entries(offers)) {
+    if (!offer.order?.length) continue;
+    const rank = new Map(offer.order.map((id, index) => [id, index]));
+    const at = placed.flatMap((entry, index) => (entry.server === server && rank.has(entry.job.id) ? [index] : []));
+    const ordered = at.map((index) => placed[index]!).sort((a, b) => rank.get(a.job.id)! - rank.get(b.job.id)!);
+    at.forEach((index, n) => { placed[index] = ordered[n]!; });
+  }
+  return placed;
+}
+
+/** What each server offers (kept capabilities), and the queue order of those that offer it, read now. */
+async function readOffers(): Promise<void> {
+  const next: Record<string, Offers> = {};
+  for (const server of await serverOrder()) {
+    const kept = await keptCapabilities(server);
+    next[server] = {input: kept?.input === true};
+    if (kept?.queueOrder) {
+      const answer = await chrome.runtime.sendMessage({type: "dp-queue-get", server}).catch(() => undefined) as
+        {jobs?: string[]} | undefined;
+      next[server]!.order = answer?.jobs ?? [];
+    }
+  }
+  offers = next;
+}
+
+/** Read the offers again; redrawn only when something shown changed (and never mid-drag). */
+async function refreshOffers(): Promise<void> {
+  const before = JSON.stringify(offers);
+  await readOffers();
+  if (JSON.stringify(offers) !== before && !jobDragging) await renderList();
+}
+
+/**
+ * Move ``id`` to the place ``order`` gives it among its server's movable downloads: DownloadPulse
+ * takes it only if that order is still the one it had (``expected``); either way the list shows its
+ * order now, and the move is announced -- or, refused, that the order changed meanwhile.
+ */
+async function moveJob(server: string, id: string, order: string[], expected: string[]): Promise<void> {
+  const answer = await chrome.runtime.sendMessage({type: "dp-queue-move", server, order, expected})
+    .catch(() => undefined) as {jobs?: string[] | null} | undefined;
+  const now = answer?.jobs;
+  if (now && offers[server]) offers[server]!.order = now;
+  else await readOffers();
+  await renderList();
+  document.querySelector<HTMLElement>(`.dp-job__handle[data-job="${CSS.escape(id)}"][data-server="${CSS.escape(server)}"]`)?.focus();
+  const shown = offers[server]?.order ?? [];
+  const row = document.querySelector<HTMLElement>(`li.dp-job[data-job-id="${CSS.escape(id)}"][data-server="${CSS.escape(server)}"]`);
+  const name = row?.querySelector(".dp-job__name")?.textContent ?? "";
+  announce(now ? message("jobMoved", [name, String(shown.indexOf(id) + 1), String(shown.length)]) : message("jobMoveRefused"));
+}
+
 async function renderList(): Promise<void> {
-  const entries = await listed();
+  const entries = inQueueOrder(await listed());
   const list = await servers();
   renderJobs(entries, list.length > 1 ? Object.fromEntries(list.map((item) => [item.server, item.name])) : null);
   followLive(entries);
@@ -1317,6 +1410,7 @@ async function render(): Promise<void> {
     renderMany(list);
     await renderReach();
     renderServers(list, shownNow);
+    await readOffers();
     await renderList();
     await focusNotified();
   } else {
@@ -1705,6 +1799,19 @@ document.addEventListener("keydown", (event) => {
     }
     return;
   }
+  // A download's grab handle (WS2.2): Alt+Up / Alt+Down moves it one place among its server's movable ones.
+  const jobHandle = target.closest<HTMLElement>(".dp-job__handle");
+  if (jobHandle && event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+    event.preventDefault();
+    const server = jobHandle.dataset["server"] ?? "", id = jobHandle.dataset["job"] ?? "";
+    const expected = offers[server]?.order ?? [];
+    const at = expected.indexOf(id), to = at + (event.key === "ArrowUp" ? -1 : 1);
+    if (at < 0 || to < 0 || to >= expected.length) return;
+    const order = expected.slice();
+    order.splice(to, 0, ...order.splice(at, 1));
+    void moveJob(server, id, order, expected);
+    return;
+  }
   // The grab handle: Alt+Up / Alt+Down moves that server by one place, announced.
   const handle = target.closest<HTMLElement>(".dp-server__handle");
   if (handle && event.altKey && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
@@ -1720,6 +1827,46 @@ document.addEventListener("focusout", (event) => {
     void commitRename(field);
   }
 });
+// A download's row by its grab handle (WS2.2): among its server's movable rows only, the others staying put.
+const movableRows = (server: string): HTMLElement[] =>
+  [...document.querySelectorAll<HTMLElement>(`li.dp-job--movable[data-server="${CSS.escape(server)}"]`)];
+document.addEventListener("pointerdown", (event) => {
+  const handle = (event.target as HTMLElement).closest<HTMLElement>(".dp-job__handle");
+  if (!handle || event.button !== 0) return;
+  event.preventDefault();
+  handle.setPointerCapture(event.pointerId);
+  const server = handle.dataset["server"] ?? "";
+  jobDragging = {server, id: handle.dataset["job"] ?? "", pointer: event.pointerId, moved: false,
+    expected: (offers[server]?.order ?? []).slice()};
+  handle.closest("li")!.classList.add("dp-job--dragging");
+});
+document.addEventListener("pointermove", (event) => {
+  if (!jobDragging || event.pointerId !== jobDragging.pointer) return;
+  const rows = movableRows(jobDragging.server);
+  const row = rows.find((item) => item.dataset["jobId"] === jobDragging!.id);
+  if (!row) return;
+  // It takes the place of the movable row the pointer is over; the rows between shift by one.
+  const over = rows.find((item) => {
+    const box = item.getBoundingClientRect();
+    return item !== row && event.clientY >= box.top && event.clientY <= box.bottom;
+  });
+  if (!over) return;
+  const down = rows.indexOf(over) > rows.indexOf(row);
+  over.parentElement!.insertBefore(row, down ? over.nextElementSibling : over);
+  jobDragging.moved = true;
+});
+function endJobDrag(event: PointerEvent): void {
+  if (!jobDragging || event.pointerId !== jobDragging.pointer) return;
+  const {server, id, moved: changed, expected} = jobDragging;
+  jobDragging = null;
+  document.querySelector(".dp-job--dragging")?.classList.remove("dp-job--dragging");
+  if (!changed) return;
+  const order = movableRows(server).map((item) => item.dataset["jobId"] ?? "");
+  if (order.join("\n") === expected.join("\n")) return;
+  void moveJob(server, id, order, expected);
+}
+document.addEventListener("pointerup", endJobDrag);
+document.addEventListener("pointercancel", endJobDrag);
 document.addEventListener("pointerdown", (event) => {
   const handle = (event.target as HTMLElement).closest<HTMLElement>(".dp-server__handle");
   if (!handle || event.button !== 0) return;
@@ -1774,5 +1921,7 @@ if (!standalone) {
   // While the dropdown is open, the list and the status are kept fresh (WS-E3 B1).
   void chrome.runtime.sendMessage({type: "dp-popup-open"});
   setInterval(() => void chrome.runtime.sendMessage({type: "dp-popup-open"}), 4000);
+  // DownloadPulse's queue order, read on the same cadence: a change made elsewhere is shown here too.
+  setInterval(() => void refreshOffers(), 4000);
   setInterval(() => void renderReach(), 5000);
 }

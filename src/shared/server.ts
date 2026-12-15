@@ -369,6 +369,10 @@ export async function pollPairing(origin: string, deviceCode: string): Promise<P
 }
 
 export interface Session {
+  /** Whether this DownloadPulse shows and takes a job's sign-in here (capabilities.input, 1.0.16 WS2.1). */
+  input: boolean;
+  /** Whether this DownloadPulse reads and takes the order of this browser's own downloads (capabilities.queue_order, 1.0.16 WS2.2). */
+  queueOrder: boolean;
   token: {id: string; label: string};
   account: {display_name: string};
   /** The person's appearance, by palette ID (a current DownloadPulse; absent from an older one). */
@@ -414,7 +418,9 @@ export async function readSession(origin: string, token: string): Promise<Sessio
     videoCookies: takesForLinks(capabilities["cookies"]) && (identity || !isLocal(origin)),
     referrer: takesForLinks(capabilities["referrer"]),
     submissionIntent: Number(capabilities["submission_intent"]) >= 1,
-    telemetry: Number(capabilities["telemetry"]) >= 1};
+    telemetry: Number(capabilities["telemetry"]) >= 1,
+    input: Number(capabilities["input"]) >= 1,
+    queueOrder: Number(capabilities["queue_order"]) >= 1};
 }
 
 function takesForLinks(capability: unknown): boolean {
@@ -760,4 +766,110 @@ export async function disconnectBrowser(origin: string, browserToken: string): P
   }
   if (!response.ok) throw new ServerError("failed");
   return "revoked";
+}
+
+/** The question DownloadPulse holds a job at (1.0.16, WS2.1): its own public descriptor, as the app shows it. */
+export interface InputChallenge {
+  id: string;
+  generation: number;
+  subject: string;
+  reason: string;
+  methods: {method: string; fields: {name: string; required: boolean}[]}[];
+  facts: {name: string; value: string}[];
+  authority: string;
+}
+
+/** A job's sign-in: nothing waiting; waiting but answered in DownloadPulse; or the question itself. */
+export type InputQuestion = {awaiting: false} | {awaiting: true; decidable: false}
+  | {awaiting: true; decidable: true; challenge: InputChallenge};
+
+function challengeOf(value: unknown): InputChallenge | null {
+  const item = value as Record<string, unknown> | null;
+  if (!item || typeof item["id"] !== "string" || typeof item["generation"] !== "number" || !Array.isArray(item["methods"])) {
+    return null;
+  }
+  const methods = (item["methods"] as Record<string, unknown>[]).filter((method) => typeof method?.["method"] === "string")
+    .map((method) => ({method: String(method["method"]), fields: (Array.isArray(method["fields"]) ? method["fields"] : [])
+      .filter((field: Record<string, unknown>) => typeof field?.["name"] === "string")
+      .map((field: Record<string, unknown>) => ({name: String(field["name"]), required: field["required"] === true}))}));
+  const facts = (Array.isArray(item["facts"]) ? item["facts"] as Record<string, unknown>[] : [])
+    .filter((fact) => typeof fact?.["name"] === "string").map((fact) => ({name: String(fact["name"]), value: String(fact["value"] ?? "")}));
+  return {id: item["id"], generation: item["generation"], subject: String(item["subject"] ?? ""),
+    reason: String(item["reason"] ?? ""), methods, facts, authority: String(item["authority"] ?? "")};
+}
+
+/** The sign-in a job waits for, if any; an older DownloadPulse (no such route) has none. */
+export async function readInput(origin: string, browserToken: string, id: string): Promise<InputQuestion> {
+  const response = await request(origin, `/api/browser/v1/jobs/${encodeURIComponent(id)}/input`, {
+    headers: authorized(browserToken)});
+  if (response.status === 401) throw await tokenRefused(response);
+  if (response.status === 404 || response.status === 405) return {awaiting: false};
+  if (!response.ok) throw new ServerError("failed");
+  const body = await json(response);
+  if (body["awaiting"] !== true) return {awaiting: false};
+  const challenge = body["decidable"] === true ? challengeOf(body["challenge"]) : null;
+  return challenge ? {awaiting: true, decidable: true, challenge} : {awaiting: true, decidable: false};
+}
+
+/**
+ * Whether a sign-in may go to ``origin`` now: over HTTPS (its certificate proves the server), or to
+ * DownloadPulse on this computer once it has proven, now, that it is the one that issued this
+ * browser's token (identity.ts, 1.0.8). Never over plain HTTP on a network, and never to a local
+ * address that cannot prove itself -- an older DownloadPulse, or something else listening there.
+ */
+export async function signInMaySend(origin: string, browserToken: string): Promise<boolean> {
+  try {
+    if (new URL(origin).protocol === "https:") return true;
+  } catch {
+    return false;
+  }
+  if (!isLocal(origin)) return false;
+  try {
+    return await proveIdentity(origin, browserToken, true);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Answer the job's question: ``"accepted"`` (received; the question closes when DownloadPulse says
+ * so), ``"insecure"`` (nothing was sent: this connection may not carry a sign-in), or DownloadPulse's
+ * refusal code. ``fields`` are only the method's own; nothing of them is kept here.
+ */
+export async function answerInput(origin: string, browserToken: string, id: string, challenge: InputChallenge,
+                                  method: string, fields: Record<string, string>): Promise<string> {
+  if (!(await signInMaySend(origin, browserToken))) return "insecure";
+  const response = await request(origin, `/api/browser/v1/jobs/${encodeURIComponent(id)}/input`, {
+    method: "POST", headers: {...authorized(browserToken), "Content-Type": "application/json"},
+    body: JSON.stringify({challenge_id: challenge.id, generation: challenge.generation, method, ...fields}),
+  }, 30_000);
+  if (response.status === 401) throw await tokenRefused(response);
+  if (response.ok) return "accepted";
+  const body = await json(response).catch(() => ({} as Record<string, unknown>));
+  const detail = (body["detail"] ?? body) as Record<string, unknown>;
+  return typeof detail?.["code"] === "string" ? detail["code"] : "failed";
+}
+
+/** This browser's downloads its person may place, first first (1.0.16, WS2.2); none from an older DownloadPulse. */
+export async function readQueue(origin: string, browserToken: string): Promise<string[]> {
+  const response = await request(origin, "/api/browser/v1/queue", {headers: authorized(browserToken)});
+  if (response.status === 401) throw await tokenRefused(response);
+  if (response.status === 404 || response.status === 405) return [];
+  if (!response.ok) throw new ServerError("failed");
+  const jobs = (await json(response))["jobs"];
+  return Array.isArray(jobs) ? jobs.filter((item): item is string => typeof item === "string") : [];
+}
+
+/** Place them in ``order`` (``expected``: the order shown): the order now, or ``null`` when it moved since. */
+export async function reorderQueue(origin: string, browserToken: string, order: string[],
+                                   expected: string[]): Promise<string[] | null> {
+  const response = await request(origin, "/api/browser/v1/queue", {
+    method: "POST", headers: {...authorized(browserToken), "Content-Type": "application/json"},
+    body: JSON.stringify({order, expected}),
+  });
+  if (response.status === 401) throw await tokenRefused(response);
+  if (response.status === 409) return null;
+  if (!response.ok) throw new ServerError("failed");
+  const jobs = (await json(response))["jobs"];
+  return Array.isArray(jobs) ? jobs.filter((item): item is string => typeof item === "string") : null;
 }

@@ -47,7 +47,15 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     telemetryDelay: 0, telemetryFail: false,
     // ``selections``: a playlist's choice of videos a job waits for (B3-3), by job ID, as DownloadPulse's
     // GET .../selection says it; ``chosen`` each answer it took; ``chooseRefuse`` a refusal code to answer with.
-    selections: new Map(), chosen: [], chooseRefuse: null};
+    selections: new Map(), chosen: [], chooseRefuse: null,
+    // 1.0.16 (WS2.1): ``input`` -- it shows a job's sign-in to this browser (capabilities.input);
+    // ``challenges`` the question each job is held at (GET .../input's answer, by job ID); ``answers`` each
+    // answer it took (kept by the fake only, to be checked); ``inputVerdict`` what it makes of the next one:
+    // "accept" (the job goes on) or "reject" (asked again: the next generation); ``inputRefuse`` a refusal code.
+    input: false, challenges: new Map(), answers: [], inputVerdict: "accept", inputRefuse: null,
+    // 1.0.16 (WS2.2): ``queueOrder`` -- it orders this browser's own downloads (capabilities.queue_order);
+    // ``queue`` the movable ones, first first; ``moves`` each order it was asked for.
+    queueOrder: false, queue: [], moves: []};
   // A job's public view (DebridPulse BROWSER_CLIENT.md §2a), moved by ``setJob``.
   const touch = (view) => { view.cursor = ++state.seq; state.views.set(view.id, view); return view; };
   const server = http.createServer(async (req, res) => {
@@ -142,8 +150,11 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
         ...(state.appearance ? {appearance: state.appearance} : {}),
         // A DownloadPulse that takes the links' cookies says so (``videoCookies``; an older one says
         // nothing); 1.0.2 also takes the page they came from (``referrer``).
-        ...(state.videoCookies || state.referrer || state.identity || state.submissionIntent ? {capabilities: {
+        ...(state.videoCookies || state.referrer || state.identity || state.submissionIntent || state.input
+          || state.queueOrder ? {capabilities: {
           ...(state.identity ? {identity: 1} : {}),
+          ...(state.input ? {input: 1} : {}),
+          ...(state.queueOrder ? {queue_order: 1} : {}),
           ...(state.telemetry ? {telemetry: 1} : {}),
           ...(state.submissionIntent ? {submission_intent: 1} : {}),
           ...(state.videoCookies ? {cookies: {max_count: 300, max_bytes: 32768, sources: ["links"]}} : {}),
@@ -236,12 +247,73 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       touch({...view, phase: "processing", reason: "downloading", actionability: "wait"});
       return send(200, {...state.views.get(id), chosen: body.entry_ids.length});
     }
+    const asked = /^\/api\/browser\/v1\/jobs\/([^/]+)\/input$/.exec(url.pathname);
+    if (asked) {
+      if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
+      if (!state.input) return send(404, {detail: "Not Found"});
+      const id = decodeURIComponent(asked[1]);
+      const view = state.views.get(id);
+      if (!view) return send(404, {detail: {code: "job_not_found"}});
+      const held = state.challenges.get(id);
+      // ``inputFail``: its sign-in cannot be read just now (a 500): nothing is concluded from that.
+      if (req.method === "GET" && state.inputFail) return send(500, {detail: "Internal Server Error"});
+      if (req.method === "GET") {
+        if (!held) return send(200, {awaiting: false});
+        return send(200, held.decidable === false ? {awaiting: true, decidable: false}
+          : {awaiting: true, decidable: true, challenge: held.challenge});
+      }
+      if (req.method !== "POST") return send(405, {detail: "Method Not Allowed"});
+      if (state.inputRefuse) return send(409, {detail: {code: state.inputRefuse, message: "refused", retryable: false}});
+      if (!held) return send(409, {detail: {code: "input_not_pending", message: "answered", retryable: false}});
+      if (body.challenge_id !== held.challenge.id || body.generation !== held.challenge.generation) {
+        return send(409, {detail: {code: "input_stale", message: "stale", retryable: false}});
+      }
+      const method = held.challenge.methods.find((item) => item.method === body.method);
+      const allowed = new Set(["challenge_id", "generation", "method", ...(method?.fields ?? []).map((field) => field.name)]);
+      if (!method || Object.keys(body).some((key) => !allowed.has(key))) {
+        return send(422, {detail: {code: "invalid_request", message: "invalid", retryable: false}});
+      }
+      state.answers.push({job: id, ...body});
+      if (state.inputVerdict === "reject") {
+        // Refused by the server it signs in to: asked again, the next generation of the same question.
+        setTimeout(() => {
+          const now = state.challenges.get(id);
+          if (now) state.challenges.set(id, {...now, challenge: {...now.challenge, generation: now.challenge.generation + 1}});
+        }, 300);
+      } else {
+        setTimeout(() => {
+          state.challenges.delete(id);
+          touch({...state.views.get(id), phase: "processing", reason: "downloading", actionability: "wait"});
+        }, 300);
+      }
+      return send(202, {accepted: true});
+    }
+    if (url.pathname === "/api/browser/v1/queue") {
+      if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
+      if (!state.queueOrder) return send(404, {detail: "Not Found"});
+      if (req.method === "GET") return send(200, {jobs: state.queue});
+      if (req.method !== "POST") return send(405, {detail: "Method Not Allowed"});
+      state.moves.push(body);
+      const same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, i) => item === b[i]);
+      // ``queueStale``: the order moved since the extension read it (once).
+      if (state.queueStale) {
+        state.queueStale = false;
+        return send(409, {detail: {code: "queue_changed", message: "changed", retryable: true}});
+      }
+      if (!same(body.expected, state.queue)) return send(409, {detail: {code: "queue_changed", message: "changed", retryable: true}});
+      if (!same([...body.order].sort(), [...state.queue].sort())) {
+        return send(422, {detail: {code: "invalid_request", message: "invalid", retryable: false}});
+      }
+      state.queue = body.order.slice();
+      return send(200, {jobs: state.queue});
+    }
     const control = /^\/api\/browser\/v1\/jobs\/([^/]+)\/(controls|withdraw)$/.exec(url.pathname);
     if (control && req.method === "POST") {
       const view = state.views.get(decodeURIComponent(control[1]));
       if (!view) return send(404, {detail: {code: "job_not_found"}});
       if (control[2] === "withdraw") {
         state.selections.delete(view.id);
+        state.challenges.delete(view.id);
         touch({...view, phase: "withdrawn", reason: "withdrawn_by_client", actionability: "none"});
         return send(200, {ok: true});
       }
@@ -266,6 +338,14 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     awaitChoice(id, selection) {
       state.selections.set(id, {decidable: true, selected_entry_ids: [], source_truncated: false, source_total: null, ...selection});
       return touch({...state.views.get(id), phase: "processing", reason: "selection_required", actionability: "operator"});
+    },
+    /** A job now waits for a sign-in (1.0.16, WS2.1), as DownloadPulse's INPUT_REQUIRED says it. */
+    awaitSignIn(id, challenge, {decidable = true} = {}) {
+      state.challenges.set(id, {decidable, challenge: {id: "ch-1", generation: 1, subject: `subject-${id}`,
+        reason: "auth_required", origin: "provider", authority: "files.example.com",
+        methods: [{method: "username_password", fields: [{name: "username", required: true}, {name: "password", required: true}]}],
+        facts: [], ...challenge}});
+      return touch({...state.views.get(id), phase: "processing", reason: "input_required", actionability: "operator"});
     },
     setLive(id, figures) {
       state.live.set(id, figures);

@@ -313,7 +313,8 @@ export function saveConnection(value: Connection, browserToken: string): Promise
 }
 
 /** What a DownloadPulse takes with a link: its session's capabilities. */
-export type Capabilities = Pick<Session, "videoCookies" | "referrer" | "submissionIntent" | "telemetry">;
+export type Capabilities = Pick<Session, "videoCookies" | "referrer" | "submissionIntent" | "telemetry" | "input"
+  | "queueOrder">;
 
 /**
  * ``server``'s capabilities as its session last said, kept with its other state for this
@@ -325,12 +326,14 @@ export type Capabilities = Pick<Session, "videoCookies" | "referrer" | "submissi
  */
 export function keepCapabilities(server: string, browserToken: string, session: Capabilities): Promise<boolean> {
   const value: Capabilities = {videoCookies: session.videoCookies, referrer: session.referrer,
-    submissionIntent: session.submissionIntent, telemetry: session.telemetry};
+    submissionIntent: session.submissionIntent, telemetry: session.telemetry, input: session.input,
+    queueOrder: session.queueOrder};
   const key = stateKey(server, "capabilities");
   return whileConnectedWith(server, browserToken, async () => {
     const kept = (await chrome.storage.session.get(key))[key] as Capabilities | undefined;
     if (kept?.videoCookies !== value.videoCookies || kept?.referrer !== value.referrer
-        || kept?.submissionIntent !== value.submissionIntent || kept?.telemetry !== value.telemetry) {
+        || kept?.submissionIntent !== value.submissionIntent || kept?.telemetry !== value.telemetry
+        || kept?.input !== value.input || kept?.queueOrder !== value.queueOrder) {
       await chrome.storage.session.set({[key]: value});
     }
   });
@@ -351,11 +354,12 @@ export async function capabilities(server: string, browserToken: string): Promis
   const key = stateKey(server, "capabilities");
   const kept = (await chrome.storage.session.get(key))[key] as Capabilities | undefined;
   // Kept by an earlier version, before it knew to ask: read again, never assumed.
-  if (kept && typeof kept.submissionIntent === "boolean" && typeof kept.telemetry === "boolean") return kept;
+  if (kept && typeof kept.submissionIntent === "boolean" && typeof kept.telemetry === "boolean"
+      && typeof kept.input === "boolean" && typeof kept.queueOrder === "boolean") return kept;
   const session = await readSession(server, browserToken);
   await keepCapabilities(server, browserToken, session);
   return {videoCookies: session.videoCookies, referrer: session.referrer, submissionIntent: session.submissionIntent,
-    telemetry: session.telemetry};
+    telemetry: session.telemetry, input: session.input, queueOrder: session.queueOrder};
 }
 
 export async function pairing(): Promise<Pairing | null> {
