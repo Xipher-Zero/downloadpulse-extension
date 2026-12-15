@@ -1226,7 +1226,7 @@
     "description": "Popup download list: announced to screen readers after a download was moved in DownloadPulse's queue, e.g. 'movie.mkv moved to position 1 of 3'."
   },
   "jobSigningIn": {
-    "message": "Wartet auf deine Anmeldung",
+    "message": "Wartet auf Ihre Anmeldung",
     "description": "State of a download that DownloadPulse holds until the person signs in to the server it downloads from (its app's 'Authentication Required')."
   },
   "jobSignIn": {
@@ -1238,19 +1238,19 @@
     "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
   },
   "jobMoveRefused": {
-    "message": "Die Reihenfolge hat sich in DownloadPulse geändert. Versuche es erneut.",
+    "message": "Die Reihenfolge hat sich in DownloadPulse geändert. Versuchen Sie es erneut.",
     "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
   },
   "signinElsewhere": {
-    "message": "Melde dich für diesen Download in DownloadPulse an.",
+    "message": "Melden Sie sich für diesen Download in DownloadPulse an.",
     "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
   },
   "signinInsecure": {
-    "message": "Über diese Verbindung kann keine Anmeldung sicher übertragen werden. Melde dich für diesen Download in DownloadPulse an.",
+    "message": "Über diese Verbindung kann keine Anmeldung sicher übertragen werden. Melden Sie sich für diesen Download in DownloadPulse an.",
     "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
   },
   "signinNotSent": {
-    "message": "Deine Anmeldung konnte nicht gesendet werden. Versuche es erneut.",
+    "message": "Ihre Anmeldung konnte nicht gesendet werden. Versuchen Sie es erneut.",
     "description": "The sign-in window: the answer could not be sent (DownloadPulse unreachable or it failed)."
   }
 }

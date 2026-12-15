@@ -1208,7 +1208,7 @@
     "description": "Popup download list: tooltip and accessible label of the grab handle that reorders this browser's downloads in DownloadPulse's queue. Keep 'Alt+Up' and 'Alt+Down' as key names your language's keyboards use."
   },
   "jobMoved": {
-    "message": "$NAME$ を $TOTAL$ 台中 $POSITION$ 番目に移動しました",
+    "message": "$NAME$ を $TOTAL$ 件中 $POSITION$ 番目に移動しました",
     "placeholders": {
       "name": {
         "content": "$1",

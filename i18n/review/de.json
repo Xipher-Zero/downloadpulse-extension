@@ -2168,7 +2168,8 @@
       "translation": "aebd3f1702dc6fa2",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinTitleIdentity": {
@@ -2176,31 +2177,41 @@
       "translation": "410838db39576563",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Verify server identity"
     },
     "signinIdentityNote": {
       "source": "90b2d702a7af40f5",
       "translation": "c987dc1d6fea8826",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Compare this fingerprint with the server's expected identity before continuing. [formal 'Sie']"
     },
     "signinCredentialsHeld": {
       "source": "5113c4853839d923",
       "translation": "52546f8300c01c0f",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "The access credentials for this server have already been provided."
     },
     "signinUsername": {
       "source": "e3b89e9d33f88e52",
       "translation": "fc309e30dbbe8a43",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinPassword": {
@@ -2208,7 +2219,8 @@
       "translation": "a36c101570cc4410",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinPassphrase": {
@@ -2216,25 +2228,32 @@
       "translation": "e7611f0537df5fc5",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
       ],
       "identical": true,
-      "note": "DownloadPulse's own catalog text (auth_required.*): the same as English in this language."
+      "note": "DownloadPulse's own catalog text (auth_required.*): the same as English in this language.",
+      "backTranslation": "Passphrase"
     },
     "signinKeySelect": {
       "source": "1f72c6e66c36163c",
       "translation": "cad0102a8cd699c0",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Select key file"
     },
     "signinKeyReplace": {
       "source": "7f7cb75528895f24",
       "translation": "63f24e8cb1ea2301",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinContinue": {
@@ -2242,7 +2261,8 @@
       "translation": "a2f5bc90b2a980d8",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinVerifyContinue": {
@@ -2250,15 +2270,19 @@
       "translation": "1ea2c78921d3b45c",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Verify & continue"
     },
     "signinAuthenticating": {
       "source": "a705b07515ab1c96",
       "translation": "ac6ba8093834ed82",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinVerifying": {
@@ -2266,7 +2290,8 @@
       "translation": "1791c2c9a08e916a",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinSignInTo": {
@@ -2274,7 +2299,8 @@
       "translation": "e03de0fd6db1d5a8",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinFingerprintOf": {
@@ -2282,31 +2308,41 @@
       "translation": "38ebd9c3a997e72b",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "$ALGORITHM$ fingerprint"
     },
     "signinFailed": {
       "source": "b8620abc23f32e75",
       "translation": "d5bebf820a9de53f",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Authentication failed. Check your access credentials and try again. [formal 'Sie'; other German strings use informal 'du']"
     },
     "signinChanged": {
       "source": "ce15e01a3162fb2f",
       "translation": "6eb60a41ccc5790c",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "The authentication requirements have changed. Review the available method and try again. [formal 'Sie']"
     },
     "signinUsernameRequired": {
       "source": "fd932064226de9d5",
       "translation": "3fb1cf3a67a8bea2",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinPasswordRequired": {
@@ -2314,7 +2350,8 @@
       "translation": "7d2423af19b96154",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyMissing": {
@@ -2322,7 +2359,8 @@
       "translation": "816eb5cf01f0379c",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyEmpty": {
@@ -2330,7 +2368,8 @@
       "translation": "c7f4c28ec3eb72cf",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyTooLarge": {
@@ -2338,7 +2377,8 @@
       "translation": "8dca5d671ba2705d",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyInvalid": {
@@ -2346,7 +2386,8 @@
       "translation": "2d18e67af91f6911",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyUnreadable": {
@@ -2354,7 +2395,8 @@
       "translation": "a52ff81e58df82dc",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "jobMoveLabel": {
@@ -2377,59 +2419,75 @@
     },
     "jobSigningIn": {
       "source": "5e858d72a925731c",
-      "translation": "24de75f02b70606d",
+      "translation": "ae894c423d06367e",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Register: informal 'deine' violates the binding formal 'Sie' register (other new strings in this bundle, e.g. signinFailed, use 'Sie'/'Ihre'). Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "jobSignIn": {
       "source": "bfd402b2f6f38125",
       "translation": "a329a32263a460ff",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Sign in"
     },
     "signinGone": {
       "source": "721553edfd5a719b",
       "translation": "7f839703052ab9b3",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "This sign-in is no longer waiting."
     },
     "jobMoveRefused": {
       "source": "b29e518305f59500",
-      "translation": "ee4e76bb76266ac1",
+      "translation": "dc3eeabe378ff430",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Register: informal 'Versuche es erneut' violates the binding 'Sie' register; inconsistent with signinFailed/signinChanged in the same window set. Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "signinElsewhere": {
       "source": "ee0b59381243a7d4",
-      "translation": "c1f82b6c6361283a",
+      "translation": "0c4eb0ee6944f889",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Register: informal 'Melde dich' violates the binding 'Sie' register. Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "signinInsecure": {
       "source": "cae2a8fe924daa99",
-      "translation": "9b4666293ca1a9ef",
+      "translation": "a5a1e04a2d8c6f19",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Register: informal 'Melde dich' violates the binding 'Sie' register. Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "signinNotSent": {
       "source": "3675b6577b53af2d",
-      "translation": "c5450b18eb89d6cd",
+      "translation": "b469d0b7ddea7700",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Register: informal 'Deine'/'Versuche' violates the binding 'Sie' register. Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     }
   }
 }

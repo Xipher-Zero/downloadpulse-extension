@@ -1246,7 +1246,7 @@
     "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
   },
   "signinInsecure": {
-    "message": "Cette connexion ne peut pas transmettre une connexion en toute sécurité. Connectez-vous pour ce téléchargement dans DownloadPulse.",
+    "message": "Cette connexion ne permet pas de transmettre vos identifiants en toute sécurité. Connectez-vous pour ce téléchargement dans DownloadPulse.",
     "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
   },
   "signinNotSent": {

@@ -2166,7 +2166,8 @@
       "translation": "11561c48ce8b0cc5",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinTitleIdentity": {
@@ -2174,31 +2175,41 @@
       "translation": "aa38da35435ce0bb",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Verification of the server's identity"
     },
     "signinIdentityNote": {
       "source": "90b2d702a7af40f5",
       "translation": "1254bdc7074dc3f4",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Before continuing, compare this key fingerprint with the server's expected identity."
     },
     "signinCredentialsHeld": {
       "source": "5113c4853839d923",
       "translation": "ccd95db6b8fc2010",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "The login details for this server have already been provided."
     },
     "signinUsername": {
       "source": "e3b89e9d33f88e52",
       "translation": "057acab32c84a24e",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinPassword": {
@@ -2206,7 +2217,8 @@
       "translation": "ddbfc1939ef52814",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinPassphrase": {
@@ -2214,23 +2226,30 @@
       "translation": "4e20a6ca05046744",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Key password [Hasło klucza = password of the key, not 'passphrase']"
     },
     "signinKeySelect": {
       "source": "1f72c6e66c36163c",
       "translation": "1b3ff6c81ca24a1a",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Choose key file"
     },
     "signinKeyReplace": {
       "source": "7f7cb75528895f24",
       "translation": "741dea90616b411c",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinContinue": {
@@ -2238,7 +2257,8 @@
       "translation": "491775f747a201f5",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinVerifyContinue": {
@@ -2246,15 +2266,19 @@
       "translation": "80520b2ee0c549ef",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Verify and continue"
     },
     "signinAuthenticating": {
       "source": "a705b07515ab1c96",
       "translation": "5e4beeb1575f5483",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinVerifying": {
@@ -2262,7 +2286,8 @@
       "translation": "3c3aa6784f704ef4",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinSignInTo": {
@@ -2270,7 +2295,8 @@
       "translation": "b6765be04a8af3a5",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinFingerprintOf": {
@@ -2278,31 +2304,41 @@
       "translation": "ba221f7a4e6d6e7d",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "$ALGORITHM$ key fingerprint"
     },
     "signinFailed": {
       "source": "b8620abc23f32e75",
       "translation": "25eea582a1735371",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Authentication failed. Check your login details and try again."
     },
     "signinChanged": {
       "source": "ce15e01a3162fb2f",
       "translation": "b16568cf62b80498",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "The authentication requirements have changed. Review the available method and try again."
     },
     "signinUsernameRequired": {
       "source": "fd932064226de9d5",
       "translation": "e9f243934e96016e",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinPasswordRequired": {
@@ -2310,7 +2346,8 @@
       "translation": "374948b913edf034",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyMissing": {
@@ -2318,7 +2355,8 @@
       "translation": "a970f4a444b8f927",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyEmpty": {
@@ -2326,7 +2364,8 @@
       "translation": "070930f7f4c79b9f",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyTooLarge": {
@@ -2334,7 +2373,8 @@
       "translation": "221448136e96855d",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyInvalid": {
@@ -2342,7 +2382,8 @@
       "translation": "7cdd10ae589f3023",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyUnreadable": {
@@ -2350,7 +2391,8 @@
       "translation": "359cb7a7b2a67ea2",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "jobMoveLabel": {
@@ -2373,59 +2415,77 @@
     },
     "jobSigningIn": {
       "source": "5e858d72a925731c",
-      "translation": "7d3df90b3dc2c76c",
+      "translation": "c6cfdf169ed864e7",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Register: 'Twoje' addresses the reader as 'ty', which the binding Polish register forbids; it is the only 'Twoje' in the Polish extension catalog. The parallel state jobChoosing is impersonal ('Czeka na wybór filmów'). Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "jobSignIn": {
       "source": "bfd402b2f6f38125",
       "translation": "97e9e9bb2dab0052",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Log in"
     },
     "signinGone": {
       "source": "721553edfd5a719b",
       "translation": "e77185460984467a",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "This login is no longer waiting."
     },
     "jobMoveRefused": {
       "source": "b29e518305f59500",
       "translation": "bce2661501168007",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "The order changed in DownloadPulse. Try again."
     },
     "signinElsewhere": {
       "source": "ee0b59381243a7d4",
-      "translation": "aa5004cfff2c276e",
+      "translation": "014ba249f38faa01",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Meaning: 'Zaloguj się do tego pobierania' says the user logs in TO the download; the sign-in is to the remote server, carried out in DownloadPulse for this download. Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "signinInsecure": {
       "source": "cae2a8fe924daa99",
-      "translation": "4f95ac51bf2c6277",
+      "translation": "75092f2af45e72c9",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Meaning (second sentence): same defect as signinElsewhere, 'Zaloguj się do tego pobierania' makes the download the thing logged into. Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "signinNotSent": {
       "source": "3675b6577b53af2d",
       "translation": "25865358b9b5c8ef",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Could not send the login details. Try again."
     }
   }
 }

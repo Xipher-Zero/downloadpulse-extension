@@ -1238,15 +1238,15 @@
     "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
   },
   "jobMoveRefused": {
-    "message": "DownloadPulse 中的顺序已更改。请重试。",
+    "message": "DownloadPulse中的顺序已更改。请重试。",
     "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
   },
   "signinElsewhere": {
-    "message": "请在 DownloadPulse 中为此下载登录。",
+    "message": "请在DownloadPulse中为此下载登录。",
     "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
   },
   "signinInsecure": {
-    "message": "此连接无法安全传送登录信息。请在 DownloadPulse 中为此下载登录。",
+    "message": "此连接无法安全传送登录信息。请在DownloadPulse中为此下载登录。",
     "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
   },
   "signinNotSent": {

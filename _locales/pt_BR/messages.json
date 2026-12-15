@@ -1234,7 +1234,7 @@
     "description": "Button on such a download (tooltip and accessible name): opens the window to sign in."
   },
   "signinGone": {
-    "message": "Esta entrada não está mais aguardando.",
+    "message": "Este login não está mais pendente.",
     "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
   },
   "jobMoveRefused": {
@@ -1242,15 +1242,15 @@
     "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
   },
   "signinElsewhere": {
-    "message": "Entre para este download no DownloadPulse.",
+    "message": "Faça login para este download no DownloadPulse.",
     "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
   },
   "signinInsecure": {
-    "message": "Esta conexão não pode transmitir uma entrada com segurança. Entre para este download no DownloadPulse.",
+    "message": "Esta conexão não pode transmitir um login com segurança. Faça login para este download no DownloadPulse.",
     "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
   },
   "signinNotSent": {
-    "message": "Não foi possível enviar sua entrada. Tente novamente.",
+    "message": "Não foi possível enviar seu login. Tente novamente.",
     "description": "The sign-in window: the answer could not be sent (DownloadPulse unreachable or it failed)."
   }
 }

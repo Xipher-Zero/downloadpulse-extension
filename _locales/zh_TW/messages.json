@@ -1114,7 +1114,7 @@
     "description": "The sign-in window: label of the password field."
   },
   "signinPassphrase": {
-    "message": "複雜密碼",
+    "message": "金鑰密碼",
     "description": "The sign-in window: label of the private key's passphrase field."
   },
   "signinKeySelect": {
@@ -1238,15 +1238,15 @@
     "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
   },
   "jobMoveRefused": {
-    "message": "DownloadPulse 中的順序已變更。請再試一次。",
+    "message": "DownloadPulse中的順序已變更。請再試一次。",
     "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
   },
   "signinElsewhere": {
-    "message": "請在 DownloadPulse 中為此下載登入。",
+    "message": "請在DownloadPulse中為此下載登入。",
     "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
   },
   "signinInsecure": {
-    "message": "此連線無法安全傳送登入資訊。請在 DownloadPulse 中為此下載登入。",
+    "message": "此連線無法安全傳送登入資訊。請在DownloadPulse中為此下載登入。",
     "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
   },
   "signinNotSent": {

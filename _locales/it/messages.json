@@ -1226,7 +1226,7 @@
     "description": "Popup download list: announced to screen readers after a download was moved in DownloadPulse's queue, e.g. 'movie.mkv moved to position 1 of 3'."
   },
   "jobSigningIn": {
-    "message": "In attesa del tuo accesso",
+    "message": "In attesa dell’accesso",
     "description": "State of a download that DownloadPulse holds until the person signs in to the server it downloads from (its app's 'Authentication Required')."
   },
   "jobSignIn": {
@@ -1238,19 +1238,19 @@
     "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
   },
   "jobMoveRefused": {
-    "message": "L’ordine è cambiato in DownloadPulse. Riprova.",
+    "message": "L’ordine è cambiato in DownloadPulse. Riprovare.",
     "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
   },
   "signinElsewhere": {
-    "message": "Accedi per questo download in DownloadPulse.",
+    "message": "Effettuare l’accesso per questo download in DownloadPulse.",
     "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
   },
   "signinInsecure": {
-    "message": "Questa connessione non può trasmettere un accesso in modo sicuro. Accedi per questo download in DownloadPulse.",
+    "message": "Questa connessione non consente di trasmettere i dati di accesso in modo sicuro. Effettuare l’accesso per questo download in DownloadPulse.",
     "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
   },
   "signinNotSent": {
-    "message": "Non è stato possibile inviare il tuo accesso. Riprova.",
+    "message": "Non è stato possibile inviare i dati di accesso. Riprovare.",
     "description": "The sign-in window: the answer could not be sent (DownloadPulse unreachable or it failed)."
   }
 }

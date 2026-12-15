@@ -2164,7 +2164,8 @@
       "translation": "71487691d6461d4d",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinTitleIdentity": {
@@ -2172,31 +2173,41 @@
       "translation": "6d84ce49d2555e9f",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Verify server identity"
     },
     "signinIdentityNote": {
       "source": "90b2d702a7af40f5",
       "translation": "d24b09e61d671bb7",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Compare this fingerprint with the server's expected identity before continuing."
     },
     "signinCredentialsHeld": {
       "source": "5113c4853839d923",
       "translation": "862344e5c6a77190",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Credentials for this server have already been provided."
     },
     "signinUsername": {
       "source": "e3b89e9d33f88e52",
       "translation": "50ba9df0032c148b",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinPassword": {
@@ -2204,7 +2215,8 @@
       "translation": "e3962ceb93e1d6fc",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinPassphrase": {
@@ -2212,23 +2224,30 @@
       "translation": "bf87f81e88eef8ba",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Key password [Anahtar parolası = password of the key, not 'passphrase']"
     },
     "signinKeySelect": {
       "source": "1f72c6e66c36163c",
       "translation": "813aeec4e6c75c64",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Select key file"
     },
     "signinKeyReplace": {
       "source": "7f7cb75528895f24",
       "translation": "fd93796c93a47fdf",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinContinue": {
@@ -2236,7 +2255,8 @@
       "translation": "26183306dcac3460",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinVerifyContinue": {
@@ -2244,15 +2264,19 @@
       "translation": "9fa1971eb891cdc4",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Verify and continue"
     },
     "signinAuthenticating": {
       "source": "a705b07515ab1c96",
       "translation": "f89ce7feb50004f5",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinVerifying": {
@@ -2260,7 +2284,8 @@
       "translation": "bb519ae64f74b470",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinSignInTo": {
@@ -2268,7 +2293,8 @@
       "translation": "ab3a88448774586c",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinFingerprintOf": {
@@ -2276,31 +2302,41 @@
       "translation": "1b595eddcf0b568f",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "$ALGORITHM$ fingerprint"
     },
     "signinFailed": {
       "source": "b8620abc23f32e75",
       "translation": "a73b8325bb8b6165",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Authentication failed. Check your credentials and try again."
     },
     "signinChanged": {
       "source": "ce15e01a3162fb2f",
       "translation": "8c43780c451cf358",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "The authentication requirements have changed. Review the available method and try again."
     },
     "signinUsernameRequired": {
       "source": "fd932064226de9d5",
       "translation": "ddd4bbe8314572d4",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinPasswordRequired": {
@@ -2308,7 +2344,8 @@
       "translation": "ae6f29b3f808be69",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyMissing": {
@@ -2316,7 +2353,8 @@
       "translation": "33fe43d3f83af16d",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyEmpty": {
@@ -2324,7 +2362,8 @@
       "translation": "2eb539f1f22372ef",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyTooLarge": {
@@ -2332,7 +2371,8 @@
       "translation": "7658db8f999b5d01",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyInvalid": {
@@ -2340,7 +2380,8 @@
       "translation": "2cc458184db42908",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyUnreadable": {
@@ -2348,33 +2389,37 @@
       "translation": "e30af929ea1bd34b",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "jobMoveLabel": {
       "source": "59da80bf89fb6d41",
-      "translation": "04260b67c6cd78a5",
+      "translation": "0db84c88ef522505",
       "provenance": [
         "ai-generated",
         "ai-review",
         "same-text-as:serverMoveLabel"
-      ]
+      ],
+      "note": "1.0.16 independent translation review: Meaning: '$NAME$ sunucusunu taşı' says 'move the server $NAME$'. $NAME$ is a download's name (the handle reorders this browser's downloads in DownloadPulse's queue), not a server. Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "jobMoved": {
       "source": "5d2d11cb09d8e70f",
-      "translation": "47c45882db11d826",
+      "translation": "9b160a9221ec5538",
       "provenance": [
         "ai-generated",
         "ai-review",
         "same-text-as:serverMoved"
-      ]
+      ],
+      "note": "1.0.16 independent translation review: Meaning: '$TOTAL$ sunucu arasında' says 'among $TOTAL$ servers'; the count is of downloads in the queue, not servers. Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "jobSigningIn": {
       "source": "5e858d72a925731c",
       "translation": "f905a8b457568821",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "jobSignIn": {
@@ -2382,48 +2427,65 @@
       "translation": "f7740f2739b5ec87",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Sign in"
     },
     "signinGone": {
       "source": "721553edfd5a719b",
-      "translation": "83cf1e471198854a",
+      "translation": "7fa1444a09f727ea",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Naturalness/meaning: 'Bu oturum açma artık beklemiyor' literally says the sign-in act is not waiting, which reads oddly in Turkish; the intended meaning is that the sign-in request is no longer pending in DownloadPulse. Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "jobMoveRefused": {
       "source": "b29e518305f59500",
       "translation": "e71bb917f5acb9ea",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "The order/sequence changed in DownloadPulse. Try again. [sıra may also read as 'turn/queue position']"
     },
     "signinElsewhere": {
       "source": "ee0b59381243a7d4",
       "translation": "c70805174479a52b",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Sign in to DownloadPulse for this download."
     },
     "signinInsecure": {
       "source": "cae2a8fe924daa99",
       "translation": "4bbea5f6f687df8a",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "This connection cannot carry sign-in information securely. Sign in to DownloadPulse for this download."
     },
     "signinNotSent": {
       "source": "3675b6577b53af2d",
       "translation": "81c7ce65c1f61833",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Your sign-in information could not be sent. Try again."
     }
   }
 }

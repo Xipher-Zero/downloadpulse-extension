@@ -1226,7 +1226,7 @@
     "description": "Popup download list: announced to screen readers after a download was moved in DownloadPulse's queue, e.g. 'movie.mkv moved to position 1 of 3'."
   },
   "jobSigningIn": {
-    "message": "Czeka na Twoje zalogowanie",
+    "message": "Czeka na zalogowanie",
     "description": "State of a download that DownloadPulse holds until the person signs in to the server it downloads from (its app's 'Authentication Required')."
   },
   "jobSignIn": {
@@ -1242,11 +1242,11 @@
     "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
   },
   "signinElsewhere": {
-    "message": "Zaloguj się do tego pobierania w DownloadPulse.",
+    "message": "Zaloguj się w DownloadPulse na potrzeby tego pobierania.",
     "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
   },
   "signinInsecure": {
-    "message": "To połączenie nie może bezpiecznie przesłać danych logowania. Zaloguj się do tego pobierania w DownloadPulse.",
+    "message": "To połączenie nie może bezpiecznie przesłać danych logowania. Zaloguj się w DownloadPulse na potrzeby tego pobierania.",
     "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
   },
   "signinNotSent": {

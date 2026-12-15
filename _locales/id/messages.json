@@ -1246,7 +1246,7 @@
     "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
   },
   "signinInsecure": {
-    "message": "Koneksi ini tidak dapat membawa proses masuk dengan aman. Masuk untuk unduhan ini di DownloadPulse.",
+    "message": "Sambungan ini tidak dapat mengirim data masuk dengan aman. Masuk untuk unduhan ini di DownloadPulse.",
     "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
   },
   "signinNotSent": {

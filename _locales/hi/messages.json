@@ -1238,7 +1238,7 @@
     "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
   },
   "jobMoveRefused": {
-    "message": "DownloadPulse में क्रम बदल गया। फिर से कोशिश करें।",
+    "message": "DownloadPulse में क्रम बदल गया। फिर से प्रयास करें।",
     "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
   },
   "signinElsewhere": {
@@ -1250,7 +1250,7 @@
     "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
   },
   "signinNotSent": {
-    "message": "आपका साइन इन भेजा नहीं जा सका। फिर से कोशिश करें।",
+    "message": "आपका साइन इन भेजा नहीं जा सका। फिर से प्रयास करें।",
     "description": "The sign-in window: the answer could not be sent (DownloadPulse unreachable or it failed)."
   }
 }

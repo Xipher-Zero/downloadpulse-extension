@@ -1198,7 +1198,7 @@
     "description": "The sign-in window: the key file could not be read."
   },
   "jobMoveLabel": {
-    "message": "$NAME$ sunucusunu taşı. Sürükleyin veya Alt+↑ ya da Alt+↓ tuşuna basın.",
+    "message": "Taşı: $NAME$. Sürükleyin veya Alt+↑ ya da Alt+↓ tuşuna basın.",
     "placeholders": {
       "name": {
         "content": "$1",
@@ -1208,7 +1208,7 @@
     "description": "Popup download list: tooltip and accessible label of the grab handle that reorders this browser's downloads in DownloadPulse's queue. Keep 'Alt+Up' and 'Alt+Down' as key names your language's keyboards use."
   },
   "jobMoved": {
-    "message": "$NAME$, $TOTAL$ sunucu arasında $POSITION$. sıraya taşındı",
+    "message": "$NAME$, $POSITION$. sıraya taşındı (toplam $TOTAL$)",
     "placeholders": {
       "name": {
         "content": "$1",
@@ -1234,7 +1234,7 @@
     "description": "Button on such a download (tooltip and accessible name): opens the window to sign in."
   },
   "signinGone": {
-    "message": "Bu oturum açma artık beklemiyor.",
+    "message": "Bu oturum açma isteği artık beklemede değil.",
     "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
   },
   "jobMoveRefused": {

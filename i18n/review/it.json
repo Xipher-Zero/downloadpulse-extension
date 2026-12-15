@@ -2165,7 +2165,8 @@
       "translation": "bf85c972835bb2fe",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinTitleIdentity": {
@@ -2173,31 +2174,41 @@
       "translation": "12341bb7a496a138",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Verification of the server's identity"
     },
     "signinIdentityNote": {
       "source": "90b2d702a7af40f5",
       "translation": "62c6642a55dfd9da",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Before continuing, compare this fingerprint with the server's expected identity."
     },
     "signinCredentialsHeld": {
       "source": "5113c4853839d923",
       "translation": "4b7c752874bb33aa",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "The credentials for this server have already been provided."
     },
     "signinUsername": {
       "source": "e3b89e9d33f88e52",
       "translation": "89335e64deac74db",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinPassword": {
@@ -2205,7 +2216,8 @@
       "translation": "e7cf3ef4f17c3999",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ],
       "identical": true,
       "note": "DownloadPulse's own catalog text (auth_required.*): the same as English in this language."
@@ -2215,25 +2227,32 @@
       "translation": "e7611f0537df5fc5",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
       ],
       "identical": true,
-      "note": "DownloadPulse's own catalog text (auth_required.*): the same as English in this language."
+      "note": "DownloadPulse's own catalog text (auth_required.*): the same as English in this language.",
+      "backTranslation": "Passphrase"
     },
     "signinKeySelect": {
       "source": "1f72c6e66c36163c",
       "translation": "c2c78cf740bb0afa",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Select key file"
     },
     "signinKeyReplace": {
       "source": "7f7cb75528895f24",
       "translation": "3fc2c91b724d907a",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinContinue": {
@@ -2241,7 +2260,8 @@
       "translation": "960a6a2f19732c93",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinVerifyContinue": {
@@ -2249,15 +2269,19 @@
       "translation": "026172dacad3ad99",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Verify and continue"
     },
     "signinAuthenticating": {
       "source": "a705b07515ab1c96",
       "translation": "f9e4bdfff4990fc0",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinVerifying": {
@@ -2265,7 +2289,8 @@
       "translation": "62483c13425cb5b9",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinSignInTo": {
@@ -2273,7 +2298,8 @@
       "translation": "70b4bfaacd94557d",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinFingerprintOf": {
@@ -2281,31 +2307,41 @@
       "translation": "3b17d49f05b54287",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "$ALGORITHM$ digital fingerprint"
     },
     "signinFailed": {
       "source": "b8620abc23f32e75",
       "translation": "7acfb774550d6811",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Authentication failed. Check the credentials and try again."
     },
     "signinChanged": {
       "source": "ce15e01a3162fb2f",
       "translation": "b50d77302bd4ceff",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "The authentication requirements have changed. Review the available method and try again."
     },
     "signinUsernameRequired": {
       "source": "fd932064226de9d5",
       "translation": "20150042c4d44e00",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinPasswordRequired": {
@@ -2313,7 +2349,8 @@
       "translation": "e134626aab714250",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyMissing": {
@@ -2321,7 +2358,8 @@
       "translation": "ab401c5a09a471c4",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyEmpty": {
@@ -2329,7 +2367,8 @@
       "translation": "d7bd61248b9d15b3",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyTooLarge": {
@@ -2337,7 +2376,8 @@
       "translation": "664962083027090d",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyInvalid": {
@@ -2345,7 +2385,8 @@
       "translation": "da170104f7190940",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "signinKeyUnreadable": {
@@ -2353,7 +2394,8 @@
       "translation": "6495019ff1292a41",
       "provenance": [
         "downloadpulse-catalog",
-        "ai-self-review"
+        "ai-self-review",
+        "ai-review"
       ]
     },
     "jobMoveLabel": {
@@ -2376,59 +2418,75 @@
     },
     "jobSigningIn": {
       "source": "5e858d72a925731c",
-      "translation": "998ef2db337729de",
+      "translation": "351123a046658209",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Register: 'del tuo accesso' addresses the user with informal 'tu'; the binding Italian register is impersonal/formal, and the extension's established sign-in wording is impersonal ('l'accesso effettuato'). Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "jobSignIn": {
       "source": "bfd402b2f6f38125",
       "translation": "70d3e53005427a47",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Sign in"
     },
     "signinGone": {
       "source": "721553edfd5a719b",
       "translation": "7228a47e7ca67507",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "This sign-in is no longer waiting."
     },
     "jobMoveRefused": {
       "source": "b29e518305f59500",
-      "translation": "c3f9ccee53e645e9",
+      "translation": "2da2b36300f05dfe",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Register: sentence-level instruction 'Riprova.' is informal 'tu' imperative; Italian messages in both catalogs use the impersonal 'Riprovare.' (e.g. auth_required.error.cancel_failed, 'Non ha funzionato. Riprovare.'). Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "signinElsewhere": {
       "source": "ee0b59381243a7d4",
-      "translation": "0c68dd10a62d7563",
+      "translation": "e79a4379cb67a5c0",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Register: 'Accedi' is an informal 'tu' imperative in an instruction sentence (register: impersonal forms). Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "signinInsecure": {
       "source": "cae2a8fe924daa99",
-      "translation": "80ae3f942472b5be",
+      "translation": "f8ac58441d87df78",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Wording/meaning: 'trasmettere un accesso' (transmit an access) is unidiomatic — what is not sent is the sign-in details; second sentence uses informal 'Accedi' (register). Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     },
     "signinNotSent": {
       "source": "3675b6577b53af2d",
-      "translation": "52040f9e996e22ee",
+      "translation": "73a1fa32758c2bb4",
       "provenance": [
         "ai-generated",
-        "ai-self-review"
-      ]
+        "ai-self-review",
+        "ai-review"
+      ],
+      "note": "1.0.16 independent translation review: Register and wording: informal 'il tuo' and 'Riprova.'; 'inviare il tuo accesso' (send your access) is unidiomatic. Corrected as an independent reviewer proposed; final wording re-reviewed by a separate context."
     }
   }
 }

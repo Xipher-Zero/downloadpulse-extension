@@ -1226,11 +1226,11 @@
     "description": "Popup download list: announced to screen readers after a download was moved in DownloadPulse's queue, e.g. 'movie.mkv moved to position 1 of 3'."
   },
   "jobSigningIn": {
-    "message": "Wacht tot je inlogt",
+    "message": "Wacht op uw aanmelding",
     "description": "State of a download that DownloadPulse holds until the person signs in to the server it downloads from (its app's 'Authentication Required')."
   },
   "jobSignIn": {
-    "message": "Inloggen",
+    "message": "Aanmelden",
     "description": "Button on such a download (tooltip and accessible name): opens the window to sign in."
   },
   "signinGone": {
@@ -1242,15 +1242,15 @@
     "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
   },
   "signinElsewhere": {
-    "message": "Log voor deze download in via DownloadPulse.",
+    "message": "Meld u voor deze download aan via DownloadPulse.",
     "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
   },
   "signinInsecure": {
-    "message": "Via deze verbinding kan een aanmelding niet veilig worden verstuurd. Log voor deze download in via DownloadPulse.",
+    "message": "Via deze verbinding kan een aanmelding niet veilig worden verstuurd. Meld u voor deze download aan via DownloadPulse.",
     "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
   },
   "signinNotSent": {
-    "message": "Je aanmelding kon niet worden verzonden. Probeer het opnieuw.",
+    "message": "Uw aanmelding kon niet worden verzonden. Probeer het opnieuw.",
     "description": "The sign-in window: the answer could not be sent (DownloadPulse unreachable or it failed)."
   }
 }
