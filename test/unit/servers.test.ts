@@ -54,7 +54,7 @@ const request = <T>(result: () => T) => {
 const connection = await import("../../src/shared/connection");
 const {saveConnection, servers, defaultServer, setDefaultServer, setServerOrder, renameServer, forgetConnection, forgetConnectionRefused, upgradeConnections,
   serverForId, revocationToken, token, successor} = connection;
-const consent = {version: 3, deviceName: false, at: 1};
+const consent = {version: 4, deviceName: false, at: 1};
 const reset = () => {
   for (const key of Object.keys(local.data)) delete local.data[key];
   for (const key of Object.keys(session.data)) delete session.data[key];

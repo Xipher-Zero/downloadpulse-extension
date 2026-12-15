@@ -55,6 +55,8 @@ const REFUSALS: Record<string, string> = {
   client_job_limit: "sendTooMany", source_too_large: "sendTooLarge", invalid_source: "sendInvalid",
   unsupported_source: "sendInvalid", source_kind_not_permitted: "sendInvalid", source_refused: "sendRefused",
   source_unavailable: "sendUnavailable", unauthorized: "sendNotConnected",
+  // AC-01: a secured connection that could not prove itself now -- nothing was sent.
+  not_secured: "sendNotSecured",
 };
 
 function base64(bytes: Uint8Array): string {

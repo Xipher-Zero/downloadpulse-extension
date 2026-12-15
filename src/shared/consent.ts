@@ -7,7 +7,9 @@
 // 3: browser downloads sent to DownloadPulse, with the page each came from (1.0.2's
 //    discloseDownloads, never asked again until now; review 2026-11-22), and the links
 //    item led by links in general (1.0.3).
-export const CONSENT_VERSION = 3;
+// 4: the sign-in window's answers, and the secured connection to DownloadPulse on this computer
+//    with what is never sent where it cannot be secured (AUDIT-1.0.16 AC-01, AC-08).
+export const CONSENT_VERSION = 4;
 const KEY = "consent";
 
 export interface Consent { version: number; deviceName: boolean; at: number }

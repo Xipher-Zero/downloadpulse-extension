@@ -53,6 +53,21 @@
   "popupCodeHint": {
     "message": "DownloadPulse affiche le même code. Ne choisissez « Connecter » que s’ils sont identiques."
   },
+  "popupCompareNumbers": {
+    "message": "Comparez ces nombres avec ceux de la fenêtre de DownloadPulse."
+  },
+  "popupNumbers": {
+    "message": "Nombres :"
+  },
+  "popupNumbersHint": {
+    "message": "Ne choisissez « Les codes correspondent » que si DownloadPulse affiche ces mêmes nombres. S’ils diffèrent, choisissez « Annuler »."
+  },
+  "popupCodesMatch": {
+    "message": "Les codes correspondent"
+  },
+  "popupApproveInWindow": {
+    "message": "Approuvez maintenant ce navigateur dans la fenêtre de DownloadPulse."
+  },
   "popupCancel": {
     "message": "Annuler"
   },
@@ -67,6 +82,21 @@
   },
   "popupBrowser": {
     "message": "Navigateur"
+  },
+  "popupSecureOffer": {
+    "message": "Sécurisez cette connexion pour que les identifiants de connexion, cookies et liens soient chiffrés jusqu’à DownloadPulse."
+  },
+  "popupSecureLost": {
+    "message": "DownloadPulse ne détient plus la sécurisation de cette connexion (par exemple après la restauration d’une sauvegarde de son côté), donc rien de ce qui serait chiffré ne lui est envoyé : ni téléchargements, ni vérifications de liens, ni identifiants de connexion. Sécurisez-la à nouveau."
+  },
+  "popupTrustInvalidHint": {
+    "message": "Ce navigateur ne peut pas vérifier sa connexion sécurisée à DownloadPulse, il n’y envoie donc rien. Choisissez « Se connecter à nouveau » pour établir une nouvelle connexion sécurisée, puis retirez l’ancienne dans DownloadPulse, sous Mon compte › Navigateurs connectés."
+  },
+  "popupSecureAction": {
+    "message": "Sécuriser la connexion"
+  },
+  "popupSensitiveWithheld": {
+    "message": "Les identifiants de connexion et cookies ne sont pas envoyés à ce DownloadPulse depuis ce navigateur. Mettez à jour DownloadPulse sur cet ordinateur ou connectez-vous en HTTPS."
   },
   "failureUnreachable": {
     "message": "Ce serveur est injoignable. Vérifiez l’adresse et que DownloadPulse est en cours d’exécution."
@@ -155,6 +185,9 @@
   },
   "sendInvalid": {
     "message": "DownloadPulse ne peut pas télécharger ce lien."
+  },
+  "sendNotSecured": {
+    "message": "Non envoyé : cette connexion à DownloadPulse doit être sécurisée à nouveau. Ouvrez la fenêtre contextuelle de l’extension pour la sécuriser."
   },
   "sendRefused": {
     "message": "DownloadPulse a refusé ce téléchargement."
@@ -363,6 +396,9 @@
   "popupUnreachable": {
     "message": "DownloadPulse injoignable"
   },
+  "popupTrustInvalid": {
+    "message": "Impossible de vérifier la connexion sécurisée"
+  },
   "popupConnectionDetails": {
     "message": "Détails de la connexion"
   },
@@ -508,7 +544,7 @@
     "message": "Choisissez le DownloadPulse auquel ce navigateur envoie ses téléchargements."
   },
   "localApproveHint": {
-    "message": "Après avoir choisi « Se connecter », approuvez ce navigateur dans l’onglet DownloadPulse qui s’ouvre."
+    "message": "Après avoir choisi « Se connecter », approuvez ce navigateur dans DownloadPulse : dans sa fenêtre ou dans l’onglet qui s’ouvre."
   },
   "remoteAddressHint": {
     "message": "Saisissez l’adresse de votre serveur DownloadPulse telle que vous l’ouvrez dans votre navigateur, par exemple $HOST$ ou $LAN$.",
@@ -643,6 +679,12 @@
   "discloseDownloads": {
     "message": "Si vous activez l’envoi des téléchargements du navigateur : l’adresse de chaque téléchargement, la page d’où il a été lancé et votre connexion à ce site (ses cookies pour cette adresse), afin que DownloadPulse puisse le télécharger comme le ferait ce navigateur. DownloadPulse les conserve uniquement en mémoire, jusqu’à la fin de ce téléchargement."
   },
+  "discloseSignIn": {
+    "message": "Si un téléchargement vous demande de vous connecter, ce que vous saisissez dans la fenêtre de connexion ouverte par ce navigateur est envoyé à DownloadPulse pour ce seul téléchargement. DownloadPulse le conserve uniquement en mémoire, et seulement jusqu’à ce que ce téléchargement se termine ou soit retiré."
+  },
+  "discloseSecured": {
+    "message": "Avec DownloadPulse sur cet ordinateur, vous sécurisez la connexion en vérifiant que les deux affichent les trois mêmes nombres. Les téléchargements, liens et identifiants de connexion que ce navigateur envoie ensuite sont chiffrés pour ce seul DownloadPulse. Les identifiants de connexion et les cookies des sites ne sont jamais envoyés à un DownloadPulse sur cet ordinateur qui ne peut pas sécuriser la connexion."
+  },
   "captureOfferTitle": {
     "message": "Envoyer les téléchargements à DownloadPulse ?"
   },
@@ -710,6 +752,9 @@
   "serverUnreachable": {
     "message": "Injoignable"
   },
+  "serverTrustInvalid": {
+    "message": "Non vérifié"
+  },
   "addServer": {
     "message": "Connecter un autre DownloadPulse"
   },
@@ -718,6 +763,12 @@
   },
   "failureTooMany": {
     "message": "Ce navigateur est déjà connecté à 3 serveurs DownloadPulse, le maximum possible. Déconnectez-en d’abord un dans les Paramètres."
+  },
+  "failureTrustFailed": {
+    "message": "La connexion sécurisée n’a pas pu être établie. Si les nombres ne correspondaient pas, un autre programme s’est peut-être interposé. Connectez-vous à nouveau."
+  },
+  "failureNotSecured": {
+    "message": "Cette connexion n’a pas pu prouver qu’elle est sécurisée. Sécurisez-la à nouveau dans la fenêtre contextuelle."
   },
   "optionsConnections": {
     "message": "Connexions :"

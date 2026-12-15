@@ -13,6 +13,7 @@ import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
+import {approveConnection, compareAndApprove} from "./fake-trust.mjs";
 import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const BUILT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
@@ -61,8 +62,8 @@ async function connect() {
   await popup.getByRole("button", {name: "Connect to DownloadPulse", exact: true}).click();
   await popup.getByRole("button", {name: "Agree and continue"}).click();
   await popup.getByRole("button", {name: "Connect", exact: true}).click();
-  await expect(popup.getByTestId("code")).toBeVisible();
-  dp.answer("approved");
+  // A DownloadPulse that secures the connection (AC-01): compared and approved as a person does.
+  await approveConnection(popup, dp, expect);
   await expect(popup.getByText("Send downloads to DownloadPulse?")).toBeVisible({timeout: 15_000});
   await popup.getByRole("button", {name: "Send them to DownloadPulse"}).click();
   await expect(popup.getByTestId("account")).toHaveText("Una", {timeout: 15_000});
@@ -82,7 +83,8 @@ const reachOk = () => worker.evaluate(async () => Object.entries(await chrome.st
 const carried = (server) => server.state.requests.filter((item) => item.authorization !== null || item.cookies > 0);
 
 test("a DownloadPulse that proves itself gets the sign-in; an impostor at its address later gets no token and no sign-in @ci", async () => {
-  await start();
+  // DownloadPulse on this computer gets a sign-in only over its secured connection (AC-01, D-T2): this one secures it.
+  await start({secure: true});
   await connect();
   // Proven at pairing, and known to prove itself from then on (kept with the token, not in chrome.storage).
   expect(dp.state.identityChecks.length).toBeGreaterThanOrEqual(1);
@@ -109,12 +111,19 @@ test("a DownloadPulse that proves itself gets the sign-in; an impostor at its ad
   expect(dp.state.jobs[0].body.cookies.map((cookie) => cookie.name)).toEqual(["SESSION"]);
   expect(dp.state.identityChecks.length).toBeGreaterThan(before);
   const submit = dp.state.requests.findLastIndex((item) => item.path === "/api/browser/v1/jobs" && item.method === "POST");
-  expect(dp.state.requests.slice(0, submit).findLast((item) => item.path !== "/api/browser/v1/jobs")?.path)
-    .toBe("/api/browser/v1/identity");
+  // Sealed (AC-01): nothing beside the envelope, its cookies inside it.
+  expect(dp.state.requests[submit]).toMatchObject({sent: ["sealed"], sealed: "jobs.submit", cookies: 1});
+  // The check made just before it (identity v2, by the trust key), then the single-use nonce its seal names.
+  expect(dp.state.requests.slice(0, submit).filter((item) => item.path !== "/api/browser/v1/jobs").slice(-2)
+    .map((item) => item.path)).toEqual(["/api/browser/v1/identity", "/api/browser/v1/trust/nonce"]);
+  expect(dp.state.trustRefusals).toEqual([]);
 
   // DownloadPulse stops; something else takes its address: first one that does not know the key,
   // then one with no identity route at all (as an older DownloadPulse would answer).
   const real = dp;
+  // What it holds of this connection's trust (kept on the token's row: DownloadPulse restarted still holds it).
+  const held = real.heldTrust();
+  expect(held).not.toBeNull();
   await real.close();
   await expect.poll(reachOk, {timeout: 20_000}).toBe(false);
   for (const options of [{identityToken: "dp_not-the-key"}, {identity: false}]) {
@@ -130,7 +139,7 @@ test("a DownloadPulse that proves itself gets the sign-in; an impostor at its ad
     await dp.close();
   }
   // DownloadPulse is back: it proves itself and everything goes on.
-  dp = await fakeDownloadPulse({port: LOCAL_PORT});
+  dp = await fakeDownloadPulse({port: LOCAL_PORT, secure: true, trust: held});
   await popup.reload();
   await expect.poll(reachOk, {timeout: 20_000}).toBe(true);
   expect(carried(dp).length).toBeGreaterThan(0);
@@ -149,6 +158,51 @@ test("a DownloadPulse before 1.0.8 keeps working, but a sign-in never goes to it
     .toBe("Bearer dp_fake-token");
   // It said nothing of proving itself: it is never asked (an older one has no such route).
   expect(dp.state.identityChecks).toEqual([]);
+});
+
+test("DownloadPulse on this computer that proves itself but cannot secure the connection never gets a sign-in (D-T2)", async () => {
+  // A DownloadPulse after 1.0.8 that takes links' cookies, with no secured connection (a server installation
+  // answering on loopback, or an older desktop application): it proves its identity, and gets the download --
+  // never the person's sign-in for it, and the popup says so.
+  await start();
+  await connect();
+  await expect(popup.getByTestId("secure-withheld")).toBeVisible({timeout: 15_000});
+  await expect(popup.getByTestId("secure-offer")).toBeHidden();
+  await signIn();
+  await download("big");
+  await expect.poll(() => dp.state.jobs.length, {timeout: 15_000}).toBe(1);
+  expect(dp.state.identityChecks.length).toBeGreaterThan(0);
+  expect(dp.state.jobs[0].body.source).toEqual({kind: "links", links: [`${site.base}/dl/big.bin`]});
+  expect(dp.state.jobs[0].body.cookies ?? []).toEqual([]);
+  expect(dp.state.requests.filter((item) => item.cookies > 0)).toEqual([]);
+});
+
+test("a connection made before it could be secured: Secure connection, compared and approved, then its sign-in goes sealed", async () => {
+  // Paired with a DownloadPulse that could not secure it; then it can (updated): the same connection, secured in place.
+  await start();
+  await connect();
+  await signIn();
+  await download("big");
+  await expect.poll(() => dp.state.jobs.length, {timeout: 15_000}).toBe(1);
+  expect(dp.state.jobs[0].body.cookies ?? []).toEqual([]);
+  dp.state.secure = true;
+  await popup.reload();
+  const offer = popup.getByTestId("secure-offer");
+  await expect(offer).toBeVisible({timeout: 15_000});
+  await offer.getByRole("button", {name: "Secure connection"}).click();
+  await compareAndApprove(popup, dp, expect);
+  await expect.poll(() => dp.heldTrust() !== null, {timeout: 15_000}).toBe(true);
+  // Secured: no longer offered, and the same connection (its token, its name) kept.
+  await expect(offer).toBeHidden({timeout: 15_000});
+  await expect(popup.getByTestId("account")).toHaveText("Una");
+  expect(dp.state.requests.filter((item) => item.path.startsWith("/api/browser/v1/pairings")
+    && !["/api/browser/v1/pairings", "/api/browser/v1/pairings/poll"].includes(item.path))).toEqual([]);
+  await download("pdf");
+  await expect.poll(() => dp.state.jobs.length, {timeout: 15_000}).toBe(2);
+  expect(dp.state.jobs[1].body.cookies.map((cookie) => cookie.name)).toEqual(["SESSION"]);
+  expect(dp.state.requests.findLast((item) => item.method === "POST" && item.path === "/api/browser/v1/jobs"))
+    .toMatchObject({sent: ["sealed"], sealed: "jobs.submit", cookies: 1});
+  expect(dp.state.trustRefusals).toEqual([]);
 });
 
 for (const path of ["@evil.example/x", "//evil.example/x", "/\\evil.example/x", "https://evil.example/x"]) {

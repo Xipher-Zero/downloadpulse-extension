@@ -53,6 +53,21 @@
   "popupCodeHint": {
     "message": "DownloadPulse aynı kodu gösterir. Bağla'yı yalnızca kodlar eşleşiyorsa seçin."
   },
+  "popupCompareNumbers": {
+    "message": "Bu sayıları DownloadPulse penceresindekilerle karşılaştırın."
+  },
+  "popupNumbers": {
+    "message": "Sayılar:"
+  },
+  "popupNumbersHint": {
+    "message": "“Kodlar eşleşiyor” düğmesini yalnızca DownloadPulse bu sayıların aynısını gösteriyorsa seçin. Sayılar farklıysa İptal'i seçin."
+  },
+  "popupCodesMatch": {
+    "message": "Kodlar eşleşiyor"
+  },
+  "popupApproveInWindow": {
+    "message": "Şimdi bu tarayıcıyı DownloadPulse penceresinde onaylayın."
+  },
   "popupCancel": {
     "message": "İptal"
   },
@@ -67,6 +82,21 @@
   },
   "popupBrowser": {
     "message": "Tarayıcı"
+  },
+  "popupSecureOffer": {
+    "message": "Oturumların, çerezlerin ve linklerin DownloadPulse'a şifreli olarak iletilmesi için bu bağlantıyı güvenli hale getirin."
+  },
+  "popupSecureLost": {
+    "message": "DownloadPulse artık bu bağlantının güvenliğini tutmuyor (örneğin orada bir yedek geri yüklendikten sonra), bu nedenle ona şifrelenecek hiçbir şey gönderilmez: ne indirmeler ne link denetimleri ne de oturumlar. Yeniden güvenli hale getirin."
+  },
+  "popupTrustInvalidHint": {
+    "message": "Bu tarayıcı DownloadPulse ile güvenli bağlantısını doğrulayamıyor, bu nedenle oraya hiçbir şey göndermiyor. Yeni bir güvenli bağlantı kurmak için “Yeniden bağlan” düğmesini seçin, ardından eskisini DownloadPulse'ta Hesabım › Bağlı tarayıcılar bölümünden kaldırın."
+  },
+  "popupSecureAction": {
+    "message": "Bağlantıyı güvenli hale getir"
+  },
+  "popupSensitiveWithheld": {
+    "message": "Oturumlar ve çerezler bu tarayıcıdan bu DownloadPulse'a gönderilmez. Bu bilgisayardaki DownloadPulse'ı güncelleyin veya HTTPS üzerinden bağlanın."
   },
   "failureUnreachable": {
     "message": "Bu sunucuya ulaşılamıyor. Adresi ve DownloadPulse'un çalıştığını kontrol edin."
@@ -155,6 +185,9 @@
   },
   "sendInvalid": {
     "message": "DownloadPulse bu bağlantıyı indiremiyor."
+  },
+  "sendNotSecured": {
+    "message": "Gönderilmedi: DownloadPulse ile bu bağlantının yeniden güvenli hale getirilmesi gerekiyor. Güvenli hale getirmek için uzantının açılır penceresini açın."
   },
   "sendRefused": {
     "message": "DownloadPulse bu indirmeyi reddetti."
@@ -363,6 +396,9 @@
   "popupUnreachable": {
     "message": "DownloadPulse'a ulaşılamıyor"
   },
+  "popupTrustInvalid": {
+    "message": "Güvenli bağlantı doğrulanamıyor"
+  },
   "popupConnectionDetails": {
     "message": "Bağlantı ayrıntıları"
   },
@@ -508,7 +544,7 @@
     "message": "Bu tarayıcının indirmelerini göndereceği DownloadPulse'ı seçin."
   },
   "localApproveHint": {
-    "message": "Bağlan'ı seçtikten sonra, açılan DownloadPulse sekmesinde bu tarayıcıyı onaylayın."
+    "message": "Bağlan'ı seçtikten sonra bu tarayıcıyı DownloadPulse'ta onaylayın: penceresinde veya açılan sekmede."
   },
   "remoteAddressHint": {
     "message": "DownloadPulse sunucunuzun adresini tarayıcınızda açtığınız biçimde girin, örneğin $HOST$ ya da $LAN$.",
@@ -643,6 +679,12 @@
   "discloseDownloads": {
     "message": "Tarayıcı indirmelerini göndermeyi açarsanız: her indirmenin adresi, başlatıldığı sayfa ve o sitedeki oturumunuz (sitenin o adres için çerezleri); böylece DownloadPulse onu bu tarayıcının yapacağı gibi indirebilir. DownloadPulse bunları yalnızca bellekte, o indirme bitene kadar tutar."
   },
+  "discloseSignIn": {
+    "message": "Bir indirme oturum açmanızı gerektirirse, bu tarayıcının açtığı oturum açma penceresine yazdıklarınız yalnızca o indirme için DownloadPulse'a gider. DownloadPulse bunu yalnızca bellekte ve yalnızca o indirme bitene veya kaldırılana kadar tutar."
+  },
+  "discloseSecured": {
+    "message": "Bu bilgisayardaki DownloadPulse ile, ikisinin de aynı üç sayıyı gösterdiğini kontrol ederek bağlantıyı güvenli hale getirirsiniz. Bu tarayıcının bundan sonra gönderdiği indirmeler, linkler ve oturumlar yalnızca o DownloadPulse için şifrelenir. Oturumlar ve site çerezleri, bu bilgisayarda bağlantıyı güvenli hale getiremeyen bir DownloadPulse'a asla gönderilmez."
+  },
   "captureOfferTitle": {
     "message": "İndirmeler DownloadPulse'a gönderilsin mi?"
   },
@@ -710,6 +752,9 @@
   "serverUnreachable": {
     "message": "Ulaşılamıyor"
   },
+  "serverTrustInvalid": {
+    "message": "Doğrulanmadı"
+  },
   "addServer": {
     "message": "Başka bir DownloadPulse bağla"
   },
@@ -718,6 +763,12 @@
   },
   "failureTooMany": {
     "message": "Bu tarayıcı zaten izin verilen en fazla sayıda, yani 3 DownloadPulse sunucusuna bağlı. Önce Ayarlar'dan birinin bağlantısını kesin."
+  },
+  "failureTrustFailed": {
+    "message": "Güvenli bağlantı tamamlanamadı. Sayılar eşleşmediyse araya başka bir program girmiş olabilir. Yeniden bağlanın."
+  },
+  "failureNotSecured": {
+    "message": "Bu bağlantı güvenli olduğunu kanıtlayamadı. Açılır pencerede yeniden güvenli hale getirin."
   },
   "optionsConnections": {
     "message": "Bağlantılar:"

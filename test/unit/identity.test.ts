@@ -74,7 +74,9 @@ test("a pairing whose approval page is off the server is refused before any tab 
   }
 });
 
-test("a sign-in goes to DownloadPulse on this computer only when it proves its identity; a server's is unchanged", async () => {
+// AUDIT-1.0.16 AC-01 (D-T2): on this computer, a sign-in goes only over the secured connection -- the
+// older identity proof alone no longer suffices (the secured case: trust.test.ts, and the AC-01 relay proof).
+test("a sign-in goes to DownloadPulse on this computer only over its secured connection; a server's is unchanged", async () => {
   const real = globalThis.fetch;
   const session = (identity: boolean) => async () => new Response(JSON.stringify({protocol: "downloadpulse.browser/1",
     token: {id: "tok-1", label: "L"}, account: {display_name: "Una"},
@@ -86,7 +88,8 @@ test("a sign-in goes to DownloadPulse on this computer only when it proves its i
       (await readSession("http://127.0.0.1:8095", "dp_t")).referrer], [false, true]);
     assert.equal((await readSession("https://dp.example.com", "dp_t")).videoCookies, true);
     globalThis.fetch = session(true);
-    assert.equal((await readSession("http://127.0.0.1:8095", "dp_t")).videoCookies, true);
+    assert.equal((await readSession("http://127.0.0.1:8095", "dp_t")).videoCookies, false);
+    assert.equal((await readSession("https://dp.example.com", "dp_t")).videoCookies, true);
   } finally {
     globalThis.fetch = real;
   }

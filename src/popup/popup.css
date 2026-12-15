@@ -323,6 +323,9 @@ input[type="text"]:focus-visible, input[type="number"]:focus-visible { outline: 
 .dp-conn__status[data-reach="ok"] .dp-conn__dot { background: var(--dp-state-success); }
 .dp-conn__status[data-reach="unreachable"] { color: var(--dp-state-caution); }
 .dp-conn__status[data-reach="unreachable"] .dp-conn__dot { background: var(--dp-state-caution); }
+/* A secured connection that cannot be verified (AC-01): red, never the caution of "unreachable". */
+.dp-conn__status[data-reach="trust"] { color: var(--dp-state-error); }
+.dp-conn__status[data-reach="trust"] .dp-conn__dot { background: var(--dp-state-error); }
 /* Collapsed, the chevron points along the line (right; left in a right-to-left language); open, down. */
 .dp-conn__toggle svg { transition: transform .14s ease; }
 :root[dir="rtl"] .dp-conn__toggle svg { transform: scaleX(-1); }
@@ -502,8 +505,10 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
 .dp-conn__dot--server, .dp-server__dot { inline-size: 8px; block-size: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--dp-state-caution); }
 :is(.dp-conn__dot--server, .dp-server__dot)[data-reach="ok"] { background: var(--dp-state-success); }
 :is(.dp-conn__dot--server, .dp-server__dot)[data-reach="unreachable"] { background: var(--dp-state-error); }
+:is(.dp-conn__dot--server, .dp-server__dot)[data-reach="trust"] { background: var(--dp-state-error); }
 .dp-conn__status[data-reach] .dp-conn__dot--server[data-reach="ok"] { background: var(--dp-state-success); }
 .dp-conn__status[data-reach] .dp-conn__dot--server[data-reach="unreachable"] { background: var(--dp-state-error); }
+.dp-conn__status[data-reach] .dp-conn__dot--server[data-reach="trust"] { background: var(--dp-state-error); }
 .dp-conn__status[data-reach] .dp-conn__dot--server[data-reach="checking"] { background: var(--dp-state-caution); }
 /* A server downloading now: its dot breathes as the toolbar icon does (2 s, down to 30%); the
    phase comes from the clock (popup.ts breathe), so a redrawn dot carries on. */

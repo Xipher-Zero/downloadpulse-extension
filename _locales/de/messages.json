@@ -53,6 +53,21 @@
   "popupCodeHint": {
     "message": "DownloadPulse zeigt denselben Code an. Wählen Sie „Verbinden“ nur, wenn beide übereinstimmen."
   },
+  "popupCompareNumbers": {
+    "message": "Vergleichen Sie diese Zahlen mit denen im DownloadPulse-Fenster."
+  },
+  "popupNumbers": {
+    "message": "Zahlen:"
+  },
+  "popupNumbersHint": {
+    "message": "Wählen Sie „Codes stimmen überein“ nur, wenn DownloadPulse dieselben Zahlen anzeigt. Wenn sie abweichen, wählen Sie „Abbrechen“."
+  },
+  "popupCodesMatch": {
+    "message": "Codes stimmen überein"
+  },
+  "popupApproveInWindow": {
+    "message": "Bestätigen Sie diesen Browser jetzt im DownloadPulse-Fenster."
+  },
   "popupCancel": {
     "message": "Abbrechen"
   },
@@ -67,6 +82,21 @@
   },
   "popupBrowser": {
     "message": "Browsername"
+  },
+  "popupSecureOffer": {
+    "message": "Sichern Sie diese Verbindung, damit Anmeldungen, Cookies und Links verschlüsselt zu DownloadPulse übertragen werden."
+  },
+  "popupSecureLost": {
+    "message": "Bei DownloadPulse ist diese Verbindung nicht mehr gesichert (zum Beispiel, nachdem dort ein Backup wiederhergestellt wurde), daher wird nichts dorthin gesendet, was verschlüsselt würde: keine Downloads, Linkprüfungen oder Anmeldungen. Sichern Sie sie erneut."
+  },
+  "popupTrustInvalidHint": {
+    "message": "Dieser Browser kann seine sichere Verbindung zu DownloadPulse nicht überprüfen und sendet deshalb nichts dorthin. Wählen Sie „Erneut verbinden“, um eine neue sichere Verbindung herzustellen, und entfernen Sie dann die alte in DownloadPulse unter Mein Konto › Verbundene Browser."
+  },
+  "popupSecureAction": {
+    "message": "Verbindung sichern"
+  },
+  "popupSensitiveWithheld": {
+    "message": "Anmeldungen und Cookies werden von diesem Browser nicht an dieses DownloadPulse gesendet. Aktualisieren Sie DownloadPulse auf diesem Computer oder verbinden Sie sich über HTTPS."
   },
   "failureUnreachable": {
     "message": "Dieser Server ist nicht erreichbar. Prüfen Sie die Adresse und ob DownloadPulse läuft."
@@ -155,6 +185,9 @@
   },
   "sendInvalid": {
     "message": "DownloadPulse kann diesen Link nicht herunterladen."
+  },
+  "sendNotSecured": {
+    "message": "Nicht gesendet: Diese Verbindung zu DownloadPulse muss erneut gesichert werden. Öffnen Sie das Pop-up der Erweiterung, um sie zu sichern."
   },
   "sendRefused": {
     "message": "DownloadPulse hat diesen Download abgelehnt."
@@ -363,6 +396,9 @@
   "popupUnreachable": {
     "message": "DownloadPulse nicht erreichbar"
   },
+  "popupTrustInvalid": {
+    "message": "Sichere Verbindung nicht überprüfbar"
+  },
   "popupConnectionDetails": {
     "message": "Verbindungsdetails"
   },
@@ -508,7 +544,7 @@
     "message": "Wählen Sie das DownloadPulse, an das dieser Browser seine Downloads sendet."
   },
   "localApproveHint": {
-    "message": "Nachdem Sie „Verbinden“ gewählt haben, bestätigen Sie diesen Browser im sich öffnenden DownloadPulse-Tab."
+    "message": "Nachdem Sie „Verbinden“ gewählt haben, bestätigen Sie diesen Browser in DownloadPulse: in dessen Fenster oder im sich öffnenden Tab."
   },
   "remoteAddressHint": {
     "message": "Geben Sie die Adresse Ihres DownloadPulse-Servers so ein, wie Sie ihn im Browser öffnen, zum Beispiel $HOST$ oder $LAN$.",
@@ -643,6 +679,12 @@
   "discloseDownloads": {
     "message": "Wenn Sie das Senden von Browser-Downloads einschalten: die Adresse jedes Downloads, die Seite, auf der er gestartet wurde, und Ihre Anmeldung auf dieser Website (deren Cookies für diese Adresse), damit DownloadPulse ihn so herunterladen kann, wie dieser Browser es würde. DownloadPulse behält sie nur im Arbeitsspeicher, bis dieser Download endet."
   },
+  "discloseSignIn": {
+    "message": "Wenn ein Download eine Anmeldung von Ihnen verlangt, geht das, was Sie in das Anmeldefenster eingeben, das dieser Browser öffnet, nur für diesen einen Download an DownloadPulse. DownloadPulse behält es nur im Arbeitsspeicher und nur, bis dieser Download endet oder entfernt wird."
+  },
+  "discloseSecured": {
+    "message": "Bei DownloadPulse auf diesem Computer sichern Sie die Verbindung, indem Sie prüfen, ob beide dieselben drei Zahlen anzeigen. Die Downloads, Links und Anmeldungen, die dieser Browser danach sendet, werden allein für dieses DownloadPulse verschlüsselt. Anmeldungen und Website-Cookies werden niemals an ein DownloadPulse auf diesem Computer gesendet, das die Verbindung nicht sichern kann."
+  },
   "captureOfferTitle": {
     "message": "Downloads an DownloadPulse senden?"
   },
@@ -710,6 +752,9 @@
   "serverUnreachable": {
     "message": "Nicht erreichbar"
   },
+  "serverTrustInvalid": {
+    "message": "Nicht überprüft"
+  },
   "addServer": {
     "message": "Weiteres DownloadPulse verbinden"
   },
@@ -718,6 +763,12 @@
   },
   "failureTooMany": {
     "message": "Dieser Browser ist bereits mit 3 DownloadPulse-Servern verbunden, dem Maximum. Trennen Sie zuerst einen davon in den Optionen."
+  },
+  "failureTrustFailed": {
+    "message": "Die sichere Verbindung konnte nicht hergestellt werden. Wenn die Zahlen nicht übereinstimmten, befindet sich möglicherweise ein anderes Programm dazwischen. Verbinden Sie sich erneut."
+  },
+  "failureNotSecured": {
+    "message": "Diese Verbindung konnte nicht nachweisen, dass sie gesichert ist. Sichern Sie sie im Pop-up erneut."
   },
   "optionsConnections": {
     "message": "Verbindungen:"

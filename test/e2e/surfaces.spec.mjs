@@ -7,6 +7,7 @@ import {mkdtemp, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
+import {approveConnection} from "./fake-trust.mjs";
 import {fakeSite, TORRENT, NZB} from "./fake-site.mjs";
 import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
@@ -46,14 +47,18 @@ async function personClick(page, x, y) {
   await page.mouse.click(x, y);
 }
 
-async function connect() {
+/**
+ * ``secure``: this DownloadPulse on this computer secures the connection (AC-01), compared and approved
+ * as a person does -- a video's sign-in goes to DownloadPulse on this computer only over that (D-T2).
+ */
+async function connect({secure = false} = {}) {
+  dp.state.secure = secure;
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${extensionId}/popup/popup.html`);
   await popup.getByRole("button", {name: "Connect to DownloadPulse", exact: true}).click();
   await popup.getByRole("button", {name: "Agree and continue"}).click();
   await popup.getByRole("button", {name: "Connect", exact: true}).click();
-  await expect(popup.getByTestId("code")).toBeVisible();
-  dp.answer("approved");
+  await approveConnection(popup, dp, expect);
   // Newly connected: browser downloads are offered once (1.0.2); these tests send by hand.
   await popup.getByRole("button", {name: "Not now"}).click({timeout: 15_000});
   await expect(popup.getByTestId("account")).toHaveText("Una", {timeout: 15_000});
@@ -578,7 +583,7 @@ test("the video button sends the page's own address @ci", async () => {
 });
 
 test("a video goes with the person's sign-in on its site: that address's cookies only, never another site's", async () => {
-  await connect();
+  await connect({secure: true});
   await context.addCookies([
     {name: "site_session", value: "signed-in", url: site.base},
     {name: "elsewhere", value: "not-this-site", domain: "other.example", path: "/"},
@@ -601,10 +606,13 @@ test("a video goes with the person's sign-in on its site: that address's cookies
   expect(sent.cookies[0]).toMatchObject({value: "signed-in", domain: new URL(site.base).hostname, path: "/", expires: null});
   // Never in the request's identity: the cookies go beside the source, not in it.
   expect(JSON.stringify(sent.source)).not.toContain("signed-in");
+  // And only sealed: to DownloadPulse on this computer over its secured connection, nothing beside the envelope (D-T2).
+  expect(dp.state.requests.findLast((item) => item.method === "POST" && item.path === "/api/browser/v1/jobs"))
+    .toMatchObject({sent: ["sealed"], sealed: "jobs.submit", cookies: 1});
 });
 
 test("a single-page site's video is sent at its current address, not the one the page loaded with (2026-11-19)", async () => {
-  await connect();
+  await connect({secure: true});
   await context.addCookies([{name: "site_session", value: "signed-in", url: site.base}]);
   const page = await sitePage();
   // As YouTube: loaded at one address, then moved to the video's in place (no new document).
@@ -625,7 +633,7 @@ test("no cookies when switched off, nor to a DownloadPulse that doesn't say it t
   // An older DownloadPulse (no capability), as its session says when this browser connects:
   // what it takes is kept from that answer (connection.ts), not read again for each send.
   dp.state.videoCookies = false;
-  const popup = await connect();
+  const popup = await connect({secure: true});
   await context.addCookies([{name: "site_session", value: "signed-in", url: site.base}]);
   const page = await sitePage();
   const sendVideo = async () => {

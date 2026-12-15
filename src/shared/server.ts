@@ -4,6 +4,9 @@
 // token; DebridPulse BROWSER_CLIENT.md §4), has a timeout, and fails typed.
 
 import {freshNonce, identityProof, knownIdentity, rememberIdentity} from "./identity";
+import {
+  everSecured, identifier, identityProof as trustProof, keptTrust, seal, trustOrigin, verifiedAnswer, type Trust,
+} from "./trust";
 
 // The pairing protocol, by the name the server gives it: DownloadPulse 1.0.0
 // names it downloadpulse.browser/1; the same protocol was debridpulse.browser/1
@@ -62,7 +65,10 @@ export type Failure =
   | "unreachable" | "certificate" | "not_downloadpulse" | "too_old" | "denied" | "expired"
   | "permission" | "unauthorized" | "failed" | "https_only" | "insecure_refused" | "blocked" | "setup_incomplete"
   // This browser is connected to as many servers as it may be (WS-X1).
-  | "too_many";
+  | "too_many"
+  // AC-01: a secure pairing's verification failed (the numbers' exchange did not complete as it
+  // must -- another program may be in between); and a secured connection that cannot prove itself now.
+  | "trust_failed" | "not_secured";
 
 export class ServerError extends Error {
   constructor(public readonly failure: Failure, message = failure) {
@@ -218,14 +224,15 @@ function forgetProofs(origin: string): void {
  */
 export async function proveIdentity(origin: string, browserToken: string, fresh = false): Promise<boolean> {
   const known = await knownIdentity(origin, browserToken);
-  if (!known) return false;
-  const key = `${origin} ${known.digest}`;
+  const trust = await keptTrust(origin, browserToken);
+  if (!known && !trust) return false;
+  const key = `${origin} ${known?.digest ?? trust!.tokenDigest}`;
   const kept = proven.get(key);
   if (!fresh && kept && Date.now() - kept.at < PROOF_MS) {
     await kept.check;
     return true;
   }
-  const check = challenge(origin, known.tokenId, browserToken);
+  const check = challenge(origin, known?.tokenId ?? trust!.tokenId, browserToken, trust);
   proven.set(key, {at: Date.now(), check});
   try {
     await check;
@@ -236,23 +243,106 @@ export async function proveIdentity(origin: string, browserToken: string, fresh 
   return true;
 }
 
+/**
+ * Servers whose secured connection is proven now (AC-01: identity v2, by the trust key), and those
+ * whose DownloadPulse no longer holds the connection's trust (a restored backup: it proves itself
+ * only the older way). Only a proven secured connection is ever sent anything sensitive; a lost one
+ * is offered "Secure connection" again and sends nothing sensitive until then.
+ */
+const securedNow = new Map<string, number>();
+const trustLost = new Set<string>();
+
 /** One identity check: a fresh nonce, no credential; anything but the right proof is refused. */
-async function challenge(origin: string, tokenId: string, browserToken: string): Promise<void> {
+async function challenge(origin: string, tokenId: string, browserToken: string, trust: Trust | null): Promise<void> {
   const nonce = freshNonce();
   const response = await request(origin, IDENTITY_PATH, {
     method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({token_id: tokenId, nonce, origin}),
   });
   // A sign-in demanded in front of it (an Authelia and the like) is named so, as for any request.
   if ([401, 403, 407].includes(response.status)) throw new ServerError("blocked");
-  let proof: unknown;
+  let body: Record<string, unknown> = {};
   try {
-    proof = response.ok ? (await json(response))["proof"] : undefined;
+    body = response.ok ? await json(response) : {};
   } catch {
-    proof = undefined;
+    body = {};
   }
+  const proof = body["proof"];
+  if (trust) {
+    // A secured connection: only its trust key's proof, at its epoch, proves it.
+    if (body["identity"] === 2 && body["epoch"] === trust.epoch
+        && proof === (await trustProof(trust, trustOrigin(origin), nonce))) {
+      securedNow.set(origin, Date.now());
+      trustLost.delete(origin);
+      return;
+    }
+    securedNow.delete(origin);
+    // DownloadPulse that no longer holds this connection's trust (restored from a backup) proves
+    // itself the older way: ordinary use only, until its person secures it again.
+    if (typeof proof === "string" && proof === (await identityProof(browserToken, nonce, origin))) {
+      trustLost.add(origin);
+      return;
+    }
+    // Something answers as a secured DownloadPulse but cannot prove this connection -- its trust at
+    // another epoch (an upgrade this browser never completed, review G9-R F1), or a proof that is
+    // not this trust key's: nothing is sent, and it is named so (``trust_failed``: "can't be
+    // verified", Connect again), never "unreachable", which it is not. Never a plaintext fallback.
+    if (body["identity"] === 2) throw new ServerError("trust_failed");
+    throw new ServerError("unreachable");
+  }
+  // A connection this browser never secured, which DownloadPulse holds secured (an upgrade whose
+  // completion never arrived, G9-R NF-1): the same failure, and nothing sent.
+  if (body["identity"] === 2) throw new ServerError("trust_failed");
   if (typeof proof !== "string" || proof !== (await identityProof(browserToken, nonce, origin))) {
     throw new ServerError("unreachable");
   }
+}
+
+/** Whether ``origin``'s DownloadPulse no longer holds this connection's trust (secure it again). */
+export function secureLost(origin: string): boolean {
+  return trustLost.has(origin);
+}
+
+/**
+ * ``origin``'s secured connection for ``browserToken``, proven now (a fresh v2 proof); null when the
+ * connection was never secured. A connection once secured whose DownloadPulse cannot prove it now
+ * throws ``not_secured``: nothing sensitive goes to it, sealed or not -- never a plaintext fallback.
+ */
+export async function securedConnection(origin: string, browserToken: string): Promise<Trust | null> {
+  const trust = await keptTrust(origin, browserToken);
+  if (!trust) return null;
+  await proveIdentity(origin, browserToken, true);
+  if (!securedNow.has(origin)) throw new ServerError("not_secured");
+  return trust;
+}
+
+/** A single-use nonce DownloadPulse issued for one sealed request (AC-01 P3). */
+async function issuedNonce(origin: string, browserToken: string): Promise<string> {
+  const response = await request(origin, "/api/browser/v1/trust/nonce", {
+    method: "POST", headers: {...authorized(browserToken), "X-DP-Nonce": identifier()}});
+  if (response.status === 401) throw await tokenRefused(response);
+  if (!response.ok) throw new ServerError("not_secured");
+  const nonce = (await json(response))["nonce"];
+  if (typeof nonce !== "string") throw new ServerError("not_secured");
+  return nonce;
+}
+
+/**
+ * ``body`` to ``path`` sealed to the secured connection (the whole body, nothing beside it),
+ * with this request's own nonce for DownloadPulse's authenticated answer. The ``nonce`` returned
+ * is what that answer is bound to: this request's own nonce and the issued nonce its seal names
+ * (``<own>.<issued>``), so an answer to one sealed request never verifies for another, whatever
+ * travels beside it (AC-01 LI-A).
+ */
+async function sealedPost(origin: string, browserToken: string, trust: Trust, path: string, op: string, body: unknown,
+                          resource = "", timeout = TIMEOUT_MS, fence?: Fence): Promise<{response: Response; nonce: string}> {
+  const issued = await issuedNonce(origin, browserToken);
+  const envelope = await seal(trust, body, op, trustOrigin(origin), issued, `POST ${path}`, resource);
+  const nonce = identifier();
+  const response = await request(origin, path, {
+    method: "POST", headers: {...authorized(browserToken), "Content-Type": "application/json", "X-DP-Nonce": nonce},
+    body: JSON.stringify({sealed: resource ? {...envelope, resource} : envelope}),
+  }, timeout, fence);
+  return {response, nonce: `${nonce}.${issued}`};
 }
 
 /**
@@ -328,9 +418,22 @@ export interface PairingStart {
   interval: number;
 }
 
-export async function startPairing(origin: string, clientName: string): Promise<PairingStart> {
+/** DownloadPulse's answer to a secure pairing's start (AC-01): its commitment, compared in its window. */
+export interface SecureStart {
+  device_code: string; transaction_id: string; from_device: string; commitment: string;
+  expires_in: number; interval: number;
+}
+
+/**
+ * Start a pairing. With ``enroll`` (a Matrix start, trust.ts) DownloadPulse on this computer that
+ * pairs securely answers with its commitment (``secure``); any other -- an older one, a server
+ * installation -- pairs as before, with its approval page.
+ */
+export async function startPairing(origin: string, clientName: string, enroll?: unknown):
+    Promise<PairingStart | {secure: SecureStart}> {
   const response = await request(origin, "/api/browser/v1/pairings", {
-    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({client_name: clientName}),
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({client_name: clientName, ...(enroll ? {enroll} : {})}),
   });
   // A current DownloadPulse admits this request from an extension, with no
   // credential. An older one refuses it before any route: Forbidden origin
@@ -346,6 +449,17 @@ export async function startPairing(origin: string, clientName: string): Promise<
     throw new ServerError("failed");
   }
   const body = await json(response);
+  const secure = body["enroll"] as Record<string, unknown> | undefined;
+  if (enroll && secure && typeof secure === "object") {
+    if (!speaks(body["protocol"]) || typeof body["device_code"] !== "string" || secure["trust"] !== 1
+        || typeof secure["transaction_id"] !== "string" || typeof secure["from_device"] !== "string"
+        || typeof secure["commitment"] !== "string") {
+      throw new ServerError("trust_failed");
+    }
+    return {secure: {device_code: body["device_code"], transaction_id: secure["transaction_id"],
+      from_device: secure["from_device"], commitment: secure["commitment"],
+      expires_in: Number(body["expires_in"]) || 600, interval: Math.max(2, Number(body["interval"]) || 2)}};
+  }
   if (!speaks(body["protocol"]) || typeof body["device_code"] !== "string" || typeof body["user_code"] !== "string"
       || typeof body["verification_path"] !== "string") {
     throw new ServerError("too_old");
@@ -358,6 +472,22 @@ export async function startPairing(origin: string, clientName: string): Promise<
     approval_url: approval,
     expires_in: Number(body["expires_in"]) || 600, interval: Math.max(2, Number(body["interval"]) || 2),
   };
+}
+
+/**
+ * One step of a secure pairing or of securing a connection (AC-01): its JSON answer. With
+ * ``browserToken``, the connection's own request (its upgrade), proven as every request is.
+ */
+export async function trustStep(origin: string, path: string, body: unknown, browserToken?: string):
+    Promise<Record<string, unknown>> {
+  const response = await request(origin, path, {
+    method: "POST", headers: {"Content-Type": "application/json", ...(browserToken ? authorized(browserToken) : {})},
+    body: JSON.stringify(body),
+  });
+  if (response.status === 401 && browserToken) throw await tokenRefused(response);
+  if (response.status === 404 && !browserToken) return {status: "expired"};
+  if (!response.ok) throw new ServerError(response.status === 409 ? "too_old" : "failed");
+  return json(response);
 }
 
 export type PollAnswer =
@@ -403,6 +533,10 @@ export interface Session {
    * the popup shows what the job listing says, as before.
    */
   telemetry: boolean;
+  /** Whether this DownloadPulse (on this computer) secures a connection (capabilities.trust, AC-01). */
+  trust: boolean;
+  /** Whether this connection is secured: its trust kept here (trust.ts), and held by DownloadPulse. */
+  secured: boolean;
 }
 
 /** The server's own account of this token: how a pairing is verified (L19). */
@@ -418,14 +552,21 @@ export async function readSession(origin: string, token: string): Promise<Sessio
   const capabilities = (body["capabilities"] ?? {}) as Record<string, unknown>;
   const tokenId = String(token_["id"] ?? "");
   // A DownloadPulse that proves its identity (1.0.8) is asked to before this token goes to it again.
+  // Kept for a secured connection too (AC-01, review S7): an older build of this extension, if it is
+  // ever put back, then still asks for that proof -- which DownloadPulse refuses for a secured
+  // connection -- and so sends it nothing.
   const identity = Number(capabilities["identity"]) >= 1 && Boolean(tokenId);
   await rememberIdentity(origin, token, identity ? tokenId : null);
+  const held = await everSecured(origin, token);
   return {token: {id: tokenId, label: String(token_["label"] ?? "")},
     account: {display_name: String(account["display_name"] ?? "")}, appearance: body["appearance"],
     // Only a DownloadPulse that says it takes the links' cookies (or referrer) is ever sent them:
     // an older one refuses a field it does not know. A sign-in goes to DownloadPulse on this
-    // computer only when it proves its identity (1.0.8): anything else may be listening there.
-    videoCookies: takesForLinks(capabilities["cookies"]) && (identity || !isLocal(origin)),
+    // computer only over its secured connection (AC-01, D-T2/D-T8): never in the clear on loopback,
+    // where anything may be listening.
+    videoCookies: takesForLinks(capabilities["cookies"]) && (held || !isLocal(origin)),
+    // Secured: kept here, and DownloadPulse says so too (a restored DownloadPulse holds no trust).
+    trust: Number(capabilities["trust"]) >= 1, secured: held && capabilities["secured"] === true,
     referrer: takesForLinks(capabilities["referrer"]),
     submissionIntent: Number(capabilities["submission_intent"]) >= 1,
     telemetry: Number(capabilities["telemetry"]) >= 1,
@@ -463,27 +604,52 @@ export type Submitted = {ok: true; id: string} | {ok: false; code: string; retry
 /** One submission under one idempotency key (DebridPulse BROWSER_CLIENT.md §2a). */
 export async function submitJob(origin: string, browserToken: string, key: string, source: Source,
                                 displayName = "", cookies: Cookie[] = [], referrer = ""): Promise<Submitted> {
-  // A sign-in goes only to a server that proves its identity now, if it ever said it does; and to
-  // DownloadPulse on this computer only when it does (1.0.8): never to whatever else may listen there.
-  if (cookies.length && !(await proveIdentity(origin, browserToken, true)) && isLocal(origin)) cookies = [];
+  // A secured connection (AC-01): the whole submission sealed -- links, files, page, cookies -- or,
+  // when it cannot prove itself now, nothing at all (never a plaintext fallback).
+  let trust: Trust | null;
+  try {
+    trust = await securedConnection(origin, browserToken);
+  } catch (error) {
+    if (error instanceof ServerError && error.failure === "not_secured") return {ok: false, code: "not_secured", retryable: false};
+    throw error;
+  }
+  // A sign-in goes over HTTPS, or to DownloadPulse on this computer only over its secured
+  // connection (D-T2, D-T8): never in the clear on loopback, whatever answers there.
+  if (cookies.length && !trust && isLocal(origin)) cookies = [];
+  // Elsewhere, a server that said it proves its identity proves it now, or nothing is sent (1.0.8).
+  if (cookies.length && !trust) await proveIdentity(origin, browserToken, true);
   const scopes = source.kind === "links" ? source.acquisition_scopes : undefined;
   const grouping = source.kind === "links" ? source.grouping : undefined;
   const sent = source.kind === "links" ? {kind: "links", links: source.links} : source;
-  const response = await request(origin, "/api/browser/v1/jobs", {
-    method: "POST",
-    headers: {"Content-Type": "application/json", Authorization: `Bearer ${browserToken}`},
-    body: JSON.stringify({idempotency_key: key, source: sent,
-      ...(displayName ? {display_name: displayName.slice(0, 256)} : {}),
-      ...(cookies.length ? {cookies} : {}), ...(referrer ? {referrer} : {}),
-      ...(scopes && Object.keys(scopes).length ? {acquisition_scopes: scopes} : {}),
-      ...(grouping ? {grouping} : {})}),
-  }, source.kind === "links" || source.kind === "magnet" ? TIMEOUT_MS : UPLOAD_TIMEOUT_MS);
+  const body = {idempotency_key: key, source: sent,
+    ...(displayName ? {display_name: displayName.slice(0, 256)} : {}),
+    ...(cookies.length ? {cookies} : {}), ...(referrer ? {referrer} : {}),
+    ...(scopes && Object.keys(scopes).length ? {acquisition_scopes: scopes} : {}),
+    ...(grouping ? {grouping} : {})};
+  const timeout = source.kind === "links" || source.kind === "magnet" ? TIMEOUT_MS : UPLOAD_TIMEOUT_MS;
+  const path = "/api/browser/v1/jobs";
+  let nonce = "";
+  let response: Response;
+  if (trust) {
+    ({response, nonce} = await sealedPost(origin, browserToken, trust, path, "jobs.submit", body, "", timeout));
+  } else {
+    response = await request(origin, path, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", Authorization: `Bearer ${browserToken}`},
+      body: JSON.stringify(body),
+    }, timeout);
+  }
   if (response.ok) {
     let id = "";
     try {
-      const body = (await response.json()) as {id?: unknown};
-      id = typeof body.id === "string" ? body.id : "";
+      let answer: unknown = await response.json();
+      // DownloadPulse's receipt, authenticated; one that is not is no receipt (the same key, sent
+      // again, answers the same job).
+      if (trust) answer = await verifiedAnswer(trust, "jobs.submit-receipt", trustOrigin(origin), nonce, `POST ${path}`, answer);
+      const item = answer as {id?: unknown};
+      id = typeof item.id === "string" ? item.id : "";
     } catch {
+      if (trust) return {ok: false, code: "failed", retryable: true};
       id = "";
     }
     return {ok: true, id};
@@ -515,11 +681,22 @@ export async function submitJob(origin: string, browserToken: string, key: strin
 export interface LinksIntent { members: number; scoped: number[]; collections: number[] }
 
 export async function linksIntent(origin: string, browserToken: string, links: string[]): Promise<LinksIntent> {
-  const response = await request(origin, "/api/browser/v1/links/intent", {
-    method: "POST",
-    headers: {"Content-Type": "application/json", Authorization: `Bearer ${browserToken}`},
-    body: JSON.stringify({links}),
-  });
+  // The same links a submission seals, sealed here too on a secured connection (AC-01 review B3).
+  // Its answer, on a secured connection, is DownloadPulse's authenticated answer to this very
+  // request (AC-01 LI-A): one that is not is no answer, and nothing is sent.
+  const trust = await securedConnection(origin, browserToken);
+  const path = "/api/browser/v1/links/intent";
+  let nonce = "";
+  let response: Response;
+  if (trust) {
+    ({response, nonce} = await sealedPost(origin, browserToken, trust, path, "links.intent", {links}));
+  } else {
+    response = await request(origin, path, {
+      method: "POST",
+      headers: {"Content-Type": "application/json", Authorization: `Bearer ${browserToken}`},
+      body: JSON.stringify({links}),
+    });
+  }
   if (response.status === 401) throw await tokenRefused(response);
   // A DownloadPulse that says it asks, and then gives no answer, is never taken to ask nothing:
   // what it would have asked is unknown, so nothing is sent (the caller refuses).
@@ -527,6 +704,7 @@ export async function linksIntent(origin: string, browserToken: string, links: s
   let body: unknown;
   try {
     body = await json(response);
+    if (trust) body = await verifiedAnswer(trust, "links.intent-answer", trustOrigin(origin), nonce, `POST ${path}`, body);
   } catch {
     throw new ServerError("failed");
   }
@@ -818,12 +996,23 @@ function challengeOf(value: unknown): InputChallenge | null {
 
 /** The sign-in a job waits for, if any; an older DownloadPulse (no such route) has none. */
 export async function readInput(origin: string, browserToken: string, id: string, fence?: Fence): Promise<InputQuestion> {
-  const response = await request(origin, `/api/browser/v1/jobs/${encodeURIComponent(id)}/input`, {
-    headers: authorized(browserToken)}, TIMEOUT_MS, fence);
+  // A secured connection asks only what it can verify DownloadPulse asked (AC-01 P4).
+  const trust = await securedConnection(origin, browserToken);
+  const path = `/api/browser/v1/jobs/${encodeURIComponent(id)}/input`;
+  const nonce = identifier();
+  const response = await request(origin, path, {
+    headers: {...authorized(browserToken), ...(trust ? {"X-DP-Nonce": nonce} : {})}}, TIMEOUT_MS, fence);
   if (response.status === 401) throw await tokenRefused(response);
   if (response.status === 404 || response.status === 405) return {awaiting: false};
   if (!response.ok) throw new ServerError("failed");
-  const body = await json(response);
+  let body = await json(response);
+  if (trust) {
+    try {
+      body = (await verifiedAnswer(trust, "input-challenge", trustOrigin(origin), nonce, `GET ${path}`, body)) as Record<string, unknown>;
+    } catch {
+      throw new ServerError("not_secured");
+    }
+  }
   if (body["awaiting"] !== true) return {awaiting: false};
   const challenge = body["decidable"] === true ? challengeOf(body["challenge"]) : null;
   return challenge ? {awaiting: true, decidable: true, challenge} : {awaiting: true, decidable: false};
@@ -842,8 +1031,9 @@ export async function signInMaySend(origin: string, browserToken: string): Promi
     return false;
   }
   if (!isLocal(origin)) return false;
+  // On this computer, only over the secured connection, proven now (AC-01, D-T2/D-T8).
   try {
-    return await proveIdentity(origin, browserToken, true);
+    return (await securedConnection(origin, browserToken)) !== null;
   } catch {
     return false;
   }
@@ -857,13 +1047,32 @@ export async function signInMaySend(origin: string, browserToken: string): Promi
 export async function answerInput(origin: string, browserToken: string, id: string, challenge: InputChallenge,
                                   method: string, fields: Record<string, string>, fence?: Fence): Promise<string> {
   if (!(await signInMaySend(origin, browserToken))) return "insecure";
-  const response = await request(origin, `/api/browser/v1/jobs/${encodeURIComponent(id)}/input`, {
-    method: "POST", headers: {...authorized(browserToken), "Content-Type": "application/json"},
-    body: JSON.stringify({challenge_id: challenge.id, generation: challenge.generation, binding: challenge.binding,
-      method, ...fields}),
-  }, 30_000, fence);
+  const path = `/api/browser/v1/jobs/${encodeURIComponent(id)}/input`;
+  const answer = {challenge_id: challenge.id, generation: challenge.generation, binding: challenge.binding, method, ...fields};
+  // On this computer: sealed to this very question (its ID and generation) and connection (AC-01 P4).
+  const trust = isLocal(origin) ? await securedConnection(origin, browserToken) : null;
+  let nonce = "";
+  let response: Response;
+  if (trust) {
+    ({response, nonce} = await sealedPost(origin, browserToken, trust, path, "jobs.input", answer,
+      `${challenge.id}|${challenge.generation}`, 30_000, fence));
+  } else {
+    response = await request(origin, path, {
+      method: "POST", headers: {...authorized(browserToken), "Content-Type": "application/json"},
+      body: JSON.stringify(answer),
+    }, 30_000, fence);
+  }
   if (response.status === 401) throw await tokenRefused(response);
-  if (response.ok) return "accepted";
+  if (response.ok) {
+    if (!trust) return "accepted";
+    try {
+      const verdict = await verifiedAnswer(trust, "input-verdict", trustOrigin(origin), nonce, `POST ${path}`,
+        await response.json()) as {accepted?: unknown};
+      return verdict.accepted === true ? "accepted" : "failed";
+    } catch {
+      return "failed";
+    }
+  }
   const body = await json(response).catch(() => ({} as Record<string, unknown>));
   const detail = (body["detail"] ?? body) as Record<string, unknown>;
   return typeof detail?.["code"] === "string" ? detail["code"] : "failed";

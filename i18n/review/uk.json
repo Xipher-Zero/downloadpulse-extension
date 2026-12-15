@@ -125,6 +125,48 @@
       ],
       "backTranslation": "DownloadPulse shows the same code. Press \"Connect\" only if the codes match."
     },
+    "popupCompareNumbers": {
+      "source": "e3892437a411ffdf",
+      "translation": "8409168750d578d5",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupNumbers": {
+      "source": "c146b3d7ccc2ee86",
+      "translation": "d4577cafd8fc3969",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupNumbersHint": {
+      "source": "4779a7c503d6b699",
+      "translation": "995749d5873cdf82",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Press \"Codes match\" only if DownloadPulse shows the same numbers. If they differ, press \"Cancel\"."
+    },
+    "popupCodesMatch": {
+      "source": "cb96bc7f87d2a3cb",
+      "translation": "ce12eaf52206e4e6",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupApproveInWindow": {
+      "source": "57c5aa4da095034b",
+      "translation": "29b37f84a78b4a28",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
     "popupCancel": {
       "source": "19766ed6ccb2f4a3",
       "translation": "816689e7ff0ac654",
@@ -160,6 +202,48 @@
     "popupBrowser": {
       "source": "d31de1a5c5c8ba2a",
       "translation": "4a3b61fd8130e4ba",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupSecureOffer": {
+      "source": "743d76ea6150bdc6",
+      "translation": "fbc4f742376d60c9",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupSecureLost": {
+      "source": "b9ccd49ec1a291ba",
+      "translation": "f68e5f9c1a5504be",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupTrustInvalidHint": {
+      "source": "d2a2afca024693ce",
+      "translation": "38e0a2daf62560bb",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "This browser cannot check its secure connection to DownloadPulse, so it sends nothing there. Press \"Connect again\" to create a new secure connection, and then delete the old one in DownloadPulse in the section \"My Account › Connected browsers\"."
+    },
+    "popupSecureAction": {
+      "source": "0850367b096bd1ca",
+      "translation": "9987bdf2efa14763",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupSensitiveWithheld": {
+      "source": "4dbfcc2e350f8749",
+      "translation": "b4647b9308df1087",
       "provenance": [
         "ai-generated",
         "ai-review"
@@ -362,6 +446,14 @@
     "sendInvalid": {
       "source": "899f36bc60f34781",
       "translation": "63ca36c096216fff",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "sendNotSecured": {
+      "source": "5074a71f25d28228",
+      "translation": "248b4bd3a4bc8ec3",
       "provenance": [
         "ai-generated",
         "ai-review"
@@ -819,6 +911,14 @@
         "ai-review"
       ]
     },
+    "popupTrustInvalid": {
+      "source": "39ebea10dfcbd2b0",
+      "translation": "bd13a9e3d4d15bfe",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
     "popupConnectionDetails": {
       "source": "51bfffbcdbcfbc00",
       "translation": "6b52eafddfc82caa",
@@ -1047,8 +1147,8 @@
       ]
     },
     "localApproveHint": {
-      "source": "e0793e3d88496145",
-      "translation": "a8847c3a13ecdd71",
+      "source": "42618efed0797f98",
+      "translation": "4794e035e2f5c01f",
       "provenance": [
         "ai-generated",
         "ai-review"
@@ -1335,6 +1435,26 @@
         "ai-review"
       ]
     },
+    "discloseSignIn": {
+      "source": "bce3aaa9c91d3eeb",
+      "translation": "73997b623834caf7",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "If a download requires signing in, what you enter in the sign-in window this browser opens reaches DownloadPulse only for that download. DownloadPulse keeps it only in memory and only until this download finishes or is removed."
+    },
+    "discloseSecured": {
+      "source": "ee94eab483faae4c",
+      "translation": "0412a25a6bdda942",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "With DownloadPulse on this computer, you protect the connection by checking that both show the same three numbers. The downloads, links and sign-in data this browser then sends are encrypted only for that DownloadPulse. Sign-in data and site cookies are never sent to a DownloadPulse on this computer that cannot protect the connection."
+    },
     "captureOfferTitle": {
       "source": "30327b38d1934195",
       "translation": "4ee51ca830b91114",
@@ -1505,6 +1625,14 @@
         "ai-review"
       ]
     },
+    "serverTrustInvalid": {
+      "source": "15133907259330da",
+      "translation": "d66f55726de06585",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
     "addServer": {
       "source": "48f078b8a2161e64",
       "translation": "c84fdb4bf510d9f7",
@@ -1528,6 +1656,24 @@
         "ai-generated",
         "ai-review",
         "punctuation-revised"
+      ]
+    },
+    "failureTrustFailed": {
+      "source": "7dc8d7529ad0c3a9",
+      "translation": "036af55bcf87d751",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Could not establish a secure connection. If the numbers did not match, perhaps there is another program in the middle. Connect again."
+    },
+    "failureNotSecured": {
+      "source": "f23ad4bad5a1dd41",
+      "translation": "1f1dc6147f8c3787",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
       ]
     },
     "optionsConnections": {

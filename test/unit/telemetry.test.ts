@@ -74,7 +74,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 const asked = async (count: number) => { while (reads.length < count) await settle(); };
 
 async function connected(browserToken: string): Promise<void> {
-  local.data["consent"] = {version: 3, deviceName: false, at: 1};
+  local.data["consent"] = {version: 4, deviceName: false, at: 1};
   await saveConnection(saved, browserToken);
   session.data[stateKey(SERVER, "capabilities")] = {telemetry: 1};
   session.data[stateKey(SERVER, "jobs")] = {job_1: {id: "job_1", reason: "downloading", phase: "processing"}};

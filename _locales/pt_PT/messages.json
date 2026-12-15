@@ -53,6 +53,21 @@
   "popupCodeHint": {
     "message": "O DownloadPulse mostra o mesmo código. Escolha Ligar apenas se os códigos coincidirem."
   },
+  "popupCompareNumbers": {
+    "message": "Compare estes números com os da janela do DownloadPulse."
+  },
+  "popupNumbers": {
+    "message": "Números:"
+  },
+  "popupNumbersHint": {
+    "message": "Escolha «Os códigos coincidem» apenas se o DownloadPulse mostrar estes mesmos números. Se forem diferentes, escolha «Cancelar»."
+  },
+  "popupCodesMatch": {
+    "message": "Os códigos coincidem"
+  },
+  "popupApproveInWindow": {
+    "message": "Agora aprove este navegador na janela do DownloadPulse."
+  },
   "popupCancel": {
     "message": "Cancelar"
   },
@@ -67,6 +82,21 @@
   },
   "popupBrowser": {
     "message": "Navegador"
+  },
+  "popupSecureOffer": {
+    "message": "Proteja esta ligação para que as sessões iniciadas, os cookies e os links sejam enviados encriptados para o DownloadPulse."
+  },
+  "popupSecureLost": {
+    "message": "O DownloadPulse já não guarda a proteção desta ligação (depois de lá ter sido restaurada uma cópia de segurança, por exemplo), pelo que nada do que seria encriptado lhe é enviado: nem downloads, nem verificações de links, nem sessões iniciadas. Proteja-a novamente."
+  },
+  "popupTrustInvalidHint": {
+    "message": "Este navegador não consegue verificar a sua ligação segura ao DownloadPulse, pelo que não envia nada para lá. Escolha «Ligar novamente» para criar uma nova ligação segura e, depois, remova a antiga no DownloadPulse, em A minha conta › Navegadores ligados."
+  },
+  "popupSecureAction": {
+    "message": "Proteger ligação"
+  },
+  "popupSensitiveWithheld": {
+    "message": "As sessões iniciadas e os cookies não são enviados deste navegador para este DownloadPulse. Atualize o DownloadPulse neste computador ou ligue por HTTPS."
   },
   "failureUnreachable": {
     "message": "Não é possível aceder a esse servidor. Verifique o endereço e se o DownloadPulse está em execução."
@@ -155,6 +185,9 @@
   },
   "sendInvalid": {
     "message": "O DownloadPulse não consegue descarregar essa ligação."
+  },
+  "sendNotSecured": {
+    "message": "Não enviado: esta ligação ao DownloadPulse tem de ser protegida novamente. Abra o pop-up da extensão para a proteger."
   },
   "sendRefused": {
     "message": "O DownloadPulse recusou esse download."
@@ -363,6 +396,9 @@
   "popupUnreachable": {
     "message": "Não é possível aceder ao DownloadPulse"
   },
+  "popupTrustInvalid": {
+    "message": "Não é possível verificar a ligação segura"
+  },
   "popupConnectionDetails": {
     "message": "Detalhes da ligação"
   },
@@ -508,7 +544,7 @@
     "message": "Escolha o DownloadPulse para o qual este navegador envia os downloads."
   },
   "localApproveHint": {
-    "message": "Depois de escolher Ligar, aprove este navegador no separador do DownloadPulse que se abre."
+    "message": "Depois de escolher Ligar, aprove este navegador no DownloadPulse: na respetiva janela ou no separador que se abre."
   },
   "remoteAddressHint": {
     "message": "Introduza o endereço do seu servidor DownloadPulse tal como o abre no navegador, por exemplo $HOST$ ou $LAN$.",
@@ -643,6 +679,12 @@
   "discloseDownloads": {
     "message": "Se ativar o envio dos downloads do navegador: o endereço de cada download, a página a partir da qual foi iniciado e a sua sessão iniciada nesse site (os cookies do site para esse endereço), para que o DownloadPulse possa fazer o download tal como este navegador faria. O DownloadPulse guarda-os apenas na memória, até esse download terminar."
   },
+  "discloseSignIn": {
+    "message": "Se um download exigir que inicie sessão, o que escrever na janela de início de sessão que este navegador abre é enviado para o DownloadPulse apenas para esse download. O DownloadPulse guarda-o apenas na memória, e só até esse download terminar ou ser removido."
+  },
+  "discloseSecured": {
+    "message": "Com o DownloadPulse neste computador, protege a ligação confirmando que ambos mostram os mesmos três números. Os downloads, links e sessões iniciadas que este navegador envia a partir daí são encriptados apenas para esse DownloadPulse. As sessões iniciadas e os cookies dos sites nunca são enviados para um DownloadPulse neste computador que não consiga proteger a ligação."
+  },
   "captureOfferTitle": {
     "message": "Enviar os downloads para o DownloadPulse?"
   },
@@ -710,6 +752,9 @@
   "serverUnreachable": {
     "message": "Inacessível"
   },
+  "serverTrustInvalid": {
+    "message": "Não verificado"
+  },
   "addServer": {
     "message": "Ligar outro DownloadPulse"
   },
@@ -718,6 +763,12 @@
   },
   "failureTooMany": {
     "message": "Este navegador já está ligado a 3 servidores DownloadPulse, o máximo possível. Desligue primeiro um deles nas Definições."
+  },
+  "failureTrustFailed": {
+    "message": "Não foi possível concluir a ligação segura. Se os números não coincidiam, pode haver outro programa pelo meio. Ligue novamente."
+  },
+  "failureNotSecured": {
+    "message": "Esta ligação não conseguiu provar que está protegida. Proteja-a novamente no pop-up."
   },
   "optionsConnections": {
     "message": "Ligações:"

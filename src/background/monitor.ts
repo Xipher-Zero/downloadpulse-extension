@@ -13,7 +13,7 @@ import {stateKey} from "../shared/server-state";
 import {clearedFor, unmarkCleared, writeCleared, type ClearedEntry} from "../shared/cleared";
 import {message} from "../shared/i18n";
 import {jobName} from "../shared/job-name";
-import {active, listJobs, ServerError, unsettled, type Job} from "../shared/server";
+import {active, listJobs, secureLost, ServerError, unsettled, type Job} from "../shared/server";
 import {restIcon, themedIcon} from "./icon";
 import {forgetSentKey} from "./sent-keys";
 
@@ -181,8 +181,11 @@ async function pollServer(server: string): Promise<boolean> {
       await forgetConnectionRefused(server, browserToken);
       return false;
     }
-    // Unreachable for now: try again next time -- while still connected with this token.
-    return whileConnectedWith(server, browserToken, () => chrome.storage.session.set({[REACH]: {ok: false, at: Date.now()}}));
+    // Unreachable for now: try again next time -- while still connected with this token. A
+    // DownloadPulse that answers but cannot prove this secured connection is not "unreachable":
+    // it is named so (``trust``), and the popup offers connecting again (AC-01).
+    const trust = error instanceof ServerError && error.failure === "trust_failed";
+    return whileConnectedWith(server, browserToken, () => chrome.storage.session.set({[REACH]: {ok: false, at: Date.now(), trust}}));
   }
   // Active again in DownloadPulse (a retry): a cleared one is listed again, and stays listed
   // once it settles (cleared.ts).
@@ -194,7 +197,9 @@ async function pollServer(server: string): Promise<boolean> {
   // that connection, and is never written back (operator, 2026-11-22).
   return whileConnectedWith(server, browserToken, () => chrome.storage.session.set({
     [JOBS]: Object.fromEntries(kept.map((job) => [job.id, job])), [CURSOR]: cursor,
-    [REACH]: {ok: true, at: Date.now()}}));
+    // ``lost``: DownloadPulse answers, but no longer holds this connection's trust (a restored
+    // backup, or its key unrecoverable there): offered "Secure connection" again (AC-01 B2).
+    [REACH]: {ok: true, at: Date.now(), lost: secureLost(server)}}));
 }
 
 /**

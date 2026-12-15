@@ -61,7 +61,7 @@ const reset = () => {
   for (const key of Object.keys(local.data)) delete local.data[key];
   for (const key of Object.keys(session.data)) delete session.data[key];
   secrets.clear();
-  local.data["consent"] = {version: 3, deviceName: false, at: 1};
+  local.data["consent"] = {version: 4, deviceName: false, at: 1};
 };
 const saved = (server: string) => ({server, tokenId: "t", label: "Brave on Linux", account: "xz"});
 const ALL_ON = {completed: true, failed: true, attention: true};

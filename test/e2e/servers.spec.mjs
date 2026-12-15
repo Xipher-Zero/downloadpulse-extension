@@ -878,7 +878,7 @@ test("upgrade: 1.0.7's storage moves over with nothing visible changing", async 
   await launch(EXT);
   // As 1.0.7 left it: one connection, the server in use, the agreement, the token in its slot.
   await popup.evaluate(async (server) => {
-    const consent = {version: 3, deviceName: false, at: Date.now()};
+    const consent = {version: 4, deviceName: false, at: Date.now()};
     await chrome.storage.local.set({connections: {[server]: {server, tokenId: "tok-1", label: "Laptop-Chrome", account: "Una"}},
       activeServer: server, consent});
     await new Promise((done) => {

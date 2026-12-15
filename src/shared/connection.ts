@@ -12,7 +12,7 @@
 import {consent} from "./consent";
 import {effectiveAddress, isLocal, readSession, ServerError, type Failure, type Session} from "./server";
 import {SERVER_APPEARANCE} from "./appearance";
-import {secret, setSecret} from "./secrets";
+import {secret, setSecret, setSecretValue} from "./secrets";
 import {SERVER_STATE, stateKey} from "./server-state";
 import {forgetCleared} from "./cleared";
 import {cleanName, displayNames, displayOrder, MAX_SERVERS, nameFromHost, nameProblem} from "./servers";
@@ -71,6 +71,9 @@ export type Pairing =
   | {state: "not_found"}
   | {state: "found"; server: string}
   | {state: "waiting"; server: string; userCode: string; expiresAt: number}
+  // A secure pairing or a connection being secured (AC-01): the three numbers to compare with
+  // DownloadPulse's window, then -- once the person said they match -- waiting for its approval there.
+  | {state: "comparing" | "confirming"; server: string; numbers: number[]; expiresAt: number; upgrade: boolean}
   | {state: "failed"; failure: Failure};
 
 /** An earlier build's single connection (and, from WS-E1, its token in chrome.storage): read once, then moved. */
@@ -314,7 +317,7 @@ export function saveConnection(value: Connection, browserToken: string): Promise
 
 /** What a DownloadPulse takes with a link: its session's capabilities. */
 export type Capabilities = Pick<Session, "videoCookies" | "referrer" | "submissionIntent" | "telemetry" | "input"
-  | "queueOrder">;
+  | "queueOrder" | "trust" | "secured">;
 
 /**
  * ``server``'s capabilities as its session last said, kept with its other state for this
@@ -327,13 +330,14 @@ export type Capabilities = Pick<Session, "videoCookies" | "referrer" | "submissi
 export function keepCapabilities(server: string, browserToken: string, session: Capabilities): Promise<boolean> {
   const value: Capabilities = {videoCookies: session.videoCookies, referrer: session.referrer,
     submissionIntent: session.submissionIntent, telemetry: session.telemetry, input: session.input,
-    queueOrder: session.queueOrder};
+    queueOrder: session.queueOrder, trust: session.trust, secured: session.secured};
   const key = stateKey(server, "capabilities");
   return whileConnectedWith(server, browserToken, async () => {
     const kept = (await chrome.storage.session.get(key))[key] as Capabilities | undefined;
     if (kept?.videoCookies !== value.videoCookies || kept?.referrer !== value.referrer
         || kept?.submissionIntent !== value.submissionIntent || kept?.telemetry !== value.telemetry
-        || kept?.input !== value.input || kept?.queueOrder !== value.queueOrder) {
+        || kept?.input !== value.input || kept?.queueOrder !== value.queueOrder
+        || kept?.trust !== value.trust || kept?.secured !== value.secured) {
       await chrome.storage.session.set({[key]: value});
     }
   });
@@ -355,11 +359,13 @@ export async function capabilities(server: string, browserToken: string): Promis
   const kept = (await chrome.storage.session.get(key))[key] as Capabilities | undefined;
   // Kept by an earlier version, before it knew to ask: read again, never assumed.
   if (kept && typeof kept.submissionIntent === "boolean" && typeof kept.telemetry === "boolean"
-      && typeof kept.input === "boolean" && typeof kept.queueOrder === "boolean") return kept;
+      && typeof kept.input === "boolean" && typeof kept.queueOrder === "boolean"
+      && typeof kept.trust === "boolean" && typeof kept.secured === "boolean") return kept;
   const session = await readSession(server, browserToken);
   await keepCapabilities(server, browserToken, session);
   return {videoCookies: session.videoCookies, referrer: session.referrer, submissionIntent: session.submissionIntent,
-    telemetry: session.telemetry, input: session.input, queueOrder: session.queueOrder};
+    telemetry: session.telemetry, input: session.input, queueOrder: session.queueOrder, trust: session.trust,
+    secured: session.secured};
 }
 
 export async function pairing(): Promise<Pairing | null> {
@@ -412,6 +418,7 @@ async function forget(revoked: boolean, target: string): Promise<void> {
   const wasDefault = target === (await defaultServer());
   await setSecret(tokenSlot(target), null);
   await setSecret(`identity@${target}`, null);   // whether it proves its identity, for that token (identity.ts)
+  await setSecretValue(`trust@${target}`, null);  // its secured connection's trust key (trust.ts)
   const {[target]: _forgotten, ...rest} = all;
   const next = wasDefault ? successor(order, target) : null;
   const stored = await chrome.storage.local.get([NAMES, IDS, NOTIFY, SERVER_APPEARANCE]);

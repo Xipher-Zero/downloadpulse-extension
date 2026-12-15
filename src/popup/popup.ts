@@ -34,6 +34,7 @@ const FAILURE_KEYS: Record<Failure, string> = {
   unauthorized: "failureUnauthorized", failed: "failureFailed",
   https_only: "failureHttpsOnly", insecure_refused: "failureInsecureRefused", blocked: "failureBlocked",
   setup_incomplete: "failureSetupIncomplete", too_many: "failureTooMany",
+  trust_failed: "failureTrustFailed", not_secured: "failureNotSecured",
 };
 const PRIVACY_URL = "https://downloadpulse.net/privacy";
 
@@ -97,7 +98,11 @@ function namedServer(server: string, name: string): HTMLElement[] {
 
 // ── the connection's status ─────────────────────────────────────────────
 
-type Reach = "ok" | "checking" | "unreachable";
+/**
+ * ``trust``: DownloadPulse on this computer answers, but cannot prove this browser's secured
+ * connection (AC-01) -- never shown as unreachable; offered Connect again.
+ */
+type Reach = "ok" | "checking" | "unreachable" | "trust";
 
 /**
  * Each server's last look, by origin, two ways (1.0.14):
@@ -112,8 +117,9 @@ async function reaches(list: readonly Server[]): Promise<{fresh: Record<string, 
   const stored = await chrome.storage.session.get(list.map((item) => stateKey(item.server, "reach")));
   const fresh: Record<string, Reach> = {}, shown: Record<string, Reach> = {};
   for (const item of list) {
-    const reach = stored[stateKey(item.server, "reach")] as {ok: boolean; at: number} | undefined;
-    const said: Reach = !reach ? "checking" : reach.ok ? "ok" : "unreachable";
+    const reach = stored[stateKey(item.server, "reach")] as {ok: boolean; at: number; trust?: boolean; lost?: boolean} | undefined;
+    const said: Reach = !reach ? "checking" : reach.ok ? "ok" : reach.trust ? "trust" : "unreachable";
+    lostNow[item.server] = Boolean(reach?.ok && reach.lost);
     shown[item.server] = said;
     fresh[item.server] = reach && Date.now() - reach.at <= REACH_FRESH_MS ? said : "checking";
   }
@@ -146,7 +152,8 @@ async function renderReach(): Promise<void> {
     if (element.dataset["reach"] !== state) element.dataset["reach"] = state;
     breathe(dots.firstElementChild as HTMLElement, downloading.has(list[0]!.server));
     text('[data-testid="reach-text"]', message(state === "ok" ? "popupConnected" : state === "unreachable"
-      ? "popupUnreachable" : "popupChecking"));
+      ? "popupUnreachable" : state === "trust" ? "popupTrustInvalid" : "popupChecking"));
+    renderTrust(states);
     return;
   }
   // The same servers as drawn: their dots are updated in place, so a breathing dot keeps its phase.
@@ -166,19 +173,56 @@ async function renderReach(): Promise<void> {
   });
   const values = Object.values(states);
   const ok = values.filter((state) => state === "ok").length;
-  const unreachable = values.filter((state) => state === "unreachable").length;
-  const overall = ok === values.length ? "ok" : unreachable === values.length ? "unreachable" : unreachable === 0 ? "checking" : "partial";
+  const failing = values.filter(failed).length;
+  const overall = ok === values.length ? "ok" : failing === values.length
+    ? (values.every((state) => state === "trust") ? "trust" : "unreachable") : failing === 0 ? "checking" : "partial";
   if (element.dataset["reach"] !== overall) element.dataset["reach"] = overall;
   text('[data-testid="reach-text"]', overall === "ok" ? message("popupConnected") : overall === "unreachable"
-    ? message("serverUnreachable") : overall === "checking" ? message("popupChecking")
-      : message("popupSomeConnected", [String(ok), String(values.length)]));
+    ? message("serverUnreachable") : overall === "trust" ? message("serverTrustInvalid")
+      : overall === "checking" ? message("popupChecking")
+        : message("popupSomeConnected", [String(ok), String(values.length)]));
   for (const block of document.querySelectorAll<HTMLElement>("li.dp-server[data-server]")) {
     const state = states[block.dataset["server"] ?? ""] ?? "checking";
     const dot = block.querySelector<HTMLElement>(".dp-server__dot")!;
     if (dot.dataset["reach"] !== state) dot.dataset["reach"] = state;
     breathe(dot, downloading.has(block.dataset["server"] ?? ""));
-    block.querySelector<HTMLElement>(".dp-server__unreachable")!.hidden = state !== "unreachable";
+    awayLabel(block.querySelector<HTMLElement>(".dp-server__unreachable")!, state);
   }
+  renderTrust(states);
+}
+
+/** Not answering, or answering without proving this browser's secured connection: nothing can be sent to it. */
+function failed(state: Reach): boolean {
+  return state === "unreachable" || state === "trust";
+}
+
+/** A server's short status beside its name: Unreachable, or Not verified (AC-01); hidden otherwise. */
+function awayLabel(label: HTMLElement, state: Reach): void {
+  label.hidden = !failed(state);
+  const said = message(state === "trust" ? "serverTrustInvalid" : "serverUnreachable");
+  if (label.textContent !== said) label.textContent = said;
+}
+
+// Each server's last look: whether its DownloadPulse no longer holds this browser's trust (AC-01 B2).
+const lostNow: Record<string, boolean> = {};
+// The connection the popup's notices are about (renderSecure).
+let secureFor = "";
+
+/**
+ * The connection's own notices (AC-01), from its last look: one that cannot be verified says so
+ * and offers Connect again (nothing else about securing it); one whose DownloadPulse no longer
+ * holds its trust is offered "Secure connection" again, saying why; else as renderSecure said.
+ */
+function renderTrust(states: Record<string, Reach>): void {
+  const notice = document.querySelector<HTMLElement>('[data-testid="trust-invalid"]');
+  if (!notice || !secureFor) return;
+  const invalid = states[secureFor] === "trust";
+  notice.hidden = !invalid;
+  $('[data-testid="secure-offer"]').hidden = invalid || !offerShown;
+  $('[data-testid="secure-withheld"]').hidden = invalid || !withheldShown;
+  const offer = $('[data-testid="secure-offer-text"]');
+  const said = message(lostNow[secureFor] ? "popupSecureLost" : "popupSecureOffer");
+  if (offer.textContent !== said) offer.textContent = said;
 }
 
 // The last look at each server as drawn (renderReach; the ▾ lists read their own, fresh, to choose).
@@ -280,7 +324,7 @@ function serverBlock(item: Server, state: Reach, many: boolean): HTMLLIElement {
     top.append(pencil);
   }
   const away = span("dp-server__unreachable", message("serverUnreachable"));
-  away.hidden = state !== "unreachable";
+  awayLabel(away, state);
   top.append(away);
   const star = glyphButton("star", item.isDefault ? "serverDefault" : "serverMakeDefault", "bare",
     {action: "server-default", server: item.server});
@@ -419,7 +463,7 @@ async function openMenu(kind: "quick" | "open", anchor: HTMLElement, usable: (st
       star.classList.add("dp-menu__star");
       entry.append(star);
     }
-    if (state === "unreachable") entry.append(span("dp-menu__away", message("serverUnreachable")));
+    if (failed(state)) entry.append(span("dp-menu__away", message(state === "trust" ? "serverTrustInvalid" : "serverUnreachable")));
     if (!usable(state)) entry.setAttribute("aria-disabled", "true");
     entry.addEventListener("click", () => {
       if (entry.getAttribute("aria-disabled") === "true") return;
@@ -1375,14 +1419,28 @@ async function render(): Promise<void> {
   const pending = await pairing();
   // Adding a server (WS-X1): the pairing screens offer a way back to the main view.
   for (const button of document.querySelectorAll<HTMLElement>("[data-adding]")) button.hidden = list.length === 0;
-  if (screen && !connected && pending?.state !== "waiting" && pending?.state !== "probing") {
+  const pairingInProgress = pending?.state === "waiting" || pending?.state === "comparing" || pending?.state === "confirming";
+  if (screen && !connected && !pairingInProgress && pending?.state !== "probing") {
     show(screen);
     if (view === "settings") await renderSettings();
     return;
   }
-  if (pending?.state === "waiting") {
+  if (pending?.state === "waiting" || pending?.state === "comparing" || pending?.state === "confirming") {
     show("waiting");
-    text('[data-testid="code"]', pending.userCode);
+    // An older DownloadPulse's pairing: its code, approved in the tab it opened. A secure one (AC-01):
+    // the numbers, compared with DownloadPulse's window; Codes match, then approve there.
+    const secure = pending.state !== "waiting";
+    const said = (selector: string, key: string): void => {
+      const element = $(selector);
+      element.dataset["i18n"] = key;
+      element.textContent = message(key);
+    };
+    said('[data-testid="waiting-status"]', pending.state === "waiting" ? "popupWaiting"
+      : pending.state === "comparing" ? "popupCompareNumbers" : "popupApproveInWindow");
+    said('[data-testid="code-label"]', secure ? "popupNumbers" : "popupCode");
+    said('[data-testid="code-hint"]', secure ? "popupNumbersHint" : "popupCodeHint");
+    text('[data-testid="code"]', pending.state === "waiting" ? pending.userCode : pending.numbers.join("  "));
+    $('[data-testid="codes-match"]').hidden = pending.state !== "comparing";
   } else if (pending?.state === "failed") {
     show("failed");
     text('[data-testid="failure"]', message(FAILURE_KEYS[pending.failure]));
@@ -1407,6 +1465,7 @@ async function render(): Promise<void> {
     text('[data-testid="server"]', serverName(connected.server));
     text('[data-testid="account"]', connected.account);
     text('[data-testid="label"]', connected.label);
+    await renderSecure(connected.server);
     renderMany(list);
     await renderReach();
     renderServers(list, shownNow);
@@ -1418,6 +1477,24 @@ async function render(): Promise<void> {
   }
   if (view === "settings") await renderSettings();
 }
+
+/**
+ * DownloadPulse on this computer (AC-01): a connection it can secure and that is not secured yet
+ * (or no longer, after a restore there) is offered "Secure connection" -- here, never as a prompt
+ * (D-T3); one it cannot secure says that sign-ins and cookies are not sent to it (D-T2, D-T8).
+ */
+async function renderSecure(server: string): Promise<void> {
+  secureFor = server;
+  const kept = isLocal(server) ? await keptCapabilities(server) : null;
+  offerShown = Boolean(kept?.trust && !kept.secured);
+  withheldShown = Boolean(kept && !kept.trust);
+  $('[data-testid="secure-offer"]').hidden = !offerShown;
+  $('[data-testid="secure-withheld"]').hidden = !withheldShown;
+}
+
+// What renderSecure last showed, restored once a connection that could not be verified is again (review F-7).
+let offerShown = false;
+let withheldShown = false;
 
 /**
  * Nothing new on this computer. Discovery skips this computer's DownloadPulse once it is
@@ -1673,7 +1750,7 @@ document.addEventListener("click", (event) => {
     }
   } else if (action === "quick-more") {
     // Add to another server: an unreachable one can't be chosen (a send never falls back).
-    void openMenu("quick", button!, (reach) => reach !== "unreachable", (server) => quickAdd(server));
+    void openMenu("quick", button!, (reach) => !failed(reach), (server) => quickAdd(server));
   } else if (action === "add-server") {
     if (button!.getAttribute("aria-disabled") === "true") return;
     // Already agreed to: the pairing starts at discovery, skipping the welcome and the disclosure.
@@ -1710,6 +1787,19 @@ document.addEventListener("click", (event) => {
     void openDisconnect(button!.dataset["server"] ?? "", button!);
   } else if (action === "connect-local") {
     void startConnecting();
+  } else if (action === "codes-match") {
+    // The person compared the numbers here with DownloadPulse's window (AC-01, D-B1).
+    (button as HTMLButtonElement).disabled = true;
+    void chrome.runtime.sendMessage({type: "codes-match"});
+  } else if (action === "secure-connection") {
+    void defaultConnection().then((connected) => connected
+      && chrome.runtime.sendMessage({type: "secure-connection", server: connected.server}));
+  } else if (action === "reconnect") {
+    // Connect again (AC-01): this connection, which cannot be verified, is forgotten here and a new
+    // secure pairing starts, approved in DownloadPulse's window.
+    (button as HTMLButtonElement).disabled = true;
+    void defaultConnection().then((connected) => connected
+      && chrome.runtime.sendMessage({type: "dp-reconnect", server: connected.server}));
   } else if (action === "agree") {
     const named = $<HTMLInputElement>('[data-testid="device-name"]').checked;
     screen = null;

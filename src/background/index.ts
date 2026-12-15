@@ -12,7 +12,7 @@ import {
   connection, connectionState, defaultServer, forgetConnection, revocationToken, serverForId, servers, token, upgradeConnections,
 } from "../shared/connection";
 import {stateKey} from "../shared/server-state";
-import {controlJob, disconnectBrowser, isLocal, reachedAt, showApplication, withdrawJob} from "../shared/server";
+import {controlJob, disconnectBrowser, isLocal, LOCAL_ORIGINS, reachedAt, showApplication, withdrawJob} from "../shared/server";
 import {isOffSite, settings} from "../shared/settings";
 import {videoAddress} from "../shared/classify";
 import {downloadsUsable} from "../shared/downloads";
@@ -22,7 +22,7 @@ import {liveFigures} from "./telemetry";
 import {restIcon} from "./icon";
 import {keepCleared, popupOpen, wake} from "./monitor";
 import {message} from "../shared/i18n";
-import {cancel, connectLocal, connectRemote, pairLocal} from "./pairing";
+import {cancel, codesMatch, connectLocal, connectRemote, pairLocal, secureConnection} from "./pairing";
 import {feedback, sendSelection, sendUrl, quickAdd, sendVideo, type Origin} from "./submit";
 import {forgetTab, pageSend, pageSingles} from "./page-sends";
 import {answer as answerConfirmation, ask as askConfirmation, shown as confirmationShown, type PageRequest} from "./confirm";
@@ -35,13 +35,14 @@ import {listen as listenForDownloads, settleHeld} from "./capture";
 
 type Request =
   | {type: "connect-local"} | {type: "pair-local"; origin: string} | {type: "connect-remote"; address: string; insecure?: boolean}
-  | {type: "cancel"} | {type: "dp-open"; server?: string}
+  | {type: "cancel"} | {type: "codes-match"} | {type: "secure-connection"; server: string} | {type: "dp-open"; server?: string}
   | {type: "dp-state"} | {type: "dp-send"; url: string; server?: unknown; confirm?: unknown}
   | {type: "dp-send-video"; url?: string; server?: unknown; confirm?: unknown}
   | {type: "dp-send-selection"; text: string; server?: unknown; confirm?: unknown} | {type: "dp-has-video"}
   | {type: "dp-popup-open"} | {type: "dp-live"; server: unknown} | {type: "dp-quick-add"; text: string; server?: string}
   | {type: "dp-control"; id: string; kind: "pause" | "resume"; server: string} | {type: "dp-withdraw"; id: string; server: string}
-  | {type: "dp-disconnect"; server: string; force?: boolean} | {type: "dp-settle-held"} | {type: "dp-capture-usable"}
+  | {type: "dp-disconnect"; server: string; force?: boolean} | {type: "dp-reconnect"; server: string}
+  | {type: "dp-settle-held"} | {type: "dp-capture-usable"}
   | {type: "dp-confirm-get"; id: string} | {type: "dp-confirm-answer"; id: string; send: boolean}
   | {type: "dp-intent-get"; id: string} | {type: "dp-intent-answer"; id: string; answer: unknown}
   | {type: "dp-intent-alive"; id: string}
@@ -90,6 +91,20 @@ async function disconnect(server: unknown, force: boolean): Promise<{result: "re
   }
   await forgetConnection(false, server);
   return {result: "removed"};
+}
+
+/**
+ * Connect again (AC-01): a secured connection to DownloadPulse on this computer that cannot be
+ * verified now (``trust_failed``: what answers there cannot prove this connection's trust) is
+ * forgotten here -- its token never sent to what could not prove itself -- and a new secure
+ * pairing starts at once, compared and approved in DownloadPulse's window as any pairing is. The
+ * old entry stays in DownloadPulse's Connected browsers until removed there. Never a fallback.
+ */
+async function reconnect(server: unknown): Promise<void> {
+  if (typeof server !== "string" || !isLocal(server) || !(await connection(server))) return;
+  await forgetConnection(false, server);
+  if ((LOCAL_ORIGINS as readonly string[]).includes(server)) await pairLocal(server);
+  else await connectRemote(server);
 }
 
 /**
@@ -260,6 +275,9 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
       void named(request.server).then(openDownloadPulse).then(respond);
       return true;
     case "cancel": if (!fromPage) void cancel(); return undefined;
+    // AC-01: the person said the numbers match (the popup), or chose to secure a connection.
+    case "codes-match": if (!fromPage) void codesMatch(); return undefined;
+    case "secure-connection": if (!fromPage) void secureConnection(String(request.server || "")); return undefined;
     case "dp-quick-add":
       if (fromPage || typeof request.text !== "string" || request.text.length > 200_000) return undefined;
       void named(request.server).then((server) => quickAdd(request.text, server)).then(respond);
@@ -281,6 +299,9 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
       if (fromPage) return undefined;
       void disconnect(request.server, request.force === true).then(respond);
       return true;
+    case "dp-reconnect":
+      if (!fromPage) void reconnect(request.server);
+      return undefined;
     case "dp-capture-usable":
       if (fromPage) return undefined;
       respond(downloadsUsable(chrome.downloads));

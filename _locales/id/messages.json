@@ -53,6 +53,21 @@
   "popupCodeHint": {
     "message": "DownloadPulse menampilkan kode yang sama. Pilih “Hubungkan” hanya jika keduanya cocok."
   },
+  "popupCompareNumbers": {
+    "message": "Bandingkan angka-angka ini dengan angka di jendela DownloadPulse."
+  },
+  "popupNumbers": {
+    "message": "Angka:"
+  },
+  "popupNumbersHint": {
+    "message": "Pilih “Kode cocok” hanya jika DownloadPulse menampilkan angka yang sama ini. Jika berbeda, pilih “Batal”."
+  },
+  "popupCodesMatch": {
+    "message": "Kode cocok"
+  },
+  "popupApproveInWindow": {
+    "message": "Sekarang setujui peramban ini di jendela DownloadPulse."
+  },
   "popupCancel": {
     "message": "Batal"
   },
@@ -67,6 +82,21 @@
   },
   "popupBrowser": {
     "message": "Peramban"
+  },
+  "popupSecureOffer": {
+    "message": "Amankan sambungan ini agar sesi masuk, cookie, dan tautan dikirim ke DownloadPulse dalam keadaan terenkripsi."
+  },
+  "popupSecureLost": {
+    "message": "DownloadPulse tidak lagi menyimpan pengamanan sambungan ini (misalnya setelah cadangan dipulihkan di sana), sehingga apa pun yang semestinya dienkripsi tidak dikirim ke sana: tidak ada unduhan, pemeriksaan tautan, atau sesi masuk. Amankan lagi."
+  },
+  "popupTrustInvalidHint": {
+    "message": "Peramban ini tidak dapat memverifikasi sambungan amannya ke DownloadPulse, sehingga tidak mengirim apa pun ke sana. Pilih “Hubungkan lagi” untuk membuat sambungan aman baru, lalu keluarkan sambungan lama di DownloadPulse melalui Akun saya › Peramban terhubung."
+  },
+  "popupSecureAction": {
+    "message": "Amankan sambungan"
+  },
+  "popupSensitiveWithheld": {
+    "message": "Sesi masuk dan cookie tidak dikirim dari peramban ini ke DownloadPulse ini. Perbarui DownloadPulse di komputer ini, atau hubungkan melalui HTTPS."
   },
   "failureUnreachable": {
     "message": "Server itu tidak dapat dijangkau. Periksa alamatnya dan pastikan DownloadPulse berjalan."
@@ -155,6 +185,9 @@
   },
   "sendInvalid": {
     "message": "DownloadPulse tidak dapat mengunduh tautan itu."
+  },
+  "sendNotSecured": {
+    "message": "Tidak terkirim: sambungan ke DownloadPulse ini perlu diamankan lagi. Buka pop-up ekstensi untuk mengamankannya."
   },
   "sendRefused": {
     "message": "DownloadPulse menolak unduhan itu."
@@ -363,6 +396,9 @@
   "popupUnreachable": {
     "message": "DownloadPulse tidak dapat dijangkau"
   },
+  "popupTrustInvalid": {
+    "message": "Sambungan aman tidak dapat diverifikasi"
+  },
   "popupConnectionDetails": {
     "message": "Detail sambungan"
   },
@@ -508,7 +544,7 @@
     "message": "Pilih DownloadPulse yang akan menerima unduhan dari peramban ini."
   },
   "localApproveHint": {
-    "message": "Setelah memilih “Hubungkan”, setujui peramban ini di tab DownloadPulse yang terbuka."
+    "message": "Setelah memilih “Hubungkan”, setujui peramban ini di DownloadPulse: di jendelanya, atau di tab yang terbuka."
   },
   "remoteAddressHint": {
     "message": "Masukkan alamat server DownloadPulse Anda seperti saat Anda membukanya di peramban, misalnya $HOST$ atau $LAN$.",
@@ -643,6 +679,12 @@
   "discloseDownloads": {
     "message": "Jika Anda mengaktifkan pengiriman unduhan peramban: alamat setiap unduhan, halaman tempat unduhan itu dimulai, dan sesi masuk Anda di situs itu (cookie situs itu untuk alamat tersebut), agar DownloadPulse dapat mengunduhnya seperti yang dilakukan peramban ini. DownloadPulse hanya menyimpannya di memori, sampai unduhan itu selesai."
   },
+  "discloseSignIn": {
+    "message": "Jika sebuah unduhan mengharuskan Anda masuk, apa yang Anda ketik di jendela masuk yang dibuka peramban ini dikirim ke DownloadPulse hanya untuk unduhan itu. DownloadPulse hanya menyimpannya di memori, dan hanya sampai unduhan itu selesai atau dikeluarkan."
+  },
+  "discloseSecured": {
+    "message": "Dengan DownloadPulse di komputer ini, Anda mengamankan sambungan dengan memeriksa bahwa keduanya menampilkan tiga angka yang sama. Unduhan, tautan, dan sesi masuk yang kemudian dikirim peramban ini dienkripsi hanya untuk DownloadPulse itu. Sesi masuk dan cookie situs tidak pernah dikirim ke DownloadPulse di komputer ini yang tidak dapat mengamankan sambungan."
+  },
   "captureOfferTitle": {
     "message": "Kirim unduhan ke DownloadPulse?"
   },
@@ -710,6 +752,9 @@
   "serverUnreachable": {
     "message": "Tidak dapat dijangkau"
   },
+  "serverTrustInvalid": {
+    "message": "Tidak terverifikasi"
+  },
   "addServer": {
     "message": "Hubungkan DownloadPulse lain"
   },
@@ -718,6 +763,12 @@
   },
   "failureTooMany": {
     "message": "Peramban ini sudah terhubung ke 3 server DownloadPulse, jumlah maksimal. Putuskan sambungan salah satunya di Pengaturan terlebih dahulu."
+  },
+  "failureTrustFailed": {
+    "message": "Sambungan aman tidak dapat diselesaikan. Jika angkanya tidak cocok, mungkin ada program lain di tengah-tengah. Hubungkan lagi."
+  },
+  "failureNotSecured": {
+    "message": "Sambungan ini tidak dapat membuktikan bahwa sambungan sudah diamankan. Amankan lagi di pop-up."
   },
   "optionsConnections": {
     "message": "Sambungan:"

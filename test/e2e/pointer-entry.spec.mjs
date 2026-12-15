@@ -126,7 +126,7 @@ async function launch({wayland = false, scale = 1, zoomed = 1} = {}) {
   const popup = await context.newPage();
   await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup/popup.html`);
   // Connected as a person connects a server by its address (this computer's 8095 is never asked).
-  await popup.evaluate(() => chrome.storage.local.set({consent: {version: 3, deviceName: false, at: Date.now()}}));
+  await popup.evaluate(() => chrome.storage.local.set({consent: {version: 4, deviceName: false, at: Date.now()}}));
   await popup.evaluate((address) => chrome.runtime.sendMessage({type: "connect-remote", address}), `http://localhost:${dp.port}`);
   await expect.poll(() => dp.state.pairings.size, {timeout: 15_000}).toBe(1);
   dp.answer("approved");

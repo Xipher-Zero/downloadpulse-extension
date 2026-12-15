@@ -53,6 +53,21 @@
   "popupCodeHint": {
     "message": "DownloadPulse にも同じコードが表示されます。一致する場合のみ「接続」を選んでください。"
   },
+  "popupCompareNumbers": {
+    "message": "これらの数字を DownloadPulse のウィンドウの数字と比べてください。"
+  },
+  "popupNumbers": {
+    "message": "数字："
+  },
+  "popupNumbersHint": {
+    "message": "DownloadPulse にこれと同じ数字が表示されている場合のみ「コードが一致」を選んでください。異なる場合は「キャンセル」を選んでください。"
+  },
+  "popupCodesMatch": {
+    "message": "コードが一致"
+  },
+  "popupApproveInWindow": {
+    "message": "次に、DownloadPulse のウィンドウでこのブラウザーを承認してください。"
+  },
   "popupCancel": {
     "message": "キャンセル"
   },
@@ -67,6 +82,21 @@
   },
   "popupBrowser": {
     "message": "ブラウザー"
+  },
+  "popupSecureOffer": {
+    "message": "この接続を保護すると、サインイン情報、Cookie、リンクが暗号化されて DownloadPulse に送られます。"
+  },
+  "popupSecureLost": {
+    "message": "DownloadPulse はこの接続の保護をもう保持していません（たとえば DownloadPulse 側でバックアップが復元された後）。そのため、暗号化されるはずのもの（ダウンロード、リンクの確認、サインイン情報）は何も送信されません。もう一度保護してください。"
+  },
+  "popupTrustInvalidHint": {
+    "message": "このブラウザーは DownloadPulse との安全な接続を確認できないため、何も送信しません。「もう一度接続」を選んで新しい安全な接続を作成してから、DownloadPulse の「マイアカウント › 接続済みブラウザー」で古い接続を除去してください。"
+  },
+  "popupSecureAction": {
+    "message": "接続を保護"
+  },
+  "popupSensitiveWithheld": {
+    "message": "このブラウザーからこの DownloadPulse には、サインイン情報と Cookie は送信されません。このコンピューターの DownloadPulse を更新するか、HTTPS で接続してください。"
   },
   "failureUnreachable": {
     "message": "そのサーバーに接続できません。アドレスと、DownloadPulse が実行中であることを確認してください。"
@@ -155,6 +185,9 @@
   },
   "sendInvalid": {
     "message": "DownloadPulse はそのリンクをダウンロードできません。"
+  },
+  "sendNotSecured": {
+    "message": "送信されていません：DownloadPulse へのこの接続をもう一度保護する必要があります。拡張機能のポップアップを開いて保護してください。"
   },
   "sendRefused": {
     "message": "DownloadPulse がそのダウンロードを拒否しました。"
@@ -363,6 +396,9 @@
   "popupUnreachable": {
     "message": "DownloadPulse に接続できません"
   },
+  "popupTrustInvalid": {
+    "message": "安全な接続を確認できません"
+  },
   "popupConnectionDetails": {
     "message": "接続の詳細"
   },
@@ -508,7 +544,7 @@
     "message": "このブラウザーがダウンロードを送信する DownloadPulse を選んでください。"
   },
   "localApproveHint": {
-    "message": "「接続」を選んだ後、開いた DownloadPulse のタブでこのブラウザーを承認してください。"
+    "message": "「接続」を選んだ後、DownloadPulse でこのブラウザーを承認してください。DownloadPulse のウィンドウか、開いたタブで承認できます。"
   },
   "remoteAddressHint": {
     "message": "DownloadPulse サーバーのアドレスを、ブラウザーで開くときと同じ形で入力してください（例：$HOST$ または $LAN$）。",
@@ -643,6 +679,12 @@
   "discloseDownloads": {
     "message": "ブラウザーのダウンロードの送信をオンにした場合は、各ダウンロードのアドレス、そのダウンロードを開始したページ、そのサイトでのあなたのサインイン（そのアドレスに対するサイトの Cookie）。これにより DownloadPulse は、このブラウザーと同じようにダウンロードできます。DownloadPulse はそれらを、そのダウンロードが終わるまでメモリ内にのみ保持します。"
   },
+  "discloseSignIn": {
+    "message": "ダウンロードにサインインが必要な場合、このブラウザーが開くサインイン ウィンドウに入力した内容は、そのダウンロードのためだけに DownloadPulse に送られます。DownloadPulse はそれをメモリ内にのみ保持し、保持するのはそのダウンロードが終わるか除去されるまでの間だけです。"
+  },
+  "discloseSecured": {
+    "message": "このコンピューター上の DownloadPulse では、両方に同じ 3 つの数字が表示されていることを確認して接続を保護します。その後このブラウザーが送信するダウンロード、リンク、サインイン情報は、その DownloadPulse のためだけに暗号化されます。サインイン情報とサイトの Cookie が、接続を保護できないこのコンピューター上の DownloadPulse に送信されることはありません。"
+  },
   "captureOfferTitle": {
     "message": "ダウンロードを DownloadPulse に送信しますか？"
   },
@@ -710,6 +752,9 @@
   "serverUnreachable": {
     "message": "接続できません"
   },
+  "serverTrustInvalid": {
+    "message": "未確認"
+  },
   "addServer": {
     "message": "別の DownloadPulse を接続"
   },
@@ -718,6 +763,12 @@
   },
   "failureTooMany": {
     "message": "このブラウザーはすでに上限の 3 台の DownloadPulse サーバーに接続されています。先に設定でいずれかの接続を解除してください。"
+  },
+  "failureTrustFailed": {
+    "message": "安全な接続を完了できませんでした。数字が一致しなかった場合は、別のプログラムが間に入っている可能性があります。もう一度接続してください。"
+  },
+  "failureNotSecured": {
+    "message": "この接続が保護されていることを証明できませんでした。ポップアップでもう一度保護してください。"
   },
   "optionsConnections": {
     "message": "接続："

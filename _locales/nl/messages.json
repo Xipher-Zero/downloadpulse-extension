@@ -53,6 +53,21 @@
   "popupCodeHint": {
     "message": "DownloadPulse toont dezelfde code. Kies alleen Verbinden als de codes overeenkomen."
   },
+  "popupCompareNumbers": {
+    "message": "Vergelijk deze getallen met die in het DownloadPulse-venster."
+  },
+  "popupNumbers": {
+    "message": "Getallen:"
+  },
+  "popupNumbersHint": {
+    "message": "Kies alleen “Codes komen overeen” als DownloadPulse dezelfde getallen toont. Kies Annuleren als ze verschillen."
+  },
+  "popupCodesMatch": {
+    "message": "Codes komen overeen"
+  },
+  "popupApproveInWindow": {
+    "message": "Keur deze browser nu goed in het DownloadPulse-venster."
+  },
   "popupCancel": {
     "message": "Annuleren"
   },
@@ -67,6 +82,21 @@
   },
   "popupBrowser": {
     "message": "Browsernaam"
+  },
+  "popupSecureOffer": {
+    "message": "Beveilig deze verbinding, zodat aanmeldingen, cookies en links versleuteld naar DownloadPulse gaan."
+  },
+  "popupSecureLost": {
+    "message": "DownloadPulse heeft de beveiliging van deze verbinding niet meer (bijvoorbeeld nadat daar een back-up is teruggezet), dus wordt er niets naartoe gestuurd dat versleuteld zou worden: geen downloads, linkcontroles of aanmeldingen. Beveilig haar opnieuw."
+  },
+  "popupTrustInvalidHint": {
+    "message": "Deze browser kan zijn beveiligde verbinding met DownloadPulse niet verifiëren en stuurt daarom niets die kant op. Kies “Opnieuw verbinden” om een nieuwe beveiligde verbinding te maken en haal daarna de oude weg in DownloadPulse, onder Mijn account › Verbonden browsers."
+  },
+  "popupSecureAction": {
+    "message": "Verbinding beveiligen"
+  },
+  "popupSensitiveWithheld": {
+    "message": "Aanmeldingen en cookies worden vanuit deze browser niet naar deze DownloadPulse gestuurd. Werk DownloadPulse op deze computer bij of maak verbinding via HTTPS."
   },
   "failureUnreachable": {
     "message": "Die server is niet bereikbaar. Controleer het adres en of DownloadPulse draait."
@@ -155,6 +185,9 @@
   },
   "sendInvalid": {
     "message": "DownloadPulse kan die link niet downloaden."
+  },
+  "sendNotSecured": {
+    "message": "Niet verstuurd: deze verbinding met DownloadPulse moet opnieuw worden beveiligd. Open het pop-upvenster van de extensie om haar te beveiligen."
   },
   "sendRefused": {
     "message": "DownloadPulse heeft die download geweigerd."
@@ -363,6 +396,9 @@
   "popupUnreachable": {
     "message": "DownloadPulse niet bereikbaar"
   },
+  "popupTrustInvalid": {
+    "message": "Beveiligde verbinding niet te verifiëren"
+  },
   "popupConnectionDetails": {
     "message": "Verbindingsdetails"
   },
@@ -508,7 +544,7 @@
     "message": "Kies de DownloadPulse waarnaar deze browser zijn downloads stuurt."
   },
   "localApproveHint": {
-    "message": "Nadat u Verbinden hebt gekozen, keurt u deze browser goed in het DownloadPulse-tabblad dat wordt geopend."
+    "message": "Nadat u Verbinden hebt gekozen, keurt u deze browser goed in DownloadPulse: in het venster ervan of in het tabblad dat wordt geopend."
   },
   "remoteAddressHint": {
     "message": "Voer het adres van uw DownloadPulse-server in zoals u het in uw browser opent, bijvoorbeeld $HOST$ of $LAN$.",
@@ -643,6 +679,12 @@
   "discloseDownloads": {
     "message": "Als u het sturen van browserdownloads inschakelt: het adres van elke download, de pagina waarop die is gestart en uw aanmelding op die site (de cookies van de site voor dat adres), zodat DownloadPulse die kan downloaden zoals deze browser dat zou doen. DownloadPulse bewaart ze alleen in het geheugen, totdat die download is afgerond."
   },
+  "discloseSignIn": {
+    "message": "Als u zich voor een download moet aanmelden, gaat wat u typt in het aanmeldvenster dat deze browser opent alleen voor die download naar DownloadPulse. DownloadPulse bewaart het alleen in het geheugen, en alleen totdat die download is afgerond of weggehaald."
+  },
+  "discloseSecured": {
+    "message": "Bij DownloadPulse op deze computer beveiligt u de verbinding door te controleren of beide dezelfde drie getallen tonen. De downloads, links en aanmeldingen die deze browser daarna verstuurt, worden versleuteld voor alleen die DownloadPulse. Aanmeldingen en cookies van sites worden nooit gestuurd naar een DownloadPulse op deze computer die de verbinding niet kan beveiligen."
+  },
   "captureOfferTitle": {
     "message": "Downloads naar DownloadPulse sturen?"
   },
@@ -710,6 +752,9 @@
   "serverUnreachable": {
     "message": "Niet bereikbaar"
   },
+  "serverTrustInvalid": {
+    "message": "Niet geverifieerd"
+  },
   "addServer": {
     "message": "Nog een DownloadPulse verbinden"
   },
@@ -718,6 +763,12 @@
   },
   "failureTooMany": {
     "message": "Deze browser is al verbonden met 3 DownloadPulse-servers, het maximum. Koppel er eerst een los in Instellingen."
+  },
+  "failureTrustFailed": {
+    "message": "De beveiligde verbinding kon niet worden voltooid. Als de getallen niet overeenkwamen, zit er mogelijk een ander programma tussen. Maak opnieuw verbinding."
+  },
+  "failureNotSecured": {
+    "message": "Deze verbinding kon niet bewijzen dat ze beveiligd is. Beveilig haar opnieuw in het pop-upvenster."
   },
   "optionsConnections": {
     "message": "Verbindingen:"

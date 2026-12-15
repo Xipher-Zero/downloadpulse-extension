@@ -53,6 +53,21 @@
   "popupCodeHint": {
     "message": "يعرض DownloadPulse الرمز نفسه. لا تختر «ربط» إلا إذا تطابق الرمزان."
   },
+  "popupCompareNumbers": {
+    "message": "قارن هذه الأرقام بالأرقام الظاهرة في نافذة DownloadPulse."
+  },
+  "popupNumbers": {
+    "message": "الأرقام:"
+  },
+  "popupNumbersHint": {
+    "message": "لا تختر «الرموز متطابقة» إلا إذا كان DownloadPulse يعرض هذه الأرقام نفسها. إذا اختلفت، فاختر «إلغاء»."
+  },
+  "popupCodesMatch": {
+    "message": "الرموز متطابقة"
+  },
+  "popupApproveInWindow": {
+    "message": "الآن وافق على هذا المتصفح في نافذة DownloadPulse."
+  },
   "popupCancel": {
     "message": "إلغاء"
   },
@@ -67,6 +82,21 @@
   },
   "popupBrowser": {
     "message": "المتصفح"
+  },
+  "popupSecureOffer": {
+    "message": "أمِّن هذا الاتصال حتى تنتقل بيانات تسجيل الدخول وملفات تعريف الارتباط والروابط مشفّرةً إلى DownloadPulse."
+  },
+  "popupSecureLost": {
+    "message": "لم يعد DownloadPulse يحتفظ بتأمين هذا الاتصال (بعد استعادة نسخة احتياطية هناك، على سبيل المثال)، لذا لا يُرسَل إليه شيء مما كان سيُشفَّر: لا تنزيلات ولا عمليات تحقق من الروابط ولا بيانات تسجيل دخول. أمِّنه مرة أخرى."
+  },
+  "popupTrustInvalidHint": {
+    "message": "لا يستطيع هذا المتصفح التحقق من اتصاله الآمن بـ DownloadPulse، لذا لا يرسل إليه شيئًا. اختر «ربط مرة أخرى» لإنشاء اتصال آمن جديد، ثم أزِل الاتصال القديم في DownloadPulse من حسابي › المتصفحات المرتبطة."
+  },
+  "popupSecureAction": {
+    "message": "تأمين الاتصال"
+  },
+  "popupSensitiveWithheld": {
+    "message": "لا تُرسَل بيانات تسجيل الدخول وملفات تعريف الارتباط من هذا المتصفح إلى DownloadPulse هذا. حدِّث DownloadPulse على هذا الكمبيوتر، أو اربط عبر HTTPS."
   },
   "failureUnreachable": {
     "message": "يتعذر الوصول إلى ذلك الخادم. تحقق من العنوان ومن أن DownloadPulse قيد التشغيل."
@@ -155,6 +185,9 @@
   },
   "sendInvalid": {
     "message": "لا يمكن لـ DownloadPulse تنزيل هذا الرابط."
+  },
+  "sendNotSecured": {
+    "message": "لم يُرسَل: يحتاج هذا الاتصال بـ DownloadPulse إلى التأمين مرة أخرى. افتح النافذة المنبثقة للإضافة لتأمينه."
   },
   "sendRefused": {
     "message": "رفض DownloadPulse هذا التنزيل."
@@ -363,6 +396,9 @@
   "popupUnreachable": {
     "message": "يتعذر الوصول إلى DownloadPulse"
   },
+  "popupTrustInvalid": {
+    "message": "يتعذر التحقق من الاتصال الآمن"
+  },
   "popupConnectionDetails": {
     "message": "تفاصيل الاتصال"
   },
@@ -508,7 +544,7 @@
     "message": "اختر نسخة DownloadPulse التي يرسل إليها هذا المتصفح تنزيلاته."
   },
   "localApproveHint": {
-    "message": "بعد اختيار «ربط»، وافق على هذا المتصفح في علامة تبويب DownloadPulse التي تُفتح."
+    "message": "بعد اختيار «ربط»، وافق على هذا المتصفح في DownloadPulse: في نافذته، أو في علامة التبويب التي تُفتح."
   },
   "remoteAddressHint": {
     "message": "أدخل عنوان خادم DownloadPulse كما تفتحه في متصفحك، مثل $HOST$ أو $LAN$.",
@@ -643,6 +679,12 @@
   "discloseDownloads": {
     "message": "إذا فعّلت إرسال تنزيلات المتصفح: عنوان كل تنزيل، والصفحة التي بدأ منها، وتسجيل دخولك إلى ذلك الموقع (ملفات تعريف الارتباط الخاصة به لذلك العنوان)، حتى يتمكن DownloadPulse من تنزيله كما يفعل هذا المتصفح. ويحتفظ بها DownloadPulse في الذاكرة فقط، حتى ينتهي ذلك التنزيل."
   },
+  "discloseSignIn": {
+    "message": "إذا تطلّب تنزيلٌ تسجيل دخولك، فإن ما تكتبه في نافذة تسجيل الدخول التي يفتحها هذا المتصفح يُرسَل إلى DownloadPulse لذلك التنزيل وحده. ويحتفظ به DownloadPulse في الذاكرة فقط، وفقط حتى ينتهي ذلك التنزيل أو تتم إزالته."
+  },
+  "discloseSecured": {
+    "message": "مع DownloadPulse على هذا الكمبيوتر، تؤمّن الاتصال بالتحقق من أن كليهما يعرض الأرقام الثلاثة نفسها. وعندئذٍ تُشفَّر التنزيلات والروابط وبيانات تسجيل الدخول التي يرسلها هذا المتصفح لـ DownloadPulse ذلك وحده. ولا تُرسَل بيانات تسجيل الدخول وملفات تعريف الارتباط الخاصة بالمواقع أبدًا إلى DownloadPulse على هذا الكمبيوتر لا يستطيع تأمين الاتصال."
+  },
   "captureOfferTitle": {
     "message": "إرسال التنزيلات إلى DownloadPulse؟"
   },
@@ -710,6 +752,9 @@
   "serverUnreachable": {
     "message": "يتعذر الوصول"
   },
+  "serverTrustInvalid": {
+    "message": "لم يتم التحقق"
+  },
   "addServer": {
     "message": "ربط DownloadPulse آخر"
   },
@@ -718,6 +763,12 @@
   },
   "failureTooMany": {
     "message": "هذا المتصفح مرتبط بالفعل بـ 3 خوادم DownloadPulse، وهو الحد الأقصى. ألغِ ربط أحدها من الإعدادات أولًا."
+  },
+  "failureTrustFailed": {
+    "message": "تعذر إكمال الاتصال الآمن. إذا لم تتطابق الأرقام، فقد يكون هناك برنامج آخر في المنتصف. اربط مرة أخرى."
+  },
+  "failureNotSecured": {
+    "message": "تعذر على هذا الاتصال إثبات أنه مؤمَّن. أمِّنه مرة أخرى في النافذة المنبثقة."
   },
   "optionsConnections": {
     "message": "عمليات الربط:"

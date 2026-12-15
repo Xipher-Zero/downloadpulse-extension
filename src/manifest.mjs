@@ -38,7 +38,9 @@ export function manifest(browser, version) {
     incognito: "not_allowed",
   };
   if (browser === "chromium") {
-    return { ...shared, background: { service_worker: "background.js" }, minimum_chrome_version: "120" };
+    // 133: WebCrypto's X25519 (AUDIT-1.0.16 AC-01, D-B2) -- the secure connection to DownloadPulse
+    // on this computer. Firefox has it from 130, below its own minimum (140).
+    return { ...shared, background: { service_worker: "background.js" }, minimum_chrome_version: "133" };
   }
   return {
     ...shared,

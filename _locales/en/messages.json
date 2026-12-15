@@ -69,6 +69,26 @@
     "message": "DownloadPulse shows the same code. Only choose Connect if they match.",
     "description": "Popup: under the code. CRITICAL (anti-phishing). 'Connect' is DownloadPulse's own button in its Connect a browser dialog (DebridPulse key browser.pairing.approve): use that catalog's exact word."
   },
+  "popupCompareNumbers": {
+    "message": "Compare these numbers with the ones in the DownloadPulse window.",
+    "description": "Popup status during a secure connection (AC-01): the extension and DownloadPulse's own window each show three numbers; the person compares them."
+  },
+  "popupNumbers": {
+    "message": "Numbers:",
+    "description": "Popup: precedes the three numbers shown on both sides during a secure connection."
+  },
+  "popupNumbersHint": {
+    "message": "Choose Codes match only if DownloadPulse shows these same numbers. If they differ, choose Cancel.",
+    "description": "Popup: under the numbers. CRITICAL (security): if the numbers differ, another program may be in between. 'Codes match' is this extension's own button (popupCodesMatch): use the same words."
+  },
+  "popupCodesMatch": {
+    "message": "Codes match",
+    "description": "Popup button: the person confirms the numbers here and in DownloadPulse's window are the same."
+  },
+  "popupApproveInWindow": {
+    "message": "Now approve this browser in the DownloadPulse window.",
+    "description": "Popup status after Codes match: approval happens in DownloadPulse's own application window (not a browser tab)."
+  },
   "popupCancel": {
     "message": "Cancel",
     "description": "Popup button: stop connecting."
@@ -88,6 +108,26 @@
   "popupBrowser": {
     "message": "Browser",
     "description": "Popup: label of the name this browser was given."
+  },
+  "popupSecureOffer": {
+    "message": "Secure this connection so that sign-ins, cookies and links travel encrypted to DownloadPulse.",
+    "description": "Popup, connected to DownloadPulse on this computer: an offer to secure the connection once (AC-01). Do not promise more than encryption on the way to DownloadPulse."
+  },
+  "popupSecureLost": {
+    "message": "DownloadPulse no longer holds this connection's security (after a backup was restored there, for example), so nothing that would be encrypted is sent to it: no downloads, link checks or sign-ins. Secure it again.",
+    "description": "Popup, connected to DownloadPulse on this computer (AC-01): this browser secured the connection, but DownloadPulse no longer holds its key, so no download, link check or sign-in is sent until it is secured again (listing, pause and resume still work); the Secure connection button beside it secures it again. Do not promise more than encryption on the way to DownloadPulse."
+  },
+  "popupTrustInvalidHint": {
+    "message": "This browser can't verify its secure connection to DownloadPulse, so it sends nothing there. Connect again to make a new secure connection, then remove the old one in DownloadPulse under My Account › Connected browsers.",
+    "description": "Popup (AC-01): DownloadPulse on this computer answers, but this browser cannot verify its secured connection (another program may be in between, or DownloadPulse holds a different key). Nothing is sent until the person connects again. \"My Account › Connected browsers\" is DownloadPulse's own page and section, as DownloadPulse names them. CRITICAL (security)."
+  },
+  "popupSecureAction": {
+    "message": "Secure connection",
+    "description": "Popup button: starts securing the connection (the person compares numbers with DownloadPulse's window)."
+  },
+  "popupSensitiveWithheld": {
+    "message": "Sign-ins and cookies aren't sent to this DownloadPulse from this browser. Update DownloadPulse on this computer, or connect over HTTPS.",
+    "description": "Popup, connected to a DownloadPulse on this computer that cannot secure the connection (an older version, or a server reached over plain HTTP): what is withheld and how to change that."
   },
   "failureUnreachable": {
     "message": "That server can't be reached. Check the address and that DownloadPulse is running.",
@@ -202,6 +242,10 @@
   "sendInvalid": {
     "message": "DownloadPulse can't download that link.",
     "description": "Toast: the source was refused as invalid or unsupported."
+  },
+  "sendNotSecured": {
+    "message": "Not sent: this connection to DownloadPulse needs securing again. Open the extension's popup to secure it.",
+    "description": "Toast (AC-01): nothing was sent because the secured connection could not prove itself."
   },
   "sendRefused": {
     "message": "DownloadPulse refused that download.",
@@ -471,6 +515,10 @@
     "message": "Can't reach DownloadPulse",
     "description": "Popup: the connection's status, in yellow: this browser is connected, but DownloadPulse doesn't answer right now (it may be stopped, or the computer is off its network)."
   },
+  "popupTrustInvalid": {
+    "message": "Secure connection can't be verified",
+    "description": "Popup: the connection's status, in red (AC-01): DownloadPulse answers, but this browser cannot verify its secured connection, so nothing is sent. Not the same as unreachable."
+  },
   "popupConnectionDetails": {
     "message": "Connection details",
     "description": "Popup: name and tooltip of the chevron button that shows or hides the server, account and browser."
@@ -648,8 +696,8 @@
     "description": "Popup: centred explanation at the top of the step where the person chooses This computer or Remote server."
   },
   "localApproveHint": {
-    "message": "After choosing Connect, approve this browser in the DownloadPulse tab that opens.",
-    "description": "Popup: shown under the cards while \"This computer\" is chosen: what the person does after pressing Connect (a DownloadPulse tab opens, where they approve this browser)."
+    "message": "After choosing Connect, approve this browser in DownloadPulse: in its window, or in the tab that opens.",
+    "description": "Popup: shown under the cards while \"This computer\" is chosen: what the person does after pressing Connect (DownloadPulse on this computer asks in its own window; an older one opens a tab)."
   },
   "remoteAddressHint": {
     "message": "Enter your DownloadPulse server's address, as you open it in your browser, for example $HOST$ or $LAN$.",
@@ -819,6 +867,14 @@
     "message": "If you turn on sending browser downloads: each download's address, the page it was started from and your sign-in on that site (its cookies for that address), so DownloadPulse can download it as this browser would. DownloadPulse keeps them only in memory, until that download ends.",
     "description": "Disclosure before connecting: what is sent when download capture is on."
   },
+  "discloseSignIn": {
+    "message": "If a download needs you to sign in, what you type in the sign-in window this browser opens goes to DownloadPulse for that download alone. DownloadPulse keeps it only in memory, and only until that download ends or is removed.",
+    "description": "Disclosure page (AC-08): the sign-in window. Do not promise more than the sentence says. 'sign-in window' is the extension's own window asking for a site's sign-in."
+  },
+  "discloseSecured": {
+    "message": "With DownloadPulse on this computer, you secure the connection by checking that both show the same three numbers. The downloads, links and sign-ins this browser then sends are encrypted for that DownloadPulse alone. Sign-ins and site cookies are never sent to a DownloadPulse on this computer that cannot secure the connection.",
+    "description": "Disclosure page (AC-01/AC-08): the secured connection to DownloadPulse on this computer. Claims only encryption of what the browser sends, to DownloadPulse; do not strengthen it."
+  },
   "captureOfferTitle": {
     "message": "Send downloads to DownloadPulse?",
     "description": "Setup step after connecting: title of the offer to send browser downloads to DownloadPulse."
@@ -905,6 +961,10 @@
     "message": "Unreachable",
     "description": "Popup, with two or more servers: one server (or, as the overall status, every server) doesn't answer right now. One or two words."
   },
+  "serverTrustInvalid": {
+    "message": "Not verified",
+    "description": "Popup, with two or more servers: one server (or, as the overall status, every server) answers but cannot be verified as this browser's secured connection (AC-01). One or two words."
+  },
   "addServer": {
     "message": "Connect another DownloadPulse",
     "description": "Popup: tooltip and accessible label of the [+] button beside the connection status; it starts connecting this browser to one more DownloadPulse server."
@@ -916,6 +976,14 @@
   "failureTooMany": {
     "message": "This browser is already connected to 3 DownloadPulse servers, the most it can be. Disconnect one in Settings first.",
     "description": "Popup: connecting one more server was refused because 3 are already connected."
+  },
+  "failureTrustFailed": {
+    "message": "The secure connection couldn't be completed. If the numbers didn't match, another program may be in between. Connect again.",
+    "description": "Popup error (AC-01): the secure connection's verification failed. CRITICAL (security)."
+  },
+  "failureNotSecured": {
+    "message": "This connection couldn't prove it is secured. Secure it again in the popup.",
+    "description": "Popup error (AC-01): a secured connection's DownloadPulse could not prove itself."
   },
   "optionsConnections": {
     "message": "Connections:",

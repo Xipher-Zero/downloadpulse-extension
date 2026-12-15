@@ -94,7 +94,7 @@ const fetched: string[] = [];
 };
 
 const A = "https://home.example", B = "https://seed.example";
-local.data["consent"] = {version: 3, deviceName: false, at: 1};
+local.data["consent"] = {version: 4, deviceName: false, at: 1};
 local.data["connections"] = {[A]: {server: A, tokenId: "t1", label: "Brave", account: "Una"},
   [B]: {server: B, tokenId: "t2", label: "Brave", account: "xz"}};
 local.data["activeServer"] = A;

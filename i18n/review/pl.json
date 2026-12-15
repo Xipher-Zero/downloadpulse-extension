@@ -125,6 +125,48 @@
       ],
       "backTranslation": "DownloadPulse displays the same code. Choose \"Connect\" only if both codes match."
     },
+    "popupCompareNumbers": {
+      "source": "e3892437a411ffdf",
+      "translation": "faff873699a80830",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupNumbers": {
+      "source": "c146b3d7ccc2ee86",
+      "translation": "79912ebb4344c659",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupNumbersHint": {
+      "source": "4779a7c503d6b699",
+      "translation": "791dd4d01d982345",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "\"Codes are consistent\" should be chosen only when DownloadPulse displays the same numbers. If they differ, \"Cancel\" should be chosen."
+    },
+    "popupCodesMatch": {
+      "source": "cb96bc7f87d2a3cb",
+      "translation": "54307133918be44c",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupApproveInWindow": {
+      "source": "57c5aa4da095034b",
+      "translation": "8c081298e4492fc0",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
     "popupCancel": {
       "source": "19766ed6ccb2f4a3",
       "translation": "49285f0029725b67",
@@ -160,6 +202,48 @@
     "popupBrowser": {
       "source": "d31de1a5c5c8ba2a",
       "translation": "3d7d0b9f28b8a865",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupSecureOffer": {
+      "source": "743d76ea6150bdc6",
+      "translation": "bb616fe04881373d",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupSecureLost": {
+      "source": "b9ccd49ec1a291ba",
+      "translation": "f443e3087c47cace",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupTrustInvalidHint": {
+      "source": "d2a2afca024693ce",
+      "translation": "5ba24f8180bc4d58",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "This browser cannot verify its secure connection with DownloadPulse, so it sends nothing there. Choose \"Connect again\" to establish a new secure connection, and then delete the old one in DownloadPulse in the section My Account › Connected browsers."
+    },
+    "popupSecureAction": {
+      "source": "0850367b096bd1ca",
+      "translation": "828a445c77cacc54",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "popupSensitiveWithheld": {
+      "source": "4dbfcc2e350f8749",
+      "translation": "8278f5741a35a34e",
       "provenance": [
         "ai-generated",
         "ai-review"
@@ -362,6 +446,14 @@
     "sendInvalid": {
       "source": "899f36bc60f34781",
       "translation": "314c92efc7798bbb",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "sendNotSecured": {
+      "source": "5074a71f25d28228",
+      "translation": "f437772ad1789913",
       "provenance": [
         "ai-generated",
         "ai-review"
@@ -819,6 +911,14 @@
         "ai-review-corrected"
       ]
     },
+    "popupTrustInvalid": {
+      "source": "39ebea10dfcbd2b0",
+      "translation": "8d5356abf3992b45",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
     "popupConnectionDetails": {
       "source": "51bfffbcdbcfbc00",
       "translation": "d4f210e34449167e",
@@ -1050,8 +1150,8 @@
       ]
     },
     "localApproveHint": {
-      "source": "e0793e3d88496145",
-      "translation": "b752c3507dee6c92",
+      "source": "42618efed0797f98",
+      "translation": "0aecb527bb805c1f",
       "provenance": [
         "ai-generated",
         "ai-review"
@@ -1339,6 +1439,26 @@
         "punctuation-revised"
       ]
     },
+    "discloseSignIn": {
+      "source": "bce3aaa9c91d3eeb",
+      "translation": "43b8521dc9b6fa69",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "If a download requires signing in, what is typed in the sign-in window opened by this browser goes to DownloadPulse solely for the purposes of that download. DownloadPulse stores this data only in memory and only until that download is finished or removed."
+    },
+    "discloseSecured": {
+      "source": "ee94eab483faae4c",
+      "translation": "813961fef91eec33",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "For DownloadPulse on this computer, the connection is secured by checking that the same three numbers are displayed on both sides. Downloads, links and sign-in data sent afterwards by this browser are encrypted solely for that DownloadPulse. Sign-in data and site cookies are never sent to a DownloadPulse on this computer that cannot secure the connection."
+    },
     "captureOfferTitle": {
       "source": "30327b38d1934195",
       "translation": "11317971e89cb3ae",
@@ -1509,6 +1629,14 @@
         "ai-review"
       ]
     },
+    "serverTrustInvalid": {
+      "source": "15133907259330da",
+      "translation": "872fb5c84f66ccb3",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
     "addServer": {
       "source": "48f078b8a2161e64",
       "translation": "d580cb7c1a084d63",
@@ -1528,6 +1656,24 @@
     "failureTooMany": {
       "source": "dfa6d850751132e4",
       "translation": "c0abaf5e1cb9003e",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "failureTrustFailed": {
+      "source": "7dc8d7529ad0c3a9",
+      "translation": "291364f30026d521",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Failed to establish a secure connection. If the numbers did not agree, another program may be intermediating in the connection. Connect again."
+    },
+    "failureNotSecured": {
+      "source": "f23ad4bad5a1dd41",
+      "translation": "48a85b879e99d915",
       "provenance": [
         "ai-generated",
         "ai-review"

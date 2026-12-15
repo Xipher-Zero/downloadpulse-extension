@@ -53,6 +53,21 @@
   "popupCodeHint": {
     "message": "DownloadPulse會顯示相同的代碼。僅在兩者一致時才選擇「連線」。"
   },
+  "popupCompareNumbers": {
+    "message": "請將這些數字與DownloadPulse視窗中的數字比對。"
+  },
+  "popupNumbers": {
+    "message": "數字："
+  },
+  "popupNumbersHint": {
+    "message": "僅在DownloadPulse顯示與此相同的數字時才選擇「代碼一致」。如果不同，請選擇「取消」。"
+  },
+  "popupCodesMatch": {
+    "message": "代碼一致"
+  },
+  "popupApproveInWindow": {
+    "message": "現在請在DownloadPulse視窗中核准此瀏覽器。"
+  },
   "popupCancel": {
     "message": "取消"
   },
@@ -67,6 +82,21 @@
   },
   "popupBrowser": {
     "message": "瀏覽器"
+  },
+  "popupSecureOffer": {
+    "message": "保護此連線，讓登入資訊、Cookie和連結以加密方式傳送到DownloadPulse。"
+  },
+  "popupSecureLost": {
+    "message": "DownloadPulse已不再保有此連線的保護（例如在該處還原了備份之後），因此不會向其傳送任何本應加密的內容：不傳送下載、連結檢查或登入資訊。請重新保護。"
+  },
+  "popupTrustInvalidHint": {
+    "message": "此瀏覽器無法驗證其與DownloadPulse的安全連線，因此不會向其傳送任何內容。請選擇「重新連線」以建立新的安全連線，然後在DownloadPulse的「我的帳戶 › 已連線的瀏覽器」中移除舊連線。"
+  },
+  "popupSecureAction": {
+    "message": "保護連線"
+  },
+  "popupSensitiveWithheld": {
+    "message": "此瀏覽器不會向此DownloadPulse傳送登入資訊和Cookie。請更新這部電腦上的DownloadPulse，或透過HTTPS連線。"
   },
   "failureUnreachable": {
     "message": "無法連上該伺服器。請檢查位址，並確認DownloadPulse正在執行。"
@@ -155,6 +185,9 @@
   },
   "sendInvalid": {
     "message": "DownloadPulse無法下載該連結。"
+  },
+  "sendNotSecured": {
+    "message": "未傳送：與DownloadPulse的此連線需要重新保護。請開啟擴充功能的彈出式視窗來保護。"
   },
   "sendRefused": {
     "message": "DownloadPulse拒絕了該下載。"
@@ -363,6 +396,9 @@
   "popupUnreachable": {
     "message": "無法連上DownloadPulse"
   },
+  "popupTrustInvalid": {
+    "message": "無法驗證安全連線"
+  },
   "popupConnectionDetails": {
     "message": "連線詳細資料"
   },
@@ -508,7 +544,7 @@
     "message": "請選擇此瀏覽器要將下載傳送到的DownloadPulse。"
   },
   "localApproveHint": {
-    "message": "選擇「連線」後，請在開啟的DownloadPulse分頁中核准此瀏覽器。"
+    "message": "選擇「連線」後，請在DownloadPulse中核准此瀏覽器：在其視窗中，或在開啟的分頁中。"
   },
   "remoteAddressHint": {
     "message": "請依您在瀏覽器中開啟時的形式輸入DownloadPulse伺服器的位址，例如$HOST$或$LAN$。",
@@ -643,6 +679,12 @@
   "discloseDownloads": {
     "message": "如果您開啟傳送瀏覽器下載：每個下載的位址、啟動該下載的頁面，以及您在該網站的登入狀態（該網站針對該位址的Cookie），讓DownloadPulse能夠像此瀏覽器一樣下載。DownloadPulse僅將其保存在記憶體中，直到該下載結束。"
   },
+  "discloseSignIn": {
+    "message": "如果某個下載需要您登入，您在此瀏覽器開啟的登入視窗中輸入的內容只會為該下載傳送到DownloadPulse。DownloadPulse僅將其保存在記憶體中，且僅保存到該下載結束或被移除為止。"
+  },
+  "discloseSecured": {
+    "message": "對於這部電腦上的DownloadPulse，您透過確認兩邊顯示相同的三個數字來保護連線。之後，此瀏覽器傳送的下載、連結和登入資訊將僅為該DownloadPulse加密。登入資訊和網站Cookie絕不會傳送到這部電腦上無法保護連線的DownloadPulse。"
+  },
   "captureOfferTitle": {
     "message": "要將下載傳送到DownloadPulse嗎？"
   },
@@ -710,6 +752,9 @@
   "serverUnreachable": {
     "message": "無法連上"
   },
+  "serverTrustInvalid": {
+    "message": "未驗證"
+  },
   "addServer": {
     "message": "連線另一個DownloadPulse"
   },
@@ -718,6 +763,12 @@
   },
   "failureTooMany": {
     "message": "此瀏覽器已連線到3個DownloadPulse伺服器，已達上限。請先在設定中將其中一個中斷連線。"
+  },
+  "failureTrustFailed": {
+    "message": "無法完成安全連線。如果數字不一致，可能有其他程式介入其中。請重新連線。"
+  },
+  "failureNotSecured": {
+    "message": "此連線無法證明自己已受保護。請在彈出式視窗中重新保護。"
   },
   "optionsConnections": {
     "message": "連線："

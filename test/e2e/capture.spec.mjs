@@ -10,6 +10,7 @@ import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
+import {approveConnection} from "./fake-trust.mjs";
 import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const BUILT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
@@ -29,14 +30,18 @@ async function grantedCopy() {
   return copy;
 }
 
-async function connect(answer) {
+/**
+ * ``secure``: this DownloadPulse on this computer secures the connection (AC-01), compared and approved
+ * as a person does. A sign-in goes to DownloadPulse on this computer only over that (D-T2, D-T8).
+ */
+async function connect(answer, {secure = false} = {}) {
+  dp.state.secure = secure;
   popup = await context.newPage();
   await popup.goto(`chrome-extension://${new URL(worker.url()).host}/popup/popup.html`);
   await popup.getByRole("button", {name: "Connect to DownloadPulse", exact: true}).click();
   await popup.getByRole("button", {name: "Agree and continue"}).click();
   await popup.getByRole("button", {name: "Connect", exact: true}).click();
-  await expect(popup.getByTestId("code")).toBeVisible();
-  dp.answer("approved");
+  await approveConnection(popup, dp, expect);
   await expect(popup.getByText("Send downloads to DownloadPulse?")).toBeVisible({timeout: 15_000});
   await popup.getByRole("button", {name: answer}).click();
   await expect(popup.getByTestId("account")).toHaveText("Una", {timeout: 15_000});
@@ -78,7 +83,7 @@ test.afterEach(async () => {
 });
 
 test("turned on during setup, a download goes to DownloadPulse with its sign-in and page, and leaves the browser @ci", async () => {
-  await connect("Send them to DownloadPulse");
+  await connect("Send them to DownloadPulse", {secure: true});
   await expect(popup.getByTestId("capture-main")).toBeChecked();
   await context.addCookies([{name: "SESSION", value: "signed-in-as-una", domain: "127.0.0.1", path: "/"}]);
   await download("big");
@@ -86,8 +91,11 @@ test("turned on during setup, a download goes to DownloadPulse with its sign-in 
   const {body} = dp.state.jobs[0];
   expect(body.source).toEqual({kind: "links", links: [`${site.base}/dl/big.bin`]});
   expect(body.referrer).toBe(`${site.base}/downloads`);
-  // This DownloadPulse is on this computer (plain HTTP allowed there): the sign-in goes with it.
+  // This DownloadPulse is on this computer (plain HTTP allowed there): the sign-in goes with it, only over
+  // the secured connection the person compared and approved -- sealed, nothing beside the envelope (AC-01, D-T2).
   expect(body.cookies.map((cookie) => [cookie.name, cookie.value])).toEqual([["SESSION", "signed-in-as-una"]]);
+  expect(dp.state.requests.find((item) => item.method === "POST" && item.path === "/api/browser/v1/jobs"))
+    .toMatchObject({sent: ["sealed"], sealed: "jobs.submit", cookies: 1});
   // Accepted is not yet downloaded (1.0.3): the browser's copy is held, paused, in its list ...
   await expect.poll(async () => (await bigInBrowser())?.paused, {timeout: 10_000}).toBe(true);
   await new Promise((resolve) => setTimeout(resolve, 3000));
@@ -99,7 +107,7 @@ test("turned on during setup, a download goes to DownloadPulse with its sign-in 
 });
 
 test("a download another site's page started goes without the site's SameSite=Strict cookies (1.0.8, WS-A5)", async () => {
-  await connect("Send them to DownloadPulse");
+  await connect("Send them to DownloadPulse", {secure: true});
   await context.addCookies([
     {name: "STRICT", value: "strict-una", domain: "127.0.0.1", path: "/", sameSite: "Strict"},
     {name: "LAX", value: "lax-una", domain: "127.0.0.1", path: "/", sameSite: "Lax"},
@@ -114,7 +122,7 @@ test("a download another site's page started goes without the site's SameSite=St
 });
 
 test("a download its own site's page started goes with every cookie, Strict too (1.0.8, WS-A5)", async () => {
-  await connect("Send them to DownloadPulse");
+  await connect("Send them to DownloadPulse", {secure: true});
   await context.addCookies([
     {name: "STRICT", value: "strict-una", domain: "127.0.0.1", path: "/", sameSite: "Strict"},
     {name: "LAX", value: "lax-una", domain: "127.0.0.1", path: "/", sameSite: "Lax"},
@@ -125,7 +133,7 @@ test("a download its own site's page started goes with every cookie, Strict too 
 });
 
 test("\"Send my sign-in\" off: a download goes without it, and the browser's copy is never cancelled (1.0.4)", async () => {
-  await connect("Send them to DownloadPulse");
+  await connect("Send them to DownloadPulse", {secure: true});
   // Switched off in Settings (stored as the popup's switch stores it, as surfaces.spec.mjs does).
   await worker.evaluate(async () => {
     const {settings} = await chrome.storage.local.get("settings");
@@ -206,8 +214,10 @@ test("refused by DownloadPulse, the browser keeps downloading it @ci", async () 
 test("refused with its sign-in and page: what DownloadPulse takes is read again with the next send", async () => {
   // What this fake DownloadPulse says it takes, as the kept record holds it (shared/connection.ts
   // Capabilities): sign-in and page, and not the Choose How to Add question or live figures.
-  const KEPT = {videoCookies: true, referrer: true, submissionIntent: false, telemetry: false};
-  await connect("Send them to DownloadPulse");
+  // Secured (AC-01): the sign-in goes to DownloadPulse on this computer only over that, and it is kept so.
+  const KEPT = {videoCookies: true, referrer: true, submissionIntent: false, telemetry: false, input: false, queueOrder: false,
+    trust: true, secured: true};
+  await connect("Send them to DownloadPulse", {secure: true});
   // Closed, so no appearance refresh reads the session meanwhile: only sends do.
   await popup.close();
   const kept = () => worker.evaluate(async () => Object.entries(await chrome.storage.session.get(null))

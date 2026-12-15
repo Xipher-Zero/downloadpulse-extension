@@ -4,6 +4,23 @@
 // and answers the pending pairing as a person would on the server.
 import http from "node:http";
 import {createHash, createHmac} from "node:crypto";
+import {
+  IDENTIFIER, NONCE_SECONDS, NonceStore, TRUST_VERSION, TrustRefused, agree, answerMac, canonicalJson, commitment,
+  completionMac, identifier, identityProof as trustIdentityProof, keyMacs, newKeyPair, openSealed, releaseToken,
+  sasNumbers, sealAad, startContent, trustRoot, verifyKeyMacs,
+} from "./fake-trust.mjs";
+
+/** One of DownloadPulse's refusals (a DisplayError), thrown from deep in a route and sent as it is. */
+class Refusal extends Error {
+  constructor(status, detail, code) {
+    super(detail);
+    this.status = status;
+    this.code = code;
+  }
+}
+const refused = (error) => new Refusal(error instanceof TrustRefused && error.code === "browser.trust.unsupported" ? 422 : 400,
+  error.message, error.code);
+const notFound = () => new Refusal(404, "This connection request has expired or was already answered.", "browser.pairing.not_found");
 
 // DownloadPulse's own refusal of a token (auth/middleware.py _unauthorized): its code is what tells it
 // apart from a sign-in proxy's 401 in front of it.
@@ -23,8 +40,20 @@ export function identityProof(token, nonce, origin) {
  * never says it does. ``identityToken``: the token whose digest it proves with -- another than
  * the one it issued is an impostor that does not know the key.
  */
+/**
+ * ``secure`` (AC-01, design S): this fake is DownloadPulse on this computer that secures its
+ * connections -- a secure pairing for an extension's start that carries ``enroll``, the in-place
+ * upgrade (``/trust/*``), identity v2, issued nonces, sealed requests and authenticated answers, as
+ * backend/auth/browser_trust.py, browser_pairing.py and api/browser_routes.py do. Off: one that
+ * cannot (a server installation, an older DownloadPulse), which pairs as before and to which the
+ * extension sends no sign-in or cookie on loopback (D-T2). ``trust``: the trust a connection already
+ * holds here ({tokenId, epoch, root}, from ``heldTrust`` of an earlier instance: DownloadPulse
+ * restarted keeps it on the token's row). ``trustOrigin``: the one origin every sealed and
+ * authenticated message names -- the Local Port as the extension knows it (local.mjs maps that
+ * address to this fake's own port; nothing is ever opened on it).
+ */
 export async function fakeDownloadPulse({port = 0, mode = "current", identity = true, identityToken = "dp_fake-token",
-  verificationPath = null} = {}) {
+  verificationPath = null, secure = false, trust = null, trustOrigin = "http://127.0.0.1:8095"} = {}) {
   const state = {mode, pairings: new Map(), lastClientName: "", sessionAuth: [], jobs: [], refuse: null,
     views: new Map(), seq: 0, listPolls: [], controls: [], declineControl: null,
     desktop: false, shows: 0, down: false, keys: new Map(), dropNext: false, submits: 0, videoCookies: true, referrer: true,
@@ -55,7 +84,12 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     input: false, challenges: new Map(), answers: [], inputVerdict: "accept", inputRefuse: null,
     // 1.0.16 (WS2.2): ``queueOrder`` -- it orders this browser's own downloads (capabilities.queue_order);
     // ``queue`` the movable ones, first first; ``moves`` each order it was asked for.
-    queueOrder: false, queue: [], moves: []};
+    queueOrder: false, queue: [], moves: [],
+    // AC-01 (``secure``): ``trusts`` each connection's trust by token ID ({epoch, root}); ``exchanges``
+    // each secure pairing (by device code) and upgrade (``upgrade:<token ID>``) in progress; ``nonces``
+    // the issued single-use nonces; ``trustRefusals`` every sealed or trust request refused (its code).
+    secure, trustOrigin, trusts: new Map(trust ? [[trust.tokenId, {epoch: trust.epoch, root: trust.root}]] : []),
+    exchanges: new Map(), nonces: new NonceStore(), trustRefusals: []};
   // A job's public view (DebridPulse BROWSER_CLIENT.md §2a), moved by ``setJob``.
   const touch = (view) => { view.cursor = ++state.seq; state.views.set(view.id, view); return view; };
   // DownloadPulse's ``binding`` of a question (input_required.challenge_binding): everything a decision is
@@ -63,8 +97,114 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
   const bindingOf = (challenge) => JSON.stringify([challenge.id, challenge.generation, challenge.recipient ?? "",
     challenge.reason, challenge.methods.map((item) => item.method),
     challenge.facts.find((fact) => fact.name === "server_identity_fingerprint")?.value ?? ""]);
-  const server = http.createServer(async (req, res) => {
-    const body = await new Promise((resolve) => {
+  // ── AC-01: secure pairing, upgrade, sealed requests (api/browser_routes.py, auth/browser_pairing.py) ──
+  const BEARER = "Bearer dp_fake-token";
+  const TOKEN_ID = "tok-1", LABEL = "Laptop-Chrome";
+  /** A new exchange, this fake the accept sender: its key committed to before it sees the extension's. */
+  const newExchange = (kind, content, extra) => {
+    const pair = newKeyPair();
+    return {kind, content, origin: state.trustOrigin, privateKey: pair.privateKey, acceptKey: pair.publicKey,
+      acceptDevice: identifier(), commitment: commitment(pair.publicKey, content), ref: identifier(), status: "pending",
+      agreement: null, sas: null, extensionMac: null, failed: false, result: null, lastPoll: -1e9, ...extra};
+  };
+  /** browser_pairing.exchange_keys: once per exchange; a second key, or an invalid one, ends it. */
+  const exchangeKeys = (exchange, key) => {
+    if (!exchange || exchange.status !== "pending") throw notFound();
+    if (exchange.agreement || exchange.failed) {
+      exchange.failed = true;
+      throw notFound();
+    }
+    try {
+      exchange.agreement = agree(exchange.privateKey, exchange.acceptKey, key, {start: false, ownDevice: exchange.acceptDevice,
+        peerDevice: String(exchange.content.from_device), transaction: exchange.content.transaction_id});
+      exchange.sas = sasNumbers(exchange.agreement);
+    } catch (error) {
+      if (!(error instanceof TrustRefused)) throw error;
+      exchange.failed = true;
+      throw notFound();
+    }
+    return {key: exchange.acceptKey};
+  };
+  /** browser_pairing._complete: the verified, approved exchange made durable; its answer. */
+  const complete = (exchange) => {
+    const root = trustRoot(exchange.agreement), epoch = identifier();
+    const answer = {status: "approved", mac: keyMacs(exchange.agreement, false), epoch, token_id: TOKEN_ID, label: LABEL};
+    if (exchange.kind === "pairing") {
+      answer.token = releaseToken(root, exchange.content.transaction_id, exchange.origin, TOKEN_ID, epoch, "dp_fake-token");
+    } else {
+      state.nonces.forget(TOKEN_ID);
+    }
+    state.trusts.set(TOKEN_ID, {epoch, root});
+    answer.complete = completionMac(root, exchange.content.transaction_id, exchange.origin, TOKEN_ID, epoch, LABEL, exchange.kind);
+    return answer;
+  };
+  /** browser_pairing.confirm: the extension's MAC; pending until the window's approval, then the completed answer. */
+  const confirm = (key, mac) => {
+    const exchange = state.exchanges.get(key);
+    if (!exchange) return {status: "expired"};
+    if (exchange.failed || !exchange.agreement) {
+      exchange.failed = true;
+      return {status: "failed"};
+    }
+    if (exchange.status === "denied") {
+      state.exchanges.delete(key);
+      return {status: "denied"};
+    }
+    if (exchange.extensionMac === null) {
+      if (verifyKeyMacs(exchange.agreement, mac, true)) exchange.extensionMac = JSON.stringify(mac);
+      else exchange.failed = true;
+    } else if (JSON.stringify(mac) !== exchange.extensionMac) exchange.failed = true;
+    if (exchange.failed) return {status: "failed"};
+    const now = performance.now() / 1000;
+    if (now - exchange.lastPoll < 2 && exchange.result === null) {
+      exchange.lastPoll = now;
+      return {status: "slow_down", interval: 2};
+    }
+    exchange.lastPoll = now;
+    if (exchange.status === "approved" && exchange.result === null) exchange.result = complete(exchange);
+    return exchange.result ? {...exchange.result} : {status: "pending", interval: 2};
+  };
+  /** browser_routes.Secured: this token's secured connection (null: an unsecured one), and its request nonce. */
+  const securedFor = (req) => {
+    const held = req.headers.authorization === BEARER ? state.trusts.get(TOKEN_ID) : undefined;
+    if (!held) return null;
+    const nonce = req.headers["x-dp-nonce"] ?? "";
+    if (!IDENTIFIER.test(nonce)) {
+      throw new Refusal(400, "A secured connection's request needs its nonce.", "browser.trust.nonce_required");
+    }
+    return {tokenId: TOKEN_ID, epoch: held.epoch, root: held.root, nonce, sealedNonce: "",
+      methodPath: `${req.method} ${req.url.split("?")[0]}`};
+  };
+  /** Secured.open: the one sealed envelope, its nonce consumed first, then authenticated; every failure one refusal. */
+  const openEnvelope = (secured, body, op, resource = "") => {
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).join() !== "sealed"
+        || !body.sealed || typeof body.sealed !== "object" || Array.isArray(body.sealed)) {
+      throw new Refusal(409, "This connection is secured: DownloadPulse accepts this only sealed.", "browser.trust.sealed_required");
+    }
+    const envelope = body.sealed;
+    if (envelope.v !== 1 || envelope.epoch !== secured.epoch || !state.nonces.consume(envelope.nonce, secured.tokenId, secured.epoch)) {
+      throw refused(new TrustRefused());
+    }
+    const aad = sealAad(op, state.trustOrigin, secured.tokenId, secured.epoch, envelope.nonce, secured.methodPath, resource);
+    let opened;
+    try {
+      opened = JSON.parse(openSealed(secured.root, envelope, aad).toString("utf8"));
+    } catch {
+      throw refused(new TrustRefused());
+    }
+    if (!opened || typeof opened !== "object" || Array.isArray(opened)) throw refused(new TrustRefused());
+    secured.sealedNonce = envelope.nonce;
+    return opened;
+  };
+  /** Secured.answer: ``content`` authenticated for this request (``<own>.<issued>`` when it was sealed). */
+  const authenticated = (secured, kind, content) => {
+    const payload = canonicalJson(content, true);
+    const bound = secured.sealedNonce ? `${secured.nonce}.${secured.sealedNonce}` : secured.nonce;
+    return {payload, auth: {v: 1, epoch: secured.epoch,
+      mac: answerMac(secured.root, kind, state.trustOrigin, secured.tokenId, secured.epoch, bound, secured.methodPath, payload)}};
+  };
+  const route = async (req, res) => {
+    let body = await new Promise((resolve) => {
       let data = "";
       req.on("data", (chunk) => { data += chunk; });
       req.on("end", () => { try { resolve(data ? JSON.parse(data) : {}); } catch { resolve({}); } });
@@ -75,8 +215,19 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     };
     const url = new URL(req.url, "http://fake");
     // Every request, with what it carried: the identity tests look for a token or a sign-in.
-    state.requests.push({method: req.method, path: url.pathname, authorization: req.headers.authorization ?? null,
-      cookies: Array.isArray(body.cookies) ? body.cookies.length : 0});
+    // ``sent``: the body's own top-level keys as they travelled (``["sealed"]``: nothing beside the envelope);
+    // ``cookies`` counts those carried, opened from the envelope when it was sealed.
+    const record = {method: req.method, path: url.pathname, authorization: req.headers.authorization ?? null,
+      cookies: Array.isArray(body.cookies) ? body.cookies.length : 0,
+      sent: body && typeof body === "object" ? Object.keys(body) : []};
+    state.requests.push(record);
+    /** A sealed body, opened (a refusal otherwise), and what it carried recorded. */
+    const opened = (secured, op, resource = "") => {
+      const plain = openEnvelope(secured, body, op, resource);
+      record.sealed = op;
+      record.cookies = Array.isArray(plain.cookies) ? plain.cookies.length : 0;
+      return plain;
+    };
     // ``hang``: an address that never answers (the connection is taken, nothing comes back).
     if (state.hang) return;
     if (state.mode === "not-downloadpulse") return send(200, "<html>a router</html>", "text/html");
@@ -106,13 +257,44 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
           code: "browser.pairing.setup_incomplete", params: {}});
       }
       state.lastClientName = body.client_name;
+      // A secure pairing (AC-01): this fake's commitment, compared and approved in its own window. One
+      // that cannot secure (``secure`` off) ignores ``enroll`` and pairs as before.
+      if (state.secure && body.enroll !== undefined && body.enroll !== null) {
+        let content;
+        try {
+          content = startContent(body.enroll);
+        } catch (error) {
+          throw refused(error);
+        }
+        const deviceCode = `secure-${identifier()}${identifier()}`;
+        const exchange = newExchange("pairing", content, {clientName: String(body.client_name ?? "")});
+        state.exchanges.set(deviceCode, exchange);
+        return send(200, {protocol: "downloadpulse.browser/1", device_code: deviceCode,
+          enroll: {trust: TRUST_VERSION, transaction_id: content.transaction_id, from_device: exchange.acceptDevice,
+            commitment: exchange.commitment}, expires_in: 600, interval: 2});
+      }
       const userCode = `ABCD-${String(state.pairings.size + 1).padStart(4, "0")}`;
       const deviceCode = `device-${userCode}`;
       state.pairings.set(deviceCode, {userCode, status: "pending"});
       return send(200, {protocol: state.mode === "previous-name" ? "debridpulse.browser/1" : "downloadpulse.browser/1", device_code: deviceCode, user_code: userCode,
         verification_path: state.verificationPath ?? `/?connect-browser=${userCode}`, expires_in: 600, interval: 2});
     }
+    if (url.pathname === "/api/browser/v1/pairings/key" && req.method === "POST") {
+      const exchange = state.exchanges.get(String(body.device_code ?? ""));
+      return send(200, exchangeKeys(exchange?.kind === "pairing" ? exchange : undefined, body.key));
+    }
+    if (url.pathname === "/api/browser/v1/pairings/confirm" && req.method === "POST") {
+      const key = String(body.device_code ?? "");
+      return send(200, state.exchanges.get(key)?.kind === "pairing" ? confirm(key, body.mac) : {status: "expired"});
+    }
+    if (url.pathname === "/api/browser/v1/pairings/cancel" && req.method === "POST") {
+      const key = String(body.device_code ?? "");
+      if (state.exchanges.get(key)?.kind === "pairing" && !state.exchanges.get(key).result) state.exchanges.delete(key);
+      return send(200, {ok: true});
+    }
     if (url.pathname === "/api/browser/v1/pairings/poll" && req.method === "POST") {
+      // A secure pairing is answered only by its confirm: never here, never with a token in the clear.
+      if (state.exchanges.has(String(body.device_code ?? ""))) return send(200, {status: "expired"});
       const pairing = state.pairings.get(body.device_code);
       if (!pairing) return send(200, {status: "expired"});
       if (pairing.status === "approved") {
@@ -129,6 +311,12 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       if (state.holdIdentity) await state.holdIdentity();
       if (!state.identity) return send(404, {detail: "Not Found"});
       if (body.token_id !== "tok-1") return send(404, {detail: "Connected browser not found.", code: "browser.identity.unknown"});
+      // A secured connection (AC-01): answered by its trust key alone (identity v2), under the one origin.
+      const held = state.trusts.get(TOKEN_ID);
+      if (held) {
+        return send(200, {protocol: "downloadpulse.browser/1", identity: 2, epoch: held.epoch,
+          proof: trustIdentityProof(held.root, state.trustOrigin, TOKEN_ID, held.epoch, String(body.nonce ?? ""))});
+      }
       return send(200, {protocol: "downloadpulse.browser/1", identity: 1,
         proof: identityProof(state.identityToken, String(body.nonce), String(body.origin))});
     }
@@ -141,6 +329,39 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     }
     if (state.revoked && url.pathname.startsWith("/api/browser/v1/") && !url.pathname.startsWith("/api/browser/v1/pairings")) {
       return send(401, DP_UNAUTHORIZED);
+    }
+    // Securing an existing connection in place (its one-time upgrade), and the nonces sealed requests name.
+    if (url.pathname.startsWith("/api/browser/v1/trust/") && req.method === "POST") {
+      if (req.headers.authorization !== BEARER) return send(401, DP_UNAUTHORIZED);
+      const key = `upgrade:${TOKEN_ID}`;
+      const step = url.pathname.slice("/api/browser/v1/trust/".length);
+      if (step === "start") {
+        if (!state.secure) {
+          return send(409, {detail: "Only DownloadPulse on this computer secures a browser's connection.",
+            code: "browser.trust.unavailable", params: {}});
+        }
+        let content;
+        try {
+          content = startContent(body.enroll);
+        } catch (error) {
+          throw refused(error);
+        }
+        const exchange = newExchange("upgrade", content, {clientName: LABEL});
+        state.exchanges.set(key, exchange);   // a new start supersedes the one before
+        return send(200, {protocol: "downloadpulse.browser/1", trust: TRUST_VERSION, transaction_id: content.transaction_id,
+          from_device: exchange.acceptDevice, commitment: exchange.commitment, expires_in: 600});
+      }
+      if (step === "key") return send(200, exchangeKeys(state.exchanges.get(key), body.key));
+      if (step === "confirm") return send(200, confirm(key, body.mac));
+      if (step === "cancel") {
+        if (state.exchanges.has(key) && !state.exchanges.get(key).result) state.exchanges.delete(key);
+        return send(200, {ok: true});
+      }
+      if (step === "nonce") {
+        const secured = securedFor(req);
+        if (!secured) return send(409, {detail: "This connection is not secured.", code: "browser.trust.not_secured", params: {}});
+        return send(200, {nonce: state.nonces.issue(secured.tokenId, secured.epoch), expires_in: NONCE_SECONDS});
+      }
     }
     if (url.pathname === "/api/browser/v1/application/show" && req.method === "POST") {
       // The installed desktop application brings its window forward; a server has none.
@@ -158,8 +379,10 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
         // A DownloadPulse that takes the links' cookies says so (``videoCookies``; an older one says
         // nothing); 1.0.2 also takes the page they came from (``referrer``).
         ...(state.videoCookies || state.referrer || state.identity || state.submissionIntent || state.input
-          || state.queueOrder ? {capabilities: {
+          || state.queueOrder || state.secure ? {capabilities: {
           ...(state.identity ? {identity: 1} : {}),
+          // DownloadPulse on this computer secures this connection (AC-01); whether it holds its trust now.
+          ...(state.secure ? {trust: TRUST_VERSION, secured: state.trusts.has(TOKEN_ID)} : {}),
           ...(state.input ? {input: 1} : {}),
           ...(state.queueOrder ? {queue_order: 1} : {}),
           ...(state.telemetry ? {telemetry: 1} : {}),
@@ -172,25 +395,33 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     if (url.pathname === "/api/browser/v1/links/intent" && req.method === "POST") {
       if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
       if (!state.submissionIntent) return send(404, {detail: "Not Found"});
+      // A secured connection's links arrive sealed and its answer is authenticated to that very request (LI-A).
+      const secured = securedFor(req);
+      if (secured) body = opened(secured, "links.intent");
+      const answered = (value) => send(200, secured ? authenticated(secured, "links.intent-answer", value) : value);
       const links = Array.isArray(body.links) ? body.links : [];
       state.intents.push(links);
       if (state.intentFails === "error") return send(500, {detail: "Internal Server Error"});
-      if (state.intentFails === "malformed") return send(200, {links: "?"});
+      if (state.intentFails === "malformed") return answered({links: "?"});
       // ``nested``: well-formed at the top, but asking a link that was never sent.
-      if (state.intentFails === "nested") return send(200, {members: links.length, collections: [],
+      if (state.intentFails === "nested") return answered({members: links.length, collections: [],
         links: [{index: links.length + 5, choices: [{scope: "item", label: "Current Video"}, {scope: "collection", label: "Playlist"}]}]});
       const asks = links.flatMap((link, index) => /[?&]v=/.test(link) && /[?&]list=/.test(link)
         ? [{index, choices: [{scope: "item", label: "Current Video"}, {scope: "collection", label: "Playlist"}]}] : []);
-      return send(200, {members: links.length, links: asks, groupings: ["grouped", "individual"],
+      return answered({members: links.length, links: asks, groupings: ["grouped", "individual"],
         collections: links.flatMap((link, index) => (/\/playlist\?list=/.test(link) ? [index] : []))});
     }
     if (url.pathname === "/api/browser/v1/jobs" && req.method === "POST") {
       if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
+      // From a secured connection the WHOLE submission arrives sealed; its receipt is authenticated.
+      const secured = securedFor(req);
+      if (secured) body = opened(secured, "jobs.submit");
+      const receipt = (status, view) => send(status, secured ? authenticated(secured, "jobs.submit-receipt", view) : view);
       if (state.refuse) return send(422, {detail: {code: state.refuse, message: "refused", retryable: false}});
       state.submits += 1;
       // DebridPulse's idempotency: the same key answers the same job (200), never a second one.
       const known = state.keys.get(body.idempotency_key);
-      if (known) return send(200, state.views.get(known));
+      if (known) return receipt(200, state.views.get(known));
       state.jobs.push({body, cookie: req.headers.cookie ?? null});
       const id = `job_${state.jobs.length}`;
       state.keys.set(body.idempotency_key, id);
@@ -211,7 +442,7 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
         paused_by: null, progress: null, estimate: null});
       // ``settleAs``: the job settles at once, before the answer (a fast failure), as DownloadPulse may.
       if (state.settleAs) touch({...state.views.get(id), ...state.settleAs});
-      return send(201, {...state.views.get(id), phase: "accepted", reason: "awaiting_resolution"});
+      return receipt(201, {...state.views.get(id), phase: "accepted", reason: "awaiting_resolution"});
     }
     if (url.pathname === "/api/browser/v1/jobs" && req.method === "GET") {
       if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
@@ -258,6 +489,8 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     if (asked) {
       if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
       if (!state.input) return send(404, {detail: "Not Found"});
+      // To a secured connection the question is authenticated, and the answer arrives sealed to it (P4).
+      const secured = securedFor(req);
       const id = decodeURIComponent(asked[1]);
       const view = state.views.get(id);
       if (!view) return send(404, {detail: {code: "job_not_found"}});
@@ -265,11 +498,23 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       // ``inputFail``: its sign-in cannot be read just now (a 500): nothing is concluded from that.
       if (req.method === "GET" && state.inputFail) return send(500, {detail: "Internal Server Error"});
       if (req.method === "GET") {
-        if (!held) return send(200, {awaiting: false});
-        return send(200, held.decidable === false ? {awaiting: true, decidable: false}
-          : {awaiting: true, decidable: true, challenge: {...held.challenge, binding: bindingOf(held.challenge)}});
+        const question = !held ? {awaiting: false} : held.decidable === false ? {awaiting: true, decidable: false}
+          : {awaiting: true, decidable: true, challenge: {...held.challenge, binding: bindingOf(held.challenge)}};
+        return send(200, secured ? authenticated(secured, "input-challenge", question) : question);
       }
       if (req.method !== "POST") return send(405, {detail: "Method Not Allowed"});
+      if (secured) {
+        // Sealed to the question as the extension was shown it: its ID and generation are bound into the
+        // envelope (its ``resource``), so it opens for no other question, job or connection.
+        const sealed = body.sealed && typeof body.sealed === "object" && !Array.isArray(body.sealed) ? body.sealed : {};
+        const resource = typeof sealed.resource === "string" ? sealed.resource : "";
+        if (Object.keys(body).join() === "sealed") {
+          const {resource: _resource, ...envelope} = sealed;
+          body = {sealed: envelope};
+        }
+        body = opened(secured, "jobs.input", resource);
+        if (`${body.challenge_id}|${body.generation}` !== resource) throw refused(new TrustRefused());
+      }
       if (state.inputRefuse) return send(409, {detail: {code: state.inputRefuse, message: "refused", retryable: false}});
       if (!held) return send(409, {detail: {code: "input_not_pending", message: "answered", retryable: false}});
       if (body.challenge_id !== held.challenge.id || body.generation !== held.challenge.generation) {
@@ -299,7 +544,7 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
           touch({...state.views.get(id), phase: "processing", reason: "downloading", actionability: "wait"});
         }, 300);
       }
-      return send(202, {accepted: true});
+      return secured ? send(200, authenticated(secured, "input-verdict", {accepted: true})) : send(202, {accepted: true});
     }
     if (url.pathname === "/api/browser/v1/queue") {
       if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
@@ -337,6 +582,17 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       return send(200, {disposition: "honored", reason: body.kind === "pause" ? "paused" : "resumed"});
     }
     return send(404, {detail: "Not Found"});
+  };
+  const server = http.createServer(async (req, res) => {
+    try {
+      await route(req, res);
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      // DownloadPulse's refusal as its DisplayError says it; the same one for every trust failure.
+      state.trustRefusals.push({path: new URL(req.url, "http://fake").pathname, status: error.status, code: error.code});
+      res.writeHead(error.status, {"Content-Type": "application/json"});
+      res.end(JSON.stringify({detail: error.message, code: error.code, params: {}}));
+    }
   });
   await new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -365,6 +621,27 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     },
     answer(status) {
       for (const pairing of state.pairings.values()) if (pairing.status === "pending") pairing.status = status;
+    },
+    /**
+     * What DownloadPulse's own window asks its person about (browser_pairing.window_pending): each secure
+     * pairing or upgrade once its numbers exist. Never a key or a token.
+     */
+    windowPending() {
+      return [...state.exchanges.values()].filter((item) => item.status === "pending" && item.sas && !item.failed)
+        .map((item) => ({ref: item.ref, kind: item.kind, client_name: item.clientName, numbers: [...item.sas]}));
+    },
+    /** The window's Approve or Deny (browser_pairing.window_answer): only once its numbers exist. */
+    windowAnswer(ref, approve) {
+      const exchange = [...state.exchanges.values()].find((item) => item.ref === ref);
+      if (!exchange || exchange.status !== "pending" || !exchange.sas || exchange.failed) {
+        throw new Error("This connection request has expired or was already answered.");
+      }
+      exchange.status = approve ? "approved" : "denied";
+    },
+    /** The trust this connection holds here (kept on its token's row: a restarted DownloadPulse still holds it). */
+    heldTrust() {
+      const held = state.trusts.get(TOKEN_ID);
+      return held ? {tokenId: TOKEN_ID, ...held} : null;
     },
     // Every open connection too (a ``hang``ing one, a browser's kept-alive one): closed means unreachable.
     close: () => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); }),

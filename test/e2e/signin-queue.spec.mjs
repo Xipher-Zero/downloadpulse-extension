@@ -9,6 +9,7 @@ import {mkdtemp, rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
+import {compareAndApprove} from "./fake-trust.mjs";
 import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
@@ -20,7 +21,10 @@ test.beforeAll(requireLocalPortFree);
 let dp, context, profile, popup;
 
 test.beforeEach(async () => {
-  dp = await fakeDownloadPulse({port: LOCAL_PORT});
+  // DownloadPulse on this computer that secures the connection (AC-01): a sign-in is answered to it only
+  // over that (D-T2, D-T8), so every test here connects as a person does -- the numbers compared, Codes
+  // match, approved in DownloadPulse's window -- and "nothing sent" below is never merely an unsecured one.
+  dp = await fakeDownloadPulse({port: LOCAL_PORT, secure: true});
   dp.state.input = true;
   dp.state.queueOrder = true;
   profile = await mkdtemp(join(tmpdir(), "dp-ext-signin-"));
@@ -34,8 +38,7 @@ test.beforeEach(async () => {
   await popup.getByRole("button", {name: "Connect to DownloadPulse", exact: true}).click();
   await popup.getByRole("button", {name: "Agree and continue"}).click();
   await popup.getByRole("button", {name: "Connect", exact: true}).click();
-  await expect(popup.getByTestId("code")).toBeVisible();
-  dp.answer("approved");
+  await compareAndApprove(popup, dp, expect);
   await popup.getByRole("button", {name: "Not now"}).click({timeout: 15_000});
   await expect(popup.getByTestId("account")).toHaveText("Una", {timeout: 15_000});
 });
@@ -109,6 +112,10 @@ test("held at a sign-in: DP's Authentication Required, from the row's Sign in; a
   await go.click();
   await closed;
   expect(dp.state.answers[1]).toMatchObject({challenge_id: "ch-1", generation: 2, password: SECRET});
+  // Each answer travelled sealed to its question over the secured connection, nothing beside the envelope (AC-01 P4).
+  expect(dp.state.requests.filter((item) => item.method === "POST" && item.path === "/api/browser/v1/jobs/job_1/input")
+    .map((item) => [item.sent, item.sealed])).toEqual([[["sealed"], "jobs.input"], [["sealed"], "jobs.input"]]);
+  expect(dp.state.trustRefusals).toEqual([]);
   await expect(popup.locator('li.dp-job[data-job-id="job_1"]')).not.toContainText("Waiting for you to sign in", {timeout: 15_000});
   // Nothing of the sign-in was kept anywhere in the browser.
   const everything = await kept();

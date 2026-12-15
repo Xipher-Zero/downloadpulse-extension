@@ -50,6 +50,8 @@
         <li data-i18n="discloseLinks"></li>
         <li data-i18n="discloseVideo"></li>
         <li data-i18n="discloseDownloads"></li>
+        <li data-i18n="discloseSignIn"></li>
+        <li data-i18n="discloseSecured"></li>
         <li data-i18n="disclosePolling"></li>
       </ul>
       <p class="dp-welcome__next" data-i18n="discloseStays"></p>
@@ -128,10 +130,13 @@
       </form>
     </section>
 
+    <!-- Waiting for approval. A secure pairing, or a connection being secured (AC-01), shows the
+         three numbers DownloadPulse's window shows too, and the one Codes match action (D-B1). -->
     <section data-state="waiting" hidden>
-      <p class="dp-popup__status" role="status" data-i18n="popupWaiting"></p>
-      <p class="dp-popup__code-row"><span data-i18n="popupCode"></span> <strong class="dp-popup__code" data-testid="code"></strong></p>
-      <p class="dp-popup__hint" data-i18n="popupCodeHint"></p>
+      <p class="dp-popup__status" role="status" data-testid="waiting-status" data-i18n="popupWaiting"></p>
+      <p class="dp-popup__code-row"><span data-testid="code-label" data-i18n="popupCode"></span> <strong class="dp-popup__code" data-testid="code"></strong></p>
+      <p class="dp-popup__hint" data-testid="code-hint" data-i18n="popupCodeHint"></p>
+      <button type="button" class="dp-btn dp-btn--primary" data-action="codes-match" data-testid="codes-match" data-i18n="popupCodesMatch" hidden></button>
       <button type="button" class="dp-btn" data-action="cancel" data-i18n="popupCancel"></button>
     </section>
 
@@ -179,6 +184,18 @@
         <div><dt data-i18n="popupAccount"></dt><dd data-testid="account"></dd></div>
         <div><dt data-i18n="popupBrowser"></dt><dd data-testid="label"></dd></div>
       </dl>
+      <!-- DownloadPulse on this computer (AC-01): securing this connection, offered here until done;
+           or, where it cannot be secured, that sign-ins and cookies are not sent to it. -->
+      <p class="dp-popup__hint dp-secure" data-testid="secure-offer" hidden>
+        <span data-testid="secure-offer-text" data-i18n="popupSecureOffer"></span>
+        <button type="button" class="dp-btn dp-btn--sm dp-btn--primary" data-action="secure-connection" data-i18n="popupSecureAction"></button>
+      </p>
+      <p class="dp-popup__hint dp-secure" data-testid="secure-withheld" data-i18n="popupSensitiveWithheld" hidden></p>
+      <!-- A secured connection that cannot be verified now (AC-01): never shown as unreachable. -->
+      <p class="dp-popup__hint dp-secure" data-testid="trust-invalid" role="alert" hidden>
+        <span data-i18n="popupTrustInvalidHint"></span>
+        <button type="button" class="dp-btn dp-btn--sm dp-btn--primary" data-action="reconnect" data-i18n="popupConnectAgain"></button>
+      </p>
       <!-- Two or more servers: one block each, in display order (reorder, rename, the default). -->
       <ul class="dp-servers" id="servers" data-testid="servers" hidden></ul>
       <p class="dp-visually-hidden" role="status" aria-live="polite" data-testid="announce"></p>
