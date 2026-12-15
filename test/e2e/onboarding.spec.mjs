@@ -78,7 +78,12 @@ test("the disclosure comes before anything is sent: Back returns, agreeing is re
   try {
     await popup.getByRole("button", {name: "Connect to DownloadPulse", exact: true}).click();
     await expect(popup.getByText("Before you connect, here is what DownloadPulse receives from this browser.")).toBeVisible();
-    await expect(popup.locator('section[data-state="disclosure"] li')).toHaveCount(4);   // + browser downloads (1.0.2)
+    // + browser downloads (1.0.2); + sign-ins (WS2) and the secured connection (AC-01), 1.0.18
+    await expect(popup.locator('section[data-state="disclosure"] li')).toHaveCount(6);
+    await expect(popup.locator('section[data-state="disclosure"] li').nth(3)).toContainText(
+      "what you type in the sign-in window this browser opens goes to DownloadPulse for that download alone");
+    await expect(popup.locator('section[data-state="disclosure"] li').nth(4)).toContainText(
+      "Sign-ins and site cookies are never sent to a DownloadPulse on this computer that cannot secure the connection.");
     await expect(popup.getByTestId("privacy-policy")).toHaveAttribute("href",
       "https://downloadpulse.net/privacy");
     await expect(popup.getByTestId("device-name")).not.toBeChecked();             // off by default
