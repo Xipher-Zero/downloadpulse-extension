@@ -3,7 +3,7 @@
 // BROWSER_CLIENT.md §1-2), for the onboarding tests. A test sets ``mode``
 // and answers the pending pairing as a person would on the server.
 import http from "node:http";
-import {createHash, createHmac} from "node:crypto";
+import {createHash, createHmac, randomBytes} from "node:crypto";
 import {
   IDENTIFIER, NONCE_SECONDS, NonceStore, TRUST_VERSION, TrustRefused, agree, answerMac, canonicalJson, commitment,
   completionMac, identifier, identityProof as trustIdentityProof, keyMacs, newKeyPair, openSealed, releaseToken,
@@ -51,9 +51,18 @@ export function identityProof(token, nonce, origin) {
  * restarted keeps it on the token's row). ``trustOrigin``: the one origin every sealed and
  * authenticated message names -- the Local Port as the extension knows it (local.mjs maps that
  * address to this fake's own port; nothing is ever opened on it).
+ *
+ * ``trustLost`` (with ``trust``): DownloadPulse keeps the connection's epoch but can no longer recover
+ * its key (B2: a restored backup, or an unreadable wrapping key) -- as accounts.browser_trust raises
+ * TrustUnavailable: identity is answered with the v1 proof only, the session says ``secured: false``,
+ * and every secured route and nonce is refused ``409 browser.trust.lost`` (browser_routes._secured).
+ * Securing it again (``/trust/*``) completes as any upgrade does. ``forgeIdentity``: an epoch at which
+ * something answering here says ``identity: 2`` with a proof that is not that trust's (it does not
+ * hold the trust key) -- once the connection holds another epoch, the right proof again.
  */
 export async function fakeDownloadPulse({port = 0, mode = "current", identity = true, identityToken = "dp_fake-token",
-  verificationPath = null, secure = false, trust = null, trustOrigin = "http://127.0.0.1:8095"} = {}) {
+  verificationPath = null, secure = false, trust = null, trustOrigin = "http://127.0.0.1:8095", trustLost = false,
+  forgeIdentity = null} = {}) {
   const state = {mode, pairings: new Map(), lastClientName: "", sessionAuth: [], jobs: [], refuse: null,
     views: new Map(), seq: 0, listPolls: [], controls: [], declineControl: null,
     desktop: false, shows: 0, down: false, keys: new Map(), dropNext: false, submits: 0, videoCookies: true, referrer: true,
@@ -88,7 +97,9 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     // AC-01 (``secure``): ``trusts`` each connection's trust by token ID ({epoch, root}); ``exchanges``
     // each secure pairing (by device code) and upgrade (``upgrade:<token ID>``) in progress; ``nonces``
     // the issued single-use nonces; ``trustRefusals`` every sealed or trust request refused (its code).
-    secure, trustOrigin, trusts: new Map(trust ? [[trust.tokenId, {epoch: trust.epoch, root: trust.root}]] : []),
+    secure, trustOrigin, trusts: new Map(trust && !trustLost ? [[trust.tokenId, {epoch: trust.epoch, root: trust.root}]] : []),
+    // ``lostTrust``: token IDs whose trust epoch is kept but whose key is unrecoverable here (``trustLost``).
+    lostTrust: new Set(trust && trustLost ? [trust.tokenId] : []), forgeIdentity,
     exchanges: new Map(), nonces: new NonceStore(), trustRefusals: []};
   // A job's public view (DebridPulse BROWSER_CLIENT.md §2a), moved by ``setJob``.
   const touch = (view) => { view.cursor = ++state.seq; state.views.set(view.id, view); return view; };
@@ -135,6 +146,7 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       state.nonces.forget(TOKEN_ID);
     }
     state.trusts.set(TOKEN_ID, {epoch, root});
+    state.lostTrust.delete(TOKEN_ID);
     answer.complete = completionMac(root, exchange.content.transaction_id, exchange.origin, TOKEN_ID, epoch, LABEL, exchange.kind);
     return answer;
   };
@@ -167,6 +179,10 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
   /** browser_routes.Secured: this token's secured connection (null: an unsecured one), and its request nonce. */
   const securedFor = (req) => {
     const held = req.headers.authorization === BEARER ? state.trusts.get(TOKEN_ID) : undefined;
+    if (!held && req.headers.authorization === BEARER && state.lostTrust.has(TOKEN_ID)) {
+      throw new Refusal(409, "DownloadPulse no longer holds this browser's secure connection. Secure it again in the extension.",
+        "browser.trust.lost");
+    }
     if (!held) return null;
     const nonce = req.headers["x-dp-nonce"] ?? "";
     if (!IDENTIFIER.test(nonce)) {
@@ -314,8 +330,10 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       // A secured connection (AC-01): answered by its trust key alone (identity v2), under the one origin.
       const held = state.trusts.get(TOKEN_ID);
       if (held) {
+        // ``forgeIdentity``: at that epoch, a proof by a key that is not this connection's trust.
+        const root = state.forgeIdentity !== null && state.forgeIdentity === held.epoch ? randomBytes(32) : held.root;
         return send(200, {protocol: "downloadpulse.browser/1", identity: 2, epoch: held.epoch,
-          proof: trustIdentityProof(held.root, state.trustOrigin, TOKEN_ID, held.epoch, String(body.nonce ?? ""))});
+          proof: trustIdentityProof(root, state.trustOrigin, TOKEN_ID, held.epoch, String(body.nonce ?? ""))});
       }
       return send(200, {protocol: "downloadpulse.browser/1", identity: 1,
         proof: identityProof(state.identityToken, String(body.nonce), String(body.origin))});
