@@ -2297,6 +2297,50 @@
         "ai-review"
       ]
     },
+    "signinDownload": {
+      "source": "c738112f86302d0b",
+      "translation": "2928e32da8d73dc2",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "findings": [
+        {
+          "kind": "style",
+          "note": "Blind back-translator (AUDIT-1.0.16 correctives): 'Zavantazhennia' means download but also loading/upload; acceptable in context.",
+          "status": "resolved",
+          "resolution": "Independent reviewer: accepted as is. 'Завантаження' matches existing ext.signinElsewhere."
+        }
+      ]
+    },
+    "signinRecipientNote": {
+      "source": "76b33032c37684d3",
+      "translation": "2386c7f1249f53de",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "DownloadPulse uses the account credentials entered here for authentication on the shown server. Enter the credentials of this server, not of your own DownloadPulse account.",
+      "findings": [
+        {
+          "kind": "meaning",
+          "note": "G9-R F1 (AUDIT-1.0.16 correctives): the earlier text said input was sent to the server, not to DownloadPulse; DownloadPulse receives and uses it. Re-worded in English and every locale.",
+          "status": "resolved",
+          "resolution": "Corrected wording, blind back-translated and independently reviewed (AI-only)."
+        }
+      ]
+    },
+    "signinRecipientUnknown": {
+      "source": "0feddb44f931e099",
+      "translation": "3005c936e42e85e2",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "DownloadPulse cannot determine which server will receive the sign-in data for this download, so they cannot be entered here."
+    },
     "signinFingerprintOf": {
       "source": "8e6d703da760c444",
       "translation": "518a25af96c72010",

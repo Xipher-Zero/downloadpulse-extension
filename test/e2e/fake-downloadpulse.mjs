@@ -58,6 +58,11 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     queueOrder: false, queue: [], moves: []};
   // A job's public view (DebridPulse BROWSER_CLIENT.md §2a), moved by ``setJob``.
   const touch = (view) => { view.cursor = ++state.seq; state.views.set(view.id, view); return view; };
+  // DownloadPulse's ``binding`` of a question (input_required.challenge_binding): everything a decision is
+  // about -- id, generation, recipient, reason, methods, server identity. Here a readable stand-in.
+  const bindingOf = (challenge) => JSON.stringify([challenge.id, challenge.generation, challenge.recipient ?? "",
+    challenge.reason, challenge.methods.map((item) => item.method),
+    challenge.facts.find((fact) => fact.name === "server_identity_fingerprint")?.value ?? ""]);
   const server = http.createServer(async (req, res) => {
     const body = await new Promise((resolve) => {
       let data = "";
@@ -120,6 +125,8 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     // The identity check (1.0.8): no credential; a DownloadPulse before 1.0.8 has no such route.
     if (url.pathname === "/api/browser/v1/identity" && req.method === "POST") {
       state.identityChecks.push(body);
+      // ``holdIdentity``: a test holds this check open (a promise) to act while it is in flight.
+      if (state.holdIdentity) await state.holdIdentity();
       if (!state.identity) return send(404, {detail: "Not Found"});
       if (body.token_id !== "tok-1") return send(404, {detail: "Connected browser not found.", code: "browser.identity.unknown"});
       return send(200, {protocol: "downloadpulse.browser/1", identity: 1,
@@ -260,7 +267,7 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       if (req.method === "GET") {
         if (!held) return send(200, {awaiting: false});
         return send(200, held.decidable === false ? {awaiting: true, decidable: false}
-          : {awaiting: true, decidable: true, challenge: held.challenge});
+          : {awaiting: true, decidable: true, challenge: {...held.challenge, binding: bindingOf(held.challenge)}});
       }
       if (req.method !== "POST") return send(405, {detail: "Method Not Allowed"});
       if (state.inputRefuse) return send(409, {detail: {code: state.inputRefuse, message: "refused", retryable: false}});
@@ -269,11 +276,17 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
         return send(409, {detail: {code: "input_stale", message: "stale", retryable: false}});
       }
       const method = held.challenge.methods.find((item) => item.method === body.method);
-      const allowed = new Set(["challenge_id", "generation", "method", ...(method?.fields ?? []).map((field) => field.name)]);
-      if (!method || Object.keys(body).some((key) => !allowed.has(key))) {
+      const allowed = new Set(["challenge_id", "generation", "method", "binding",
+        ...(method?.fields ?? []).map((field) => field.name)]);
+      if (!method || Object.keys(body).some((key) => !allowed.has(key)) || typeof body.binding !== "string") {
         return send(422, {detail: {code: "invalid_request", message: "invalid", retryable: false}});
       }
-      state.answers.push({job: id, ...body});
+      // Answered for another presentation of the question (another recipient, methods or identity): stale.
+      if (body.binding !== bindingOf(held.challenge)) {
+        return send(409, {detail: {code: "input_stale", message: "stale", retryable: false}});
+      }
+      const {binding: _binding, ...answered} = body;
+      state.answers.push({job: id, ...answered});
       if (state.inputVerdict === "reject") {
         // Refused by the server it signs in to: asked again, the next generation of the same question.
         setTimeout(() => {
@@ -342,7 +355,7 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     /** A job now waits for a sign-in (1.0.16, WS2.1), as DownloadPulse's INPUT_REQUIRED says it. */
     awaitSignIn(id, challenge, {decidable = true} = {}) {
       state.challenges.set(id, {decidable, challenge: {id: "ch-1", generation: 1, subject: `subject-${id}`,
-        reason: "auth_required", origin: "provider", authority: "files.example.com",
+        reason: "auth_required", origin: "provider", authority: "files.example.com", recipient: "https://files.example.com",
         methods: [{method: "username_password", fields: [{name: "username", required: true}, {name: "password", required: true}]}],
         facts: [], ...challenge}});
       return touch({...state.views.get(id), phase: "processing", reason: "input_required", actionability: "operator"});

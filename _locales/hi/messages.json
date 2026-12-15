@@ -1151,6 +1151,24 @@
       }
     }
   },
+  "signinDownload": {
+    "message": "डाउनलोड: $NAME$",
+    "description": "The sign-in window: the download this sign-in is for, as its row names it.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "signinRecipientNote": {
+    "message": "DownloadPulse यहाँ दर्ज की गई साइन इन जानकारी का उपयोग दिखाए गए सर्वर के साथ प्रमाणीकरण के लिए करता है। उस सर्वर की साइन इन जानकारी दर्ज करें, अपने DownloadPulse खाते की नहीं।",
+    "description": "The sign-in window, under 'Sign in to <server>': DownloadPulse receives what is typed or selected there (username, password, private key, passphrase) and uses it to sign in to that server; the person should enter that server's credentials, not their DownloadPulse account's."
+  },
+  "signinRecipientUnknown": {
+    "message": "DownloadPulse यह नहीं बता सकता कि इस डाउनलोड के लिए साइन इन जानकारी कौन-सा सर्वर प्राप्त करेगा, इसलिए यहाँ कुछ भी दर्ज नहीं किया जा सकता।",
+    "description": "The sign-in window, instead of its fields: DownloadPulse cannot name the server that would receive the answer, so nothing can be typed."
+  },
   "signinFingerprintOf": {
     "message": "$ALGORITHM$ फ़िंगरप्रिंट",
     "description": "The sign-in window: label of the server's fingerprint, e.g. 'ED25519 fingerprint'.",

@@ -2303,6 +2303,51 @@
         "ai-review"
       ]
     },
+    "signinDownload": {
+      "source": "c738112f86302d0b",
+      "translation": "c738112f86302d0b",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ],
+      "identical": "'Download' is the established term for the item in this language's interface (as in the existing sign-in strings)."
+    },
+    "signinRecipientNote": {
+      "source": "76b33032c37684d3",
+      "translation": "fbcea9ce24343219",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "DownloadPulse uses the sign-in data entered here to authenticate itself to the displayed server. Enter the sign-in data for this server, not those of your DownloadPulse account.",
+      "findings": [
+        {
+          "kind": "meaning",
+          "note": "G9-R F1 (AUDIT-1.0.16 correctives): the earlier text said input was sent to the server, not to DownloadPulse; DownloadPulse receives and uses it. Re-worded in English and every locale.",
+          "status": "resolved",
+          "resolution": "Corrected wording, blind back-translated and independently reviewed (AI-only)."
+        }
+      ]
+    },
+    "signinRecipientUnknown": {
+      "source": "0feddb44f931e099",
+      "translation": "5add945048366ab9",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "DownloadPulse cannot determine which server would receive a sign-in for this download, so none can be entered here.",
+      "findings": [
+        {
+          "kind": "ambiguity",
+          "note": "Blind back-translator (AUDIT-1.0.16 correctives): 'Eine Anmeldung erhalten' (receive a sign-in/login) is slightly unusual phrasing but understandable as login credentials; 'Anmeldung' can also mean registration.",
+          "status": "resolved",
+          "resolution": "Independent reviewer: accepted as is. 'Anmeldung erhalten' matches existing signinInsecure usage ('Anmeldung ... übertragen'); context makes the login sense clear. Unknown recipient and nothing-enterable both conveyed."
+        }
+      ]
+    },
     "signinFingerprintOf": {
       "source": "8e6d703da760c444",
       "translation": "38ebd9c3a997e72b",

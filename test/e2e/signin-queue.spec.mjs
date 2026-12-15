@@ -53,11 +53,19 @@ async function add(link) {
   await expect.poll(() => dp.state.views.size, {timeout: 15_000}).toBe(before + 1);
 }
 
-/** A download sent from here, then held by DownloadPulse at a sign-in; the window that opens by itself. */
+const signInWindows = () => context.pages().filter((page) => page.url().includes("/confirm/signin.html"));
+
+/**
+ * A download sent from here, then held by DownloadPulse at a sign-in; its window, opened as the person
+ * opens it -- the row's Sign in (it never opens by itself: AUDIT-1.0.16 R2-1).
+ */
 async function held(challenge = {}, options = {}) {
   await add("https://example.com/files/locked.zip");
-  const opened = context.waitForEvent("page", {predicate: (page) => page.url().includes("/confirm/signin.html"), timeout: 20_000});
   dp.awaitSignIn("job_1", challenge, options);
+  const row = popup.locator('li.dp-job[data-job-id="job_1"]');
+  await expect(row).toContainText("Waiting for you to sign in", {timeout: 15_000});
+  const opened = context.waitForEvent("page", {predicate: (page) => page.url().includes("/confirm/signin.html"), timeout: 20_000});
+  await row.getByRole("button", {name: "Sign in"}).click();
   const window = await opened;
   await window.waitForLoadState();
   return window;
@@ -69,14 +77,18 @@ async function kept() {
   return await worker.evaluate(async () => JSON.stringify([await chrome.storage.local.get(null), await chrome.storage.session.get(null)]));
 }
 
-test("held at a sign-in: DP's Authentication Required opens by itself; a refused sign-in asks again; the accepted one closes it", async () => {
+test("held at a sign-in: DP's Authentication Required, from the row's Sign in; a refused sign-in asks again; the accepted one closes it", async () => {
   dp.state.inputVerdict = "reject";
   const window = await held();
   await expect(window.getByRole("heading", {name: "Authentication Required"})).toBeVisible();
-  await expect(window.getByTestId("authority")).toHaveText("Sign in to files.example.com");
+  // The download it is for, and the server that receives what is typed -- named as not DownloadPulse.
+  await expect(window.getByTestId("download")).toHaveText("Download: locked.zip");
+  await expect(window.getByTestId("authority")).toHaveText("Sign in to https://files.example.com");
+  await expect(window.getByTestId("recipient-note")).toHaveText(
+    "DownloadPulse uses the credentials you enter here to authenticate with the displayed server. Enter credentials for that server, not your DownloadPulse account.");
   await expect(window.getByText("Username", {exact: true})).toBeVisible();
   await expect(window.getByText("Password", {exact: true})).toBeVisible();
-  // DP's modal: Cancel Transfer at the start, Close and Continue at the end; it opened by itself, so it starts on Close.
+  // DP's modal: Cancel Transfer at the start, Close and Continue at the end; it starts on Close.
   await expect(window.getByRole("button", {name: "Close"})).toBeFocused();
   const go = window.getByRole("button", {name: "Continue"});
   await expect(go).toBeEnabled();            // armed once it has been in front a moment
@@ -222,8 +234,9 @@ test("asked again for another server, what was typed is not carried to it", asyn
   await window.getByTestId("secret").fill(SECRET);
   // DownloadPulse now asks the same download's sign-in for the server it moved to.
   const now = dp.state.challenges.get("job_1");
-  dp.state.challenges.set("job_1", {...now, challenge: {...now.challenge, generation: 2, authority: "mirror.example.com"}});
-  await expect(window.getByTestId("authority")).toHaveText("Sign in to mirror.example.com", {timeout: 15_000});
+  dp.state.challenges.set("job_1", {...now, challenge: {...now.challenge, generation: 2, authority: "mirror.example.com",
+    recipient: "https://mirror.example.com"}});
+  await expect(window.getByTestId("authority")).toHaveText("Sign in to https://mirror.example.com", {timeout: 15_000});
   await expect(window.getByTestId("username")).toHaveValue("");
   await expect(window.getByTestId("secret")).toHaveValue("");
   expect(dp.state.answers).toHaveLength(0);
@@ -273,8 +286,9 @@ test("a key file still being read when the question is replaced is dropped; a ne
   await window.waitForFunction(() => typeof globalThis.releaseRead === "function");
   // While it is read, DownloadPulse asks the download's sign-in for another server.
   const now = dp.state.challenges.get("job_1");
-  dp.state.challenges.set("job_1", {...now, challenge: {...now.challenge, generation: 2, authority: "mirror.example.com"}});
-  await expect(window.getByTestId("authority")).toHaveText("Sign in to mirror.example.com", {timeout: 15_000});
+  dp.state.challenges.set("job_1", {...now, challenge: {...now.challenge, generation: 2, authority: "mirror.example.com",
+    recipient: "https://mirror.example.com"}});
+  await expect(window.getByTestId("authority")).toHaveText("Sign in to https://mirror.example.com", {timeout: 15_000});
   // The read completes after: it belongs to the replaced question -- not adopted, nothing said of it.
   await window.evaluate(() => globalThis.releaseRead());
   await expect(keyButton).toHaveText("Select Keyfile");
@@ -293,4 +307,167 @@ test("a key file still being read when the question is replaced is dropped; a ne
   expect(dp.state.answers[0]).toMatchObject({challenge_id: "ch-1", generation: 2, method: "username_private_key",
     username: USER});
   expect(dp.state.answers[0].private_key).toContain("provider-key-sentinel");
+});
+
+// ── AUDIT-1.0.16 correctives (R2-1, R2-2, R2-4) ──────────────────────────────
+
+test("a download held at a sign-in never opens a sign-in window by itself: only its row's Sign in does", async () => {
+  await add("https://example.com/files/locked.zip");
+  dp.awaitSignIn("job_1");
+  const row = popup.locator('li.dp-job[data-job-id="job_1"]');
+  await expect(row).toContainText("Waiting for you to sign in", {timeout: 15_000});
+  // The monitor has looked at it (it is shown waiting) and keeps looking: nothing opens.
+  const lists = () => dp.state.requests.filter((item) => item.method === "GET" && item.path.startsWith("/api/browser/v1/jobs")).length;
+  const before = lists();
+  await expect.poll(lists, {timeout: 15_000}).toBeGreaterThanOrEqual(before + 2);
+  expect(signInWindows()).toHaveLength(0);
+  expect(dp.state.answers).toHaveLength(0);
+});
+
+test("a sign-in whose recipient DownloadPulse cannot name offers nothing to type, and sends nothing", async () => {
+  const window = await held({recipient: ""});
+  await expect(window.getByTestId("elsewhere")).toHaveText(
+    "DownloadPulse can't tell which server would receive a sign-in for this download, so none can be entered here.");
+  await expect(window.getByTestId("username")).toBeHidden();
+  await expect(window.getByRole("button", {name: "Continue"})).toBeHidden();
+  await expect(window.getByTestId("recipient-note")).toBeHidden();
+  // Nor through the window's message: the background holds no question to answer.
+  const id = new URL(window.url()).searchParams.get("id");
+  const reply = await window.evaluate(([id, user, secret]) => chrome.runtime.sendMessage({type: "dp-signin-answer", id,
+    answer: {action: "answer", method: "username_password", fields: {username: user, password: secret},
+      shown: {id: "ch-1", generation: 1, fingerprint: ""}}}), [id, USER, SECRET]);
+  expect(reply.outcome).toBe("invalid_request");
+  expect(dp.state.answers).toHaveLength(0);
+});
+
+test("a connection removed while its sign-in is open: the window closes and nothing more is asked or sent", async () => {
+  const window = await held();
+  await window.getByTestId("username").fill(USER);
+  const closed = window.waitForEvent("close", {timeout: 15_000});
+  await popup.getByRole("button", {name: "Settings"}).click();
+  await popup.getByRole("button", {name: "Disconnect"}).click();
+  await popup.getByTestId("dialog-confirm").click();
+  await closed;
+  const reads = () => dp.state.requests.filter((item) => item.path.endsWith("/jobs/job_1/input")).length;
+  const after = reads();
+  await popup.waitForTimeout(3_000);
+  expect(reads()).toBe(after);
+  expect(dp.state.answers).toHaveLength(0);
+});
+
+test("a connection whose token changed (re-paired) while its sign-in is open: nothing is sent under it, the window closes", async () => {
+  const window = await held();
+  const id = new URL(window.url()).searchParams.get("id");
+  const closed = window.waitForEvent("close", {timeout: 15_000});
+  // Re-paired, and the window's answer given at once (sent here from the popup, the same extension origin, as
+  // the window closes when it is refused): the connection now holds another token than the one the window
+  // opened under, so the answer is refused before it is sent, and the window closes.
+  const reply = await popup.evaluate(([id, user, secret]) => new Promise((resolve, reject) => {
+    const opening = indexedDB.open("downloadpulse", 1);
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const store = opening.result.transaction("secrets", "readwrite").objectStore("secrets");
+      const keys = store.getAllKeys();
+      keys.onsuccess = () => {
+        for (const key of keys.result) if (String(key).startsWith("token@")) store.put("dp_repaired-token-sentinel", key);
+        store.transaction.oncomplete = () => resolve(chrome.runtime.sendMessage({type: "dp-signin-answer", id,
+          answer: {action: "answer", method: "username_password", fields: {username: user, password: secret},
+            shown: {id: "ch-1", generation: 1, fingerprint: ""}}}));
+      };
+    };
+  }), [id, USER, SECRET]);
+  expect(reply.outcome).toBe("not_connected");
+  await closed;
+  expect(dp.state.answers).toHaveLength(0);
+});
+
+test("a question replaced while shown is not decided until it has been in front a moment; an answer names only it", async () => {
+  const window = await held();
+  const go = window.getByRole("button", {name: "Continue"});
+  await expect(go).toBeEnabled();
+  await window.getByTestId("username").fill(USER);
+  await window.getByTestId("secret").fill(SECRET);
+  const now = dp.state.challenges.get("job_1");
+  dp.state.challenges.set("job_1", {...now, challenge: {...now.challenge, id: "ch-2", generation: 1}});
+  // Shown anew: disarmed at once, armed again after its own moment in front.
+  await expect(window.getByTestId("error")).toHaveText("Authentication requirements changed. Review the available method and try again.", {timeout: 15_000});
+  await expect(go).toBeDisabled({timeout: 400});
+  await expect(go).toBeEnabled();
+  const closed = window.waitForEvent("close", {timeout: 15_000});
+  await go.click();
+  await closed;
+  expect(dp.state.answers).toHaveLength(1);
+  expect(dp.state.answers[0]).toMatchObject({challenge_id: "ch-2", generation: 1});
+});
+
+// ── G9-R corrections (F2, F3, F7) ─────────────────────────────────────────────
+
+test("re-paired after the window's checks passed but before its answer leaves: the request fence refuses it, nothing is sent", async () => {
+  const window = await held();
+  await window.getByTestId("username").fill(USER);
+  await window.getByTestId("secret").fill(SECRET);
+  const go = window.getByRole("button", {name: "Continue"});
+  await expect(go).toBeEnabled();
+  // Hold the answer's own fresh identity proof open: by then every step check has passed.
+  let release, entered;
+  const reached = new Promise((resolve) => { entered = resolve; });
+  const gate = new Promise((resolve) => { release = resolve; });
+  const checks = dp.state.identityChecks.length;
+  dp.state.holdIdentity = () => { entered(); return gate; };
+  const closed = window.waitForEvent("close", {timeout: 15_000});
+  await go.click();
+  await reached;
+  dp.state.holdIdentity = null;
+  // Re-paired now: the connection holds another token than the one the window opened under.
+  await popup.evaluate(() => new Promise((resolve, reject) => {
+    const opening = indexedDB.open("downloadpulse", 1);
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const store = opening.result.transaction("secrets", "readwrite").objectStore("secrets");
+      const keys = store.getAllKeys();
+      keys.onsuccess = () => {
+        for (const key of keys.result) if (String(key).startsWith("token@")) store.put("dp_repaired-token-sentinel", key);
+        store.transaction.oncomplete = () => resolve(undefined);
+      };
+    };
+  }));
+  release();
+  await closed;
+  // The proof completed (the old token still proves), so only the last check -- immediately before the
+  // request leaves -- stood between it and the send: no answer request reached DownloadPulse.
+  expect(dp.state.identityChecks.length).toBeGreaterThan(checks);
+  expect(dp.state.requests.filter((item) => item.method === "POST" && item.path.endsWith("/jobs/job_1/input"))).toHaveLength(0);
+  expect(dp.state.answers).toHaveLength(0);
+});
+
+test("the recipient changing under the same question is a new decision: shown anew, and an answer for the earlier one sends nothing", async () => {
+  const window = await held();
+  await window.getByTestId("username").fill(USER);
+  const id = new URL(window.url()).searchParams.get("id");
+  const shown = await window.evaluate(() => document.querySelector('[data-testid="authority"]').textContent);
+  const now = dp.state.challenges.get("job_1");
+  // Same id and generation; the server the answer would sign in to moved.
+  dp.state.challenges.set("job_1", {...now, challenge: {...now.challenge, recipient: "https://mirror.example.com"}});
+  await expect(window.getByTestId("authority")).toHaveText("Sign in to https://mirror.example.com", {timeout: 15_000});
+  expect(shown).toBe("Sign in to https://files.example.com");
+  await expect(window.getByTestId("username")).toHaveValue("");
+  const stale = JSON.stringify(["ch-1", 1, "https://files.example.com", "auth_required", ["username_password"], ""]);
+  const reply = await popup.evaluate(([id, user, secret, binding]) => chrome.runtime.sendMessage({type: "dp-signin-answer", id,
+    answer: {action: "answer", method: "username_password", fields: {username: user, password: secret},
+      shown: {id: "ch-1", generation: 1, fingerprint: "", binding}}}), [id, USER, SECRET, stale]);
+  expect(reply.outcome).toBe("changed");
+  expect(dp.state.answers).toHaveLength(0);
+});
+
+test("a server's identity is confirmed even where no credential recipient is named: no credential note, nothing typed", async () => {
+  const window = await held({reason: "server_identity_required", recipient: "", methods: [{method: "server_identity", fields: []}],
+    facts: [{name: "server_host", value: "sftp.example.com"}, {name: "server_identity_algorithm", value: "ed25519"},
+      {name: "server_identity_fingerprint", value: "SHA256:fake-fingerprint-for-tests"}]});
+  await expect(window.getByRole("heading", {name: "Verify Server Identity"})).toBeVisible();
+  await expect(window.getByTestId("recipient-note")).toBeHidden();
+  await expect(window.getByTestId("username")).toBeHidden();
+  const closed = window.waitForEvent("close", {timeout: 15_000});
+  await window.getByRole("button", {name: "Verify & Continue"}).click();
+  await closed;
+  expect(dp.state.answers).toEqual([{job: "job_1", challenge_id: "ch-1", generation: 1, method: "server_identity"}]);
 });

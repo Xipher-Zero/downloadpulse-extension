@@ -1151,6 +1151,24 @@
       }
     }
   },
+  "signinDownload": {
+    "message": "Download: $NAME$",
+    "description": "The sign-in window: the download this sign-in is for, as its row names it.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "signinRecipientNote": {
+    "message": "O DownloadPulse usa as credenciais que você inserir aqui para se autenticar no servidor exibido. Insira as credenciais desse servidor, não as da sua conta do DownloadPulse.",
+    "description": "The sign-in window, under 'Sign in to <server>': DownloadPulse receives what is typed or selected there (username, password, private key, passphrase) and uses it to sign in to that server; the person should enter that server's credentials, not their DownloadPulse account's."
+  },
+  "signinRecipientUnknown": {
+    "message": "O DownloadPulse não consegue determinar qual servidor receberia um login para este download, portanto não é possível inseri-lo aqui.",
+    "description": "The sign-in window, instead of its fields: DownloadPulse cannot name the server that would receive the answer, so nothing can be typed."
+  },
   "signinFingerprintOf": {
     "message": "Impressão digital $ALGORITHM$",
     "description": "The sign-in window: label of the server's fingerprint, e.g. 'ED25519 fingerprint'.",

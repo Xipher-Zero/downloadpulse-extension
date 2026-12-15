@@ -6,6 +6,7 @@
     "nl": "nl", "pl": "pl", "pt_BR": "pt-BR", "pt_PT": "pt-PT", "ru": "ru", "tr": "tr", "uk": "uk",
     "zh_CN": "zh-Hans", "zh_TW": "zh-Hant"
   },
-  "critical": ["popupCodeHint", "failureCertificate", "optionsDisconnectHint", "optionsDisconnectedLocally"],
+  "critical": ["popupCodeHint", "failureCertificate", "optionsDisconnectHint", "optionsDisconnectedLocally",
+    "signinRecipientNote", "signinRecipientUnknown"],
   "sameAsEnglish": ["extName", "actionTitle", "popupServerPlaceholder", "optionsSitePlaceholder"]
 }

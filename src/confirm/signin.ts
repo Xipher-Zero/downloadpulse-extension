@@ -6,10 +6,17 @@
 // when it is asked to be confirmed. Continue answers; the window stays busy until DownloadPulse says
 // the question is answered (it closes) or asks again (a refused sign-in: said, what was typed kept).
 // Cancel Transfer removes the download; Close and Escape decide nothing (the row opens it again). It
-// opens by itself, so it starts on Close, and Continue and Cancel Transfer answer only once it has
-// been in front a moment (armed.ts). Where DownloadPulse says this browser may not answer, or this
+// starts on Close, and Continue and Cancel Transfer answer only once it has been in front a moment
+// (armed.ts). Where DownloadPulse says this browser may not answer, or this
 // connection may not carry a sign-in, it says to sign in there instead. What is typed lives only in
 // this window's fields and in the one message that carries an answer; it is never stored.
+//
+// It names the download and the server DownloadPulse signs in to with what is typed (DownloadPulse
+// receives it and uses it there; the person enters that server's credentials) and,
+// where DownloadPulse can't name that server, offers nothing to type (AUDIT-1.0.16 R2-1). Whenever it
+// shows a different decision -- another question, generation, fingerprint, server or way to sign in --
+// it waits that moment again before anything decides it, and an answer names only the question it was
+// armed for (AUDIT-1.0.16 R2-4).
 
 import type {Appearance} from "../shared/appearance";
 import {localize, message} from "../shared/i18n";
@@ -18,8 +25,8 @@ import {armWhileInFront} from "./armed";
 import {presentWindow} from "./fit";
 import {drawSentTo} from "./sent-to";
 
-interface Question { challenge: InputChallenge | null; elsewhere: "" | "elsewhere" | "insecure";
-  appearance: Appearance | null; to?: string; toLook?: Appearance | null }
+interface Question { challenge: InputChallenge | null; elsewhere: "" | "elsewhere" | "insecure" | "unknown";
+  download?: string; appearance: Appearance | null; to?: string; toLook?: Appearance | null }
 
 const PASSWORD = "username_password", KEY = "username_private_key", IDENTITY = "server_identity";
 const MAX_KEY_BYTES = 256 * 1024;
@@ -41,6 +48,9 @@ const secret = $<HTMLInputElement>('[data-testid="secret"]');
 let challenge: InputChallenge | null = null;
 let busy = false;
 let armed = false;
+// The decision the window was armed for (``decision``), and how to start its wait again.
+let armedFor = "";
+let rearm: () => void = () => undefined;
 // The window's own transient state: the selected key, and the password and passphrase each kept
 // while the other is shown (as the app's dialog keeps them). Cleared as the window goes.
 const typed = {password: "", passphrase: "", key: ""};
@@ -54,6 +64,11 @@ const required = (method: string, field: string): boolean =>
   Boolean(challenge?.methods.find((item) => item.method === method)?.fields.find((item) => item.name === field)?.required);
 const fact = (name: string): string => challenge?.facts.find((item) => item.name === name)?.value.trim() ?? "";
 const identityQuestion = (): boolean => challenge?.reason === "server_identity_required";
+/** Everything a decision here is about: the question, its generation, the server's fingerprint, the
+ *  server that receives the answer and the ways it may be answered. Words alone (a language) are not. */
+const decision = (value: InputChallenge | null): string => value ? JSON.stringify([value.binding, value.id, value.generation,
+  value.facts.find((item) => item.name === "server_identity_fingerprint")?.value.trim() ?? "", value.recipient,
+  value.reason, value.methods.map((item) => item.method)]) : "";
 
 function error(key: string): void {
   const line = $('[data-testid="error"]');
@@ -92,7 +107,9 @@ function update(): void {
 function draw(question: Question): void {
   keep();
   const next = question.challenge;
-  if (!challenge || !next || next.subject !== challenge.subject || next.authority !== challenge.authority
+  // Another decision than the one shown: nothing decides it until it has been in front a moment.
+  if (decision(next) !== decision(challenge)) rearm();
+  if (!challenge || !next || next.subject !== challenge.subject || next.recipient !== challenge.recipient
       || next.reason !== challenge.reason) {
     typed.password = typed.passphrase = typed.key = "";
     username.value = secret.value = "";
@@ -103,16 +120,24 @@ function draw(question: Question): void {
   challenge = next;
   const elsewhere = $('[data-testid="elsewhere"]');
   elsewhere.hidden = !question.elsewhere;
-  elsewhere.textContent = question.elsewhere ? message(question.elsewhere === "insecure" ? "signinInsecure" : "signinElsewhere") : "";
+  elsewhere.textContent = question.elsewhere ? message(question.elsewhere === "insecure" ? "signinInsecure"
+    : question.elsewhere === "unknown" ? "signinRecipientUnknown" : "signinElsewhere") : "";
   if (!offers(KEY)) { typed.key = ""; typed.passphrase = ""; }
   if (!offers(PASSWORD)) typed.password = "";
   chooseMode();
   $('[data-testid="title"]').textContent = message(identityQuestion() ? "signinTitleIdentity" : "signinTitle");
   document.title = $('[data-testid="title"]').textContent ?? "";
-  // Server-supplied facts are text, set as text: never markup.
+  // Server-supplied facts are text, set as text: never markup. The server DownloadPulse signs in to
+  // with what is typed here (core's canonical recipient), always; credentials for it, not DownloadPulse's.
+  if (question.download !== undefined) {
+    const download = $('[data-testid="download"]');
+    download.hidden = !question.download;
+    download.textContent = question.download ? message("signinDownload", [question.download]) : "";
+  }
   const authority = $('[data-testid="authority"]');
-  authority.hidden = !challenge?.authority;
-  authority.textContent = challenge?.authority ? message("signinSignInTo", [challenge.authority]) : "";
+  authority.hidden = !challenge?.recipient;
+  authority.textContent = challenge?.recipient ? message("signinSignInTo", [challenge.recipient]) : "";
+  $('[data-testid="recipient-note"]').hidden = !challenge?.recipient || mode === "identity";
   const identity = $('[data-testid="identity"]');
   identity.hidden = !identityQuestion();
   $('[data-testid="host"]').textContent = fact("server_host");
@@ -196,7 +221,8 @@ function invalid(): string {
 }
 
 async function answer(action: "answer" | "cancel"): Promise<void> {
-  if (busy || !challenge) return;
+  // Only the decision the window was armed for, and shown for that moment: never one drawn since.
+  if (busy || !challenge || !armed || armedFor !== decision(challenge)) return;
   keep();
   const problem = action === "answer" ? invalid() : "";
   if (problem) {
@@ -213,7 +239,8 @@ async function answer(action: "answer" | "cancel"): Promise<void> {
   error("");
   update();
   // The exact question shown: the background sends nothing under any other.
-  const shown = {id: challenge.id, generation: challenge.generation, fingerprint: fact("server_identity_fingerprint")};
+  const shown = {id: challenge.id, generation: challenge.generation, fingerprint: fact("server_identity_fingerprint"),
+    binding: challenge.binding};
   const reply = await chrome.runtime.sendMessage({type: "dp-signin-answer", id,
     answer: action === "answer" ? {action, method, fields, shown} : {action}}).catch(() => undefined) as
     {outcome?: string; question?: Question} | undefined;
@@ -258,8 +285,8 @@ async function start(): Promise<void> {
     typed.password = typed.passphrase = typed.key = "";
     secret.value = username.value = "";
   });
-  // Opened by itself: nothing decides until it has been in front a moment, and it starts on Close.
-  armWhileInFront((ready) => { armed = ready; update(); });
+  // Nothing decides until it has been in front a moment (and again for each new decision); it starts on Close.
+  rearm = armWhileInFront((ready) => { armed = ready; armedFor = ready ? decision(challenge) : ""; update(); });
   closer.focus();
   // Drawn as DP's own modal, in the theme of the server it is on, and sized to what it shows.
   await presentWindow(question.appearance);

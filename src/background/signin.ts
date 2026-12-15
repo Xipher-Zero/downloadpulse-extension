@@ -10,30 +10,59 @@
 // with what was typed). Cancel Transfer is the job's own Remove; closing the window decides nothing.
 // What the person types lives in the window and in the one message that carries it here, never in
 // storage, a log or any other request.
+//
+// It opens only from the person's own Sign in in the popup's row, never by itself (AUDIT-1.0.16 R2-1):
+// it names the download and the server that receives what is typed (DownloadPulse's canonical
+// recipient), and when DownloadPulse cannot name that server nothing is typed here. Everything it does
+// belongs to the connection it opened under, with the token it had then (AUDIT-1.0.16 R2-2): each step
+// checks that connection still holds that very token, and each request leaves only if it still does at
+// that moment (server.ts Fence); removed or re-paired, the window closes and nothing more is sent.
 
 import {appearanceFor, serverAppearances, type Appearance} from "../shared/appearance";
 import {servers, token} from "../shared/connection";
-import {answerInput, readInput, signInMaySend, withdrawJob, type InputChallenge} from "../shared/server";
+import {jobName} from "../shared/job-name";
+import {answerInput, readInput, signInMaySend, withdrawJob, type InputChallenge, type Job} from "../shared/server";
+import {stateKey} from "../shared/server-state";
 import {forgetSentKey} from "./sent-keys";
 
 /** What the window shows: the question, or why it is answered in DownloadPulse instead. */
 export interface SignInQuestion {
   challenge: InputChallenge | null;
-  /** Why the question isn't answered here: "elsewhere" (DownloadPulse says so) or "insecure" (this connection). */
-  elsewhere: "" | "elsewhere" | "insecure";
+  /** Why the question isn't answered here: "elsewhere" (DownloadPulse says so), "insecure" (this
+   *  connection), or "unknown" (DownloadPulse can't name the server that would receive it). */
+  elsewhere: "" | "elsewhere" | "insecure" | "unknown";
+  /** The download it is for, as its row names it: text. */
+  download: string;
   appearance: Appearance | null;
   to?: string;
   toLook?: Appearance | null;
 }
 
-interface Open { server: string; job: string; question: SignInQuestion; windowId?: number; viewTabId?: number;
-  busy: boolean }
+/** ``token``: the connection's token when the window opened -- its authority, and the only one. */
+interface Open { server: string; job: string; token: string; question: SignInQuestion; windowId?: number;
+  viewTabId?: number; busy: boolean }
 
 const open = new Map<string, Open>();
+
+/** Whether window ``id`` is open and its connection still holds the very token it opened under. */
+async function live(id: string): Promise<boolean> {
+  const entry = open.get(id);
+  return Boolean(entry) && (await token(entry!.server)) === entry!.token;
+}
+
+/** The request fence of window ``id`` (server.ts Fence): asked last, just before a request leaves. */
+const fenced = (id: string) => () => live(id);
 /** How often an answer in flight looks for DownloadPulse's verdict (the app's own dialog does the same). */
 const OUTCOME_MS = 500;
 
-const identity = (challenge: InputChallenge | null): string => (challenge ? `${challenge.id}:${challenge.generation}` : "");
+/** The question as presented: its binding (id, generation, recipient, methods, server identity), so a change
+ *  of any of them is another decision; an older DownloadPulse's id and generation. */
+const identity = (challenge: InputChallenge | null): string =>
+  (challenge ? challenge.binding || `${challenge.id}:${challenge.generation}` : "");
+/** Whether answering it hands over credentials (anything but confirming a server's identity): only then
+ *  must DownloadPulse name the server they are used for. */
+const asksCredentials = (challenge: InputChallenge | null): boolean =>
+  Boolean(challenge?.methods.some((item) => item.method !== "server_identity"));
 const fingerprint = (challenge: InputChallenge | null): string =>
   challenge?.facts.find((fact) => fact.name === "server_identity_fingerprint")?.value.trim() ?? "";
 
@@ -43,21 +72,35 @@ const fingerprint = (challenge: InputChallenge | null): string =>
  * an open window stays as it is, and its answer still names the question it shows.
  */
 const UNOBSERVED = "unobserved" as const;
-async function question(server: string, browserToken: string, job: string):
-    Promise<Omit<SignInQuestion, "appearance"> | null | typeof UNOBSERVED> {
+async function question(server: string, browserToken: string, job: string, fence?: () => Promise<boolean>):
+    Promise<Pick<SignInQuestion, "challenge" | "elsewhere"> | null | typeof UNOBSERVED> {
   let asked;
   try {
-    asked = await readInput(server, browserToken, job);
+    asked = await readInput(server, browserToken, job, fence);
   } catch {
     return UNOBSERVED;
   }
   if (!asked.awaiting) return null;
   if (!asked.decidable) return {challenge: null, elsewhere: "elsewhere"};
+  // Nobody types credentials for a server DownloadPulse cannot name (an older DownloadPulse names none);
+  // confirming a server's identity hands over none, and is asked as before.
+  if (!asked.challenge.recipient && asksCredentials(asked.challenge)) return {challenge: null, elsewhere: "unknown"};
   if (!(await signInMaySend(server, browserToken))) return {challenge: null, elsewhere: "insecure"};
   return {challenge: asked.challenge, elsewhere: ""};
 }
 
-/** Open the job's sign-in, or bring its window forward; ``false`` when nothing is waiting for one. */
+/** The download's name as its row shows it (the monitor's last look), or "". */
+async function downloadName(server: string, job: string): Promise<string> {
+  const key = stateKey(server, "jobs");
+  const seen = ((await chrome.storage.session.get(key))[key] as Record<string, Job> | undefined)?.[job];
+  return seen ? jobName(seen) : "";
+}
+
+/**
+ * Open the job's sign-in, or bring its window forward; ``false`` when nothing is waiting for one. Only
+ * ever for the person's own Sign in (the popup's row): never for a look of the monitor, a page or a
+ * captured download (AUDIT-1.0.16 R2-1).
+ */
 export async function openSignIn(server: string, job: string): Promise<boolean> {
   for (const entry of open.values()) {
     if (entry.server === server && entry.job === job) {
@@ -71,10 +114,12 @@ export async function openSignIn(server: string, job: string): Promise<boolean> 
   if (!asked || asked === UNOBSERVED) return false;
   const saved = await servers();
   const name = saved.length > 1 ? saved.find((item) => item.server === server)?.name : undefined;
-  const shown: SignInQuestion = {...asked, appearance: await appearanceFor(server),
+  const shown: SignInQuestion = {...asked, download: await downloadName(server, job), appearance: await appearanceFor(server),
     ...(name ? {to: name, toLook: (await serverAppearances())[server] ?? null} : {})};
+  // Removed or re-paired while it was being asked: nothing opens.
+  if ((await token(server)) !== browserToken) return false;
   const id = crypto.randomUUID();
-  open.set(id, {server, job, question: shown, busy: false});
+  open.set(id, {server, job, token: browserToken, question: shown, busy: false});
   const url = chrome.runtime.getURL(`confirm/signin.html?id=${id}`);
   try {
     if (chrome.windows?.create) {
@@ -107,14 +152,17 @@ export function signInShown(id: string): SignInQuestion | null {
 export async function signInAnswered(id: string, answer: unknown): Promise<{outcome: string; question?: SignInQuestion}> {
   const entry = open.get(id);
   if (!entry || entry.busy || !answer || typeof answer !== "object") return {outcome: "failed"};
-  const browserToken = await token(entry.server);
-  if (!browserToken) return {outcome: "not_connected"};
+  if (!(await live(id))) {
+    await close(id);
+    return {outcome: "not_connected"};
+  }
+  const browserToken = entry.token;
   const {action, method, fields, shown} = answer as {action?: unknown; method?: unknown; fields?: unknown; shown?: unknown};
   const challenge = entry.question.challenge;
   entry.busy = true;
   try {
     if (action === "cancel") {
-      await withdrawJob(entry.server, browserToken, entry.job);
+      await withdrawJob(entry.server, browserToken, entry.job, fenced(id));
       await forgetSentKey(entry.job);
       await close(id);
       return {outcome: "done"};
@@ -126,9 +174,10 @@ export async function signInAnswered(id: string, answer: unknown): Promise<{outc
     // The answer is for the exact question the window showed -- its id, its generation and, for a
     // server's identity, its fingerprint. Asked anew since (here or in DownloadPulse): nothing is sent
     // under the new question; the window is shown it instead.
-    const named = shown as {id?: unknown; generation?: unknown; fingerprint?: unknown} | null | undefined;
+    const named = shown as {id?: unknown; generation?: unknown; fingerprint?: unknown; binding?: unknown}
+      | null | undefined;
     if (!named || named.id !== challenge.id || named.generation !== challenge.generation
-        || (named.fingerprint ?? "") !== fingerprint(challenge)) {
+        || (named.fingerprint ?? "") !== fingerprint(challenge) || (named.binding ?? "") !== challenge.binding) {
       return {outcome: "changed", question: entry.question};
     }
     // Only the chosen method's own fields, as text: nothing else is sent.
@@ -137,8 +186,14 @@ export async function signInAnswered(id: string, answer: unknown): Promise<{outc
     for (const [name, value] of Object.entries(fields as Record<string, unknown>)) {
       if (allowed.has(name) && typeof value === "string" && value) sent[name] = value;
     }
-    const outcome = await answerInput(entry.server, browserToken, entry.job, challenge, method, sent).catch(() => "failed");
+    const outcome = await answerInput(entry.server, browserToken, entry.job, challenge, method, sent, fenced(id))
+      .catch(() => "failed");
     for (const name of Object.keys(sent)) sent[name] = "";
+    if (!(await live(id))) {
+      // Removed or re-paired meanwhile: whatever came back belongs to a connection that is gone.
+      await close(id);
+      return {outcome: "not_connected"};
+    }
     if (outcome === "accepted") return await verdict(id, browserToken, identity(challenge));
     if (outcome === "input_not_pending" || outcome === "job_withdrawn") {
       await close(id);
@@ -159,7 +214,11 @@ export async function signInAnswered(id: string, answer: unknown): Promise<{outc
 async function reask(id: string, browserToken: string, outcome: string): Promise<{outcome: string; question?: SignInQuestion}> {
   const entry = open.get(id);
   if (!entry) return {outcome: "done"};
-  const asked = await question(entry.server, browserToken, entry.job);
+  const asked = await question(entry.server, browserToken, entry.job, fenced(id));
+  if (!(await live(id))) {
+    await close(id);
+    return {outcome: "not_connected"};
+  }
   if (asked === UNOBSERVED) return {outcome: "failed", question: entry.question};
   if (!asked) {
     await close(id);
@@ -178,7 +237,16 @@ async function verdict(id: string, browserToken: string, answered: string): Prom
   for (;;) {
     const entry = open.get(id);
     if (!entry) return {outcome: "done"};
-    const asked = await readInput(entry.server, browserToken, entry.job).catch(() => undefined);
+    // Each look belongs to the connection the answer was given under, with its token, and only it.
+    if (!(await live(id))) {
+      await close(id);
+      return {outcome: "not_connected"};
+    }
+    const asked = await readInput(entry.server, browserToken, entry.job, fenced(id)).catch(() => undefined);
+    if (!(await live(id))) {
+      await close(id);
+      return {outcome: "not_connected"};
+    }
     if (asked !== undefined) {
       const now = asked.awaiting && asked.decidable ? asked.challenge : null;
       if (!asked.awaiting || (now && now.subject !== entry.question.challenge?.subject)) {
@@ -188,7 +256,8 @@ async function verdict(id: string, browserToken: string, answered: string): Prom
       }
       if (!asked.decidable) return await reask(id, browserToken, "elsewhere");
       if (identity(now) !== answered) {
-        entry.question = {...entry.question, challenge: now, elsewhere: ""};
+        const blind = !now?.recipient && asksCredentials(now);
+        entry.question = {...entry.question, challenge: blind ? null : now, elsewhere: blind ? "unknown" : ""};
         return {outcome: "rejected", question: entry.question};
       }
     }
@@ -203,13 +272,15 @@ async function verdict(id: string, browserToken: string, answered: string): Prom
 export async function signInFollows(server: string, job: string, waiting: boolean): Promise<void> {
   for (const [id, entry] of open) {
     if (entry.server !== server || entry.job !== job || entry.busy) continue;
-    if (!waiting) {
+    if (!waiting || !(await live(id))) {
       await close(id);
       continue;
     }
-    const browserToken = await token(server);
-    if (!browserToken) continue;
-    const asked = await question(server, browserToken, job);
+    const asked = await question(server, entry.token, job, fenced(id));
+    if (!(await live(id))) {
+      await close(id);
+      continue;
+    }
     if (asked === UNOBSERVED) continue;
     if (!asked) {
       await close(id);
@@ -243,6 +314,16 @@ async function close(id: string): Promise<void> {
     // already closed
   }
 }
+
+/**
+ * A connection removed ("Remove anyway", Disconnect) or re-paired: its sign-in windows close, their
+ * looks stop, and what was typed in them goes with them. Each later step finds the same (``live``); this
+ * only makes it immediate.
+ */
+async function sweep(): Promise<void> {
+  for (const id of [...open.keys()]) if (!(await live(id))) await close(id);
+}
+chrome.storage?.onChanged?.addListener(() => void sweep().catch(() => undefined));
 
 chrome.windows?.onRemoved?.addListener((windowId) => {
   for (const [id, entry] of open) if (entry.windowId === windowId) open.delete(id);

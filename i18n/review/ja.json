@@ -2295,6 +2295,48 @@
         "ai-review"
       ]
     },
+    "signinDownload": {
+      "source": "c738112f86302d0b",
+      "translation": "d59bcf4599bcbed1",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "signinRecipientNote": {
+      "source": "76b33032c37684d3",
+      "translation": "1e24b342cb99994e",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "The authentication information entered here is used by DownloadPulse for authentication at the displayed server. Please enter that server's authentication information, not the DownloadPulse account.",
+      "findings": [
+        {
+          "kind": "meaning",
+          "note": "G9-R F1 (AUDIT-1.0.16 correctives): the earlier text said input was sent to the server, not to DownloadPulse; DownloadPulse receives and uses it. Re-worded in English and every locale.",
+          "status": "resolved",
+          "resolution": "Corrected wording, blind back-translated and independently reviewed (AI-only)."
+        },
+        {
+          "kind": "style",
+          "note": "Blind back-translator: Second sentence literally contrasts 'not the DownloadPulse account' with 'that server's authentication information' (slightly elliptical, but clear). First sentence's topic/subject structure is a little awkward ('...は、DownloadPulse が...使用します') but unambiguous.",
+          "status": "resolved",
+          "resolution": "Independent reviewer: accepted. Topic-comment structure ('認証情報は、DownloadPulse が…認証に使用します') states that DownloadPulse uses the credentials, which is correct. The second sentence's contrast ('DownloadPulse のアカウントではなく、そのサーバーの認証情報') is slightly elliptical but unambiguous in context. Polite register; no material issue."
+        }
+      ]
+    },
+    "signinRecipientUnknown": {
+      "source": "0feddb44f931e099",
+      "translation": "50ae6ba87b7a67ea",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "Because DownloadPulse cannot determine which server will receive the sign-in information for this download, it cannot be entered here."
+    },
     "signinFingerprintOf": {
       "source": "8e6d703da760c444",
       "translation": "944877b99025b9ba",

@@ -8,7 +8,7 @@ import {answerInput, signInMaySend, type InputChallenge} from "../../src/shared/
 
 const CHALLENGE: InputChallenge = {id: "ch-1", generation: 1, subject: "s", reason: "auth_required", authority: "",
   methods: [{method: "username_password", fields: [{name: "username", required: true}, {name: "password", required: true}]}],
-  facts: []};
+  facts: [], recipient: "https://files.example.com", binding: ""};
 
 async function counting<T>(run: () => Promise<T>): Promise<{value: T; asked: string[]}> {
   const real = globalThis.fetch;

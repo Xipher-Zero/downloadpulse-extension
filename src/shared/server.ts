@@ -159,13 +159,23 @@ export async function effectiveAddress(input: string): Promise<ServerAddress | n
   return {...address, transport: "lan-http", privateHost: true};
 }
 
-async function request(origin: string, path: string, init: RequestInit = {}, timeout = TIMEOUT_MS): Promise<Response> {
+/**
+ * ``fence``: asked last, immediately before the request leaves (nothing else runs between its answer
+ * and the send): ``false`` sends nothing (a ``failed`` refusal). A sign-in window's requests pass it, so
+ * none goes out under a connection that was removed or re-paired since the window opened (AUDIT-1.0.16
+ * R2-2). A request already sent cannot be recalled; one not yet sent never is.
+ */
+export type Fence = () => Promise<boolean>;
+
+async function request(origin: string, path: string, init: RequestInit = {}, timeout = TIMEOUT_MS,
+                       fence?: Fence): Promise<Response> {
   // Never plain HTTP across the internet, whatever asked (the transport rule's last guard).
   if ((await effectiveAddress(origin))?.transport === "public-http") throw new ServerError("insecure_refused");
   // The token goes only to a server proven to be the one that issued it, once it said it proves
   // itself (identity.ts, 1.0.8): every request that carries a token comes through here.
   const bearer = /^Bearer (.+)$/.exec((init.headers as Record<string, string> | undefined)?.["Authorization"] ?? "")?.[1];
   if (bearer) await proveIdentity(origin, bearer);
+  if (fence && !(await fence())) throw new ServerError("failed");
   let response: Response;
   try {
     // No redirect is followed: DownloadPulse's API doesn't redirect, so one means something in
@@ -720,10 +730,10 @@ export async function chooseEntries(origin: string, browserToken: string, id: st
 }
 
 /** Remove: withdraw this browser's request. */
-export async function withdrawJob(origin: string, browserToken: string, id: string): Promise<void> {
+export async function withdrawJob(origin: string, browserToken: string, id: string, fence?: Fence): Promise<void> {
   const response = await request(origin, `/api/browser/v1/jobs/${encodeURIComponent(id)}/withdraw`, {
     method: "POST", headers: authorized(browserToken),
-  });
+  }, TIMEOUT_MS, fence);
   if (response.status === 401) throw await tokenRefused(response);
   if (!response.ok) throw new ServerError("failed");
 }
@@ -777,6 +787,12 @@ export interface InputChallenge {
   methods: {method: string; fields: {name: string; required: boolean}[]}[];
   facts: {name: string; value: string}[];
   authority: string;
+  /** The server an answer is used to sign in to (DownloadPulse's canonical recipient, a bare origin), "" when
+   *  it can't say. */
+  recipient: string;
+  /** This presentation of the question (input_required.challenge_binding): an answer echoes it, and
+   *  DownloadPulse takes it only while it is still the question's own. */
+  binding: string;
 }
 
 /** A job's sign-in: nothing waiting; waiting but answered in DownloadPulse; or the question itself. */
@@ -795,13 +811,15 @@ function challengeOf(value: unknown): InputChallenge | null {
   const facts = (Array.isArray(item["facts"]) ? item["facts"] as Record<string, unknown>[] : [])
     .filter((fact) => typeof fact?.["name"] === "string").map((fact) => ({name: String(fact["name"]), value: String(fact["value"] ?? "")}));
   return {id: item["id"], generation: item["generation"], subject: String(item["subject"] ?? ""),
-    reason: String(item["reason"] ?? ""), methods, facts, authority: String(item["authority"] ?? "")};
+    reason: String(item["reason"] ?? ""), methods, facts, authority: String(item["authority"] ?? ""),
+    recipient: typeof item["recipient"] === "string" ? item["recipient"].trim() : "",
+    binding: typeof item["binding"] === "string" ? item["binding"] : ""};
 }
 
 /** The sign-in a job waits for, if any; an older DownloadPulse (no such route) has none. */
-export async function readInput(origin: string, browserToken: string, id: string): Promise<InputQuestion> {
+export async function readInput(origin: string, browserToken: string, id: string, fence?: Fence): Promise<InputQuestion> {
   const response = await request(origin, `/api/browser/v1/jobs/${encodeURIComponent(id)}/input`, {
-    headers: authorized(browserToken)});
+    headers: authorized(browserToken)}, TIMEOUT_MS, fence);
   if (response.status === 401) throw await tokenRefused(response);
   if (response.status === 404 || response.status === 405) return {awaiting: false};
   if (!response.ok) throw new ServerError("failed");
@@ -837,12 +855,13 @@ export async function signInMaySend(origin: string, browserToken: string): Promi
  * refusal code. ``fields`` are only the method's own; nothing of them is kept here.
  */
 export async function answerInput(origin: string, browserToken: string, id: string, challenge: InputChallenge,
-                                  method: string, fields: Record<string, string>): Promise<string> {
+                                  method: string, fields: Record<string, string>, fence?: Fence): Promise<string> {
   if (!(await signInMaySend(origin, browserToken))) return "insecure";
   const response = await request(origin, `/api/browser/v1/jobs/${encodeURIComponent(id)}/input`, {
     method: "POST", headers: {...authorized(browserToken), "Content-Type": "application/json"},
-    body: JSON.stringify({challenge_id: challenge.id, generation: challenge.generation, method, ...fields}),
-  }, 30_000);
+    body: JSON.stringify({challenge_id: challenge.id, generation: challenge.generation, binding: challenge.binding,
+      method, ...fields}),
+  }, 30_000, fence);
   if (response.status === 401) throw await tokenRefused(response);
   if (response.ok) return "accepted";
   const body = await json(response).catch(() => ({} as Record<string, unknown>));

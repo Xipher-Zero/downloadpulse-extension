@@ -1151,6 +1151,24 @@
       }
     }
   },
+  "signinDownload": {
+    "message": "下载：$NAME$",
+    "description": "The sign-in window: the download this sign-in is for, as its row names it.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "signinRecipientNote": {
+    "message": "DownloadPulse会使用您在此输入的凭据向显示的服务器进行身份验证。请输入该服务器的凭据，而不是您的DownloadPulse账户凭据。",
+    "description": "The sign-in window, under 'Sign in to <server>': DownloadPulse receives what is typed or selected there (username, password, private key, passphrase) and uses it to sign in to that server; the person should enter that server's credentials, not their DownloadPulse account's."
+  },
+  "signinRecipientUnknown": {
+    "message": "DownloadPulse无法确定哪个服务器会接收此下载的登录信息，因此无法在此输入。",
+    "description": "The sign-in window, instead of its fields: DownloadPulse cannot name the server that would receive the answer, so nothing can be typed."
+  },
   "signinFingerprintOf": {
     "message": "$ALGORITHM$指纹",
     "description": "The sign-in window: label of the server's fingerprint, e.g. 'ED25519 fingerprint'.",

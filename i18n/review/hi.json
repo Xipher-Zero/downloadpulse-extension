@@ -2296,6 +2296,50 @@
         "ai-review"
       ]
     },
+    "signinDownload": {
+      "source": "c738112f86302d0b",
+      "translation": "7f84e7e2d57a64a6",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
+    "signinRecipientNote": {
+      "source": "76b33032c37684d3",
+      "translation": "d7f04d326385f86f",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "DownloadPulse uses the sign-in information entered here for authentication with the shown server. Enter that server's sign-in information, not your DownloadPulse account's.",
+      "findings": [
+        {
+          "kind": "meaning",
+          "note": "G9-R F1 (AUDIT-1.0.16 correctives): the earlier text said input was sent to the server, not to DownloadPulse; DownloadPulse receives and uses it. Re-worded in English and every locale.",
+          "status": "resolved",
+          "resolution": "Corrected wording, blind back-translated and independently reviewed (AI-only)."
+        }
+      ]
+    },
+    "signinRecipientUnknown": {
+      "source": "0feddb44f931e099",
+      "translation": "09470e23f37dd5d0",
+      "provenance": [
+        "ai-generated",
+        "ai-review",
+        "ai-back-translation"
+      ],
+      "backTranslation": "DownloadPulse cannot tell which server will receive the sign-in information for this download, so nothing at all can be entered here.",
+      "findings": [
+        {
+          "kind": "ambiguity",
+          "note": "Blind back-translator (AUDIT-1.0.16 correctives): 'Kuch bhi' = 'anything at all': broader than just credentials, but in a sign-in dialog it reads fine.",
+          "status": "resolved",
+          "resolution": "Independent reviewer: accepted as is. 'कुछ भी' (anything) is broader than the source but correct for the dialog: nothing can be entered. 'इसकी' is as ambiguous as English 'this'."
+        }
+      ]
+    },
     "signinFingerprintOf": {
       "source": "8e6d703da760c444",
       "translation": "40628c73830f1ccc",

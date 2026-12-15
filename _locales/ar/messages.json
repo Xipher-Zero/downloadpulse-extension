@@ -1151,6 +1151,24 @@
       }
     }
   },
+  "signinDownload": {
+    "message": "التنزيل: $NAME$",
+    "description": "The sign-in window: the download this sign-in is for, as its row names it.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "signinRecipientNote": {
+    "message": "يستخدم DownloadPulse بيانات تسجيل الدخول التي تُدخلها هنا للمصادقة مع الخادم المعروض. أدخل بيانات تسجيل الدخول الخاصة بذلك الخادم، وليس بيانات حسابك في DownloadPulse.",
+    "description": "The sign-in window, under 'Sign in to <server>': DownloadPulse receives what is typed or selected there (username, password, private key, passphrase) and uses it to sign in to that server; the person should enter that server's credentials, not their DownloadPulse account's."
+  },
+  "signinRecipientUnknown": {
+    "message": "لا يستطيع DownloadPulse تحديد الخادم الذي سيتلقى بيانات تسجيل الدخول لهذا التنزيل، لذا لا يمكن إدخالها هنا.",
+    "description": "The sign-in window, instead of its fields: DownloadPulse cannot name the server that would receive the answer, so nothing can be typed."
+  },
   "signinFingerprintOf": {
     "message": "بصمة $ALGORITHM$",
     "description": "The sign-in window: label of the server's fingerprint, e.g. 'ED25519 fingerprint'.",

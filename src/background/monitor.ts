@@ -7,7 +7,7 @@
 // only while a job is unsettled or the popup is open.
 
 import {openChoice} from "./choose";
-import {openSignIn, signInFollows, signInOpen} from "./signin";
+import {signInFollows, signInOpen} from "./signin";
 import {connections, forgetConnectionRefused, notifications, servers, token, whileConnectedWith, type NotifyKind} from "../shared/connection";
 import {stateKey} from "../shared/server-state";
 import {clearedFor, unmarkCleared, writeCleared, type ClearedEntry} from "../shared/cleared";
@@ -159,11 +159,9 @@ async function pollServer(server: string): Promise<boolean> {
         if (job.reason === "selection_required" && jobs[job.id]?.reason !== "selection_required") {
           void openChoice(server, job.id).catch(() => undefined);
         }
-        // A download sent from here that DownloadPulse now holds at a sign-in (1.0.16, WS2.1): its sign-in
-        // opens once, as it starts waiting (nothing, from a DownloadPulse that doesn't show it here).
-        if (job.reason === "input_required" && jobs[job.id]?.reason !== "input_required") {
-          void openSignIn(server, job.id).catch(() => undefined);
-        }
+        // A download sent from here that DownloadPulse now holds at a sign-in (1.0.16, WS2.1) is shown
+        // waiting, with its row's Sign in: its sign-in opens only from that, never by itself -- a sign-in
+        // goes to another server, so it is asked for only when the person asks (AUDIT-1.0.16 R2-1).
         // Settled (finished, failed, or removed in DownloadPulse itself): sending it again is a
         // new request, never a replay of this job (review, 2026-11-19).
         if (!unsettled(job) && (!jobs[job.id] || unsettled(jobs[job.id]!))) await forgetSentKey(job.id);
