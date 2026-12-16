@@ -426,7 +426,8 @@ export function sendVideo(href: string, origin: Origin, tab: chrome.tabs.Tab | u
  * (``withoutSignIn``: DownloadPulse may then be given a sign-in page, not the file, so the
  * browser keeps its own copy); never a toast in a page.
  */
-export async function sendDownload(href: string, referrer: string, store: {cookieStoreId?: string | undefined}):
+export async function sendDownload(href: string, referrer: string, store: {cookieStoreId?: string | undefined},
+    asked = ""):
     Promise<{ok: true; said: string; sent: Sent; withoutSignIn: boolean} | {ok: false; said: string}> {
   try {
     if (!/^https?:\/\//i.test(href)) throw new Refused("sendNothingFound");
@@ -436,10 +437,10 @@ export async function sendDownload(href: string, referrer: string, store: {cooki
     const browserToken = await token(server);
     const connected = browserToken ? {server} : null;
     if (!connected || !browserToken) throw new Refused("sendNotConnected");
-    let taken = {videoCookies: false, referrer: false};
+    let taken = {videoCookies: false, referrer: false, resourceNaming: false};
     try {
       const session = await capabilities(connected.server, browserToken);
-      taken = {videoCookies: session.videoCookies, referrer: session.referrer};
+      taken = {videoCookies: session.videoCookies, referrer: session.referrer, resourceNaming: session.resourceNaming};
     } catch {
       // Its capabilities unknown: the link goes alone, as any link would.
     }
@@ -456,7 +457,11 @@ export async function sendDownload(href: string, referrer: string, store: {cooki
     // cookies are only looked at here, to know it; none of them leaves the browser.
     const withoutSignIn = found.dropped || (!travels && found.cookies.length > 0);
     const page = taken.referrer && /^https?:\/\//i.test(referrer) && referrer.length <= 2048 ? referrer : "";
-    const sent = await send({kind: "links", links: [href]}, server, cookies, page);
+    // Where the download was asked for, when the browser was led elsewhere to fetch it: what the
+    // resource is called may be there and nowhere else. Sent only to a DownloadPulse that takes it.
+    const named = taken.resourceNaming && asked !== href && /^https?:\/\//i.test(asked) ? {[href]: asked} : null;
+    const sent = await send({kind: "links", links: [href], ...(named ? {resource_addresses: named} : {})},
+      server, cookies, page);
     return {ok: true, said: withoutSignIn ? "captureDoneWithoutSignIn" : "captureDone", sent, withoutSignIn};
   } catch (error) {
     return {ok: false, said: error instanceof Refused ? error.key : "sendFailed"};

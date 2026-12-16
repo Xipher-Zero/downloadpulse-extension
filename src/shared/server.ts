@@ -513,6 +513,8 @@ export interface Session {
   input: boolean;
   /** Whether this DownloadPulse reads and takes the order of this browser's own downloads (capabilities.queue_order, 1.0.16 WS2.2). */
   queueOrder: boolean;
+  /** Whether this DownloadPulse takes where a sent link's resource was asked for, to name it (capabilities.resource_naming, 1.0.17). */
+  resourceNaming: boolean;
   token: {id: string; label: string};
   account: {display_name: string};
   /** The person's appearance, by palette ID (a current DownloadPulse; absent from an older one). */
@@ -571,7 +573,8 @@ export async function readSession(origin: string, token: string): Promise<Sessio
     submissionIntent: Number(capabilities["submission_intent"]) >= 1,
     telemetry: Number(capabilities["telemetry"]) >= 1,
     input: Number(capabilities["input"]) >= 1,
-    queueOrder: Number(capabilities["queue_order"]) >= 1};
+    queueOrder: Number(capabilities["queue_order"]) >= 1,
+    resourceNaming: Number(capabilities["resource_naming"]) >= 1};
 }
 
 function takesForLinks(capability: unknown): boolean {
@@ -592,7 +595,10 @@ export type Source =
   // inside its playlist ("item" or "collection"); sent beside the source, part of its identity.
   | {kind: "links"; links: string[]; acquisition_scopes?: Record<string, "item" | "collection">;
      /** Individual transfers for the one playlist this job adds: each video chosen becomes its own job. */
-     grouping?: "individual"}
+     grouping?: "individual";
+     /** Where a link's resource was asked for, when the link is where it led (a browser download's
+      *  redirected address): sent beside the source, to name it; not its identity. */
+     resource_addresses?: Record<string, string>}
   | {kind: "magnet"; magnet: string}
   | {kind: "torrent"; filename: string; torrent_base64: string}
   | {kind: "nzb"; filename: string; nzb_base64: string}
@@ -620,12 +626,14 @@ export async function submitJob(origin: string, browserToken: string, key: strin
   if (cookies.length && !trust) await proveIdentity(origin, browserToken, true);
   const scopes = source.kind === "links" ? source.acquisition_scopes : undefined;
   const grouping = source.kind === "links" ? source.grouping : undefined;
+  const named = source.kind === "links" ? source.resource_addresses : undefined;
   const sent = source.kind === "links" ? {kind: "links", links: source.links} : source;
   const body = {idempotency_key: key, source: sent,
     ...(displayName ? {display_name: displayName.slice(0, 256)} : {}),
     ...(cookies.length ? {cookies} : {}), ...(referrer ? {referrer} : {}),
     ...(scopes && Object.keys(scopes).length ? {acquisition_scopes: scopes} : {}),
-    ...(grouping ? {grouping} : {})};
+    ...(grouping ? {grouping} : {}),
+    ...(named && Object.keys(named).length ? {resource_addresses: named} : {})};
   const timeout = source.kind === "links" || source.kind === "magnet" ? TIMEOUT_MS : UPLOAD_TIMEOUT_MS;
   const path = "/api/browser/v1/jobs";
   let nonce = "";

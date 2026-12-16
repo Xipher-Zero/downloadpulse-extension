@@ -106,6 +106,36 @@ test("turned on during setup, a download goes to DownloadPulse with its sign-in 
   await expect.poll(async () => (await bigInBrowser()) === undefined, {timeout: 15_000}).toBe(true);
 });
 
+test("1.0.17 F: a download the browser was led elsewhere to fetch goes with where it was asked for, to a DownloadPulse that takes it", async () => {
+  dp.state.resourceNaming = true;
+  await connect("Send them to DownloadPulse", {secure: true});
+  await download("released");
+  await expect.poll(() => dp.state.jobs.length, {timeout: 15_000}).toBe(1);
+  const fetched = `${site.base}/dl/4c4cb977-3e5e-4e22-b9e4-4e230440fcd8?sig=signed-capability`;
+  const asked = `${site.base}/releases/download/v0.7.5/vodka-v0.7.5-linux-amd.tar.gz`;
+  const {body} = dp.state.jobs[0];
+  // What is fetched is still the address the browser was led to; where it was asked for goes beside it.
+  expect(body.source).toEqual({kind: "links", links: [fetched]});
+  expect(body.resource_addresses).toEqual({[fetched]: asked});
+  // Handed off as ever: the browser's copy is held, paused, until DownloadPulse has it.
+  await expect.poll(async () => (await browserDownloads()).find((item) => item.url === asked)?.paused,
+    {timeout: 10_000}).toBe(true);
+  dp.setJob("job_1", {phase: "completed", reason: null, actionability: "none"});
+  await expect.poll(async () => (await browserDownloads()).some((item) => item.url === asked), {timeout: 15_000}).toBe(false);
+  // A download fetched where it was asked for carries nothing beside it ...
+  await download("big");
+  await expect.poll(() => dp.state.jobs.length, {timeout: 15_000}).toBe(2);
+  expect(dp.state.jobs[1].body.resource_addresses).toBeUndefined();
+  // ... and a DownloadPulse that does not take it is sent the link alone.
+  dp.state.resourceNaming = false;
+  await worker.evaluate(() => chrome.storage.session.get(null).then((all) =>
+    chrome.storage.session.remove(Object.keys(all).filter((key) => key.startsWith("capabilities@")))));
+  await download("released");
+  await expect.poll(() => dp.state.jobs.length, {timeout: 15_000}).toBe(3);
+  expect(dp.state.jobs[2].body.source).toEqual({kind: "links", links: [fetched]});
+  expect(dp.state.jobs[2].body.resource_addresses).toBeUndefined();
+});
+
 test("a download another site's page started goes without the site's SameSite=Strict cookies (1.0.8, WS-A5)", async () => {
   await connect("Send them to DownloadPulse", {secure: true});
   await context.addCookies([
@@ -215,7 +245,7 @@ test("refused with its sign-in and page: what DownloadPulse takes is read again 
   // What this fake DownloadPulse says it takes, as the kept record holds it (shared/connection.ts
   // Capabilities): sign-in and page, and not the Choose How to Add question or live figures.
   // Secured (AC-01): the sign-in goes to DownloadPulse on this computer only over that, and it is kept so.
-  const KEPT = {videoCookies: true, referrer: true, submissionIntent: false, telemetry: false, input: false, queueOrder: false,
+  const KEPT = {videoCookies: true, referrer: true, submissionIntent: false, telemetry: false, input: false, queueOrder: false, resourceNaming: false,
     trust: true, secured: true};
   await connect("Send them to DownloadPulse", {secure: true});
   // Closed, so no appearance refresh reads the session meanwhile: only sends do.

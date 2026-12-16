@@ -74,8 +74,9 @@ async function onCreated(item: chrome.downloads.DownloadItem): Promise<void> {
       paused = false;
     }
     const href = item.finalUrl || item.url;
+    // ``item.url``: where the download was asked for, kept beside the address it is fetched from.
     const sent = await sendDownload(href, item.referrer ?? "",
-      {cookieStoreId: (item as chrome.downloads.DownloadItem & {cookieStoreId?: string}).cookieStoreId});
+      {cookieStoreId: (item as chrome.downloads.DownloadItem & {cookieStoreId?: string}).cookieStoreId}, item.url);
     if (sent.ok && sent.withoutSignIn) {
       // A sign-in on that site did not go with it (switched off, a plain-HTTP DownloadPulse, or
       // one that does not take it): DownloadPulse may be given a sign-in page and call it done,

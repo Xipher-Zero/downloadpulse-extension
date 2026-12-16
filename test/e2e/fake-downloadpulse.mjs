@@ -397,7 +397,8 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
         // A DownloadPulse that takes the links' cookies says so (``videoCookies``; an older one says
         // nothing); 1.0.2 also takes the page they came from (``referrer``).
         ...(state.videoCookies || state.referrer || state.identity || state.submissionIntent || state.input
-          || state.queueOrder || state.secure ? {capabilities: {
+          || state.queueOrder || state.resourceNaming || state.secure ? {capabilities: {
+          ...(state.resourceNaming ? {resource_naming: 1} : {}),
           ...(state.identity ? {identity: 1} : {}),
           // DownloadPulse on this computer secures this connection (AC-01); whether it holds its trust now.
           ...(state.secure ? {trust: TRUST_VERSION, secured: state.trusts.has(TOKEN_ID)} : {}),

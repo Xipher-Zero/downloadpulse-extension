@@ -318,7 +318,7 @@ export function saveConnection(value: Connection, browserToken: string): Promise
 
 /** What a DownloadPulse takes with a link: its session's capabilities. */
 export type Capabilities = Pick<Session, "videoCookies" | "referrer" | "submissionIntent" | "telemetry" | "input"
-  | "queueOrder" | "trust" | "secured">;
+  | "queueOrder" | "resourceNaming" | "trust" | "secured">;
 
 /**
  * ``server``'s capabilities as its session last said, kept with its other state for this
@@ -331,13 +331,15 @@ export type Capabilities = Pick<Session, "videoCookies" | "referrer" | "submissi
 export function keepCapabilities(server: string, browserToken: string, session: Capabilities): Promise<boolean> {
   const value: Capabilities = {videoCookies: session.videoCookies, referrer: session.referrer,
     submissionIntent: session.submissionIntent, telemetry: session.telemetry, input: session.input,
-    queueOrder: session.queueOrder, trust: session.trust, secured: session.secured};
+    queueOrder: session.queueOrder, resourceNaming: session.resourceNaming, trust: session.trust,
+    secured: session.secured};
   const key = stateKey(server, "capabilities");
   return whileConnectedWith(server, browserToken, async () => {
     const kept = (await chrome.storage.session.get(key))[key] as Capabilities | undefined;
     if (kept?.videoCookies !== value.videoCookies || kept?.referrer !== value.referrer
         || kept?.submissionIntent !== value.submissionIntent || kept?.telemetry !== value.telemetry
         || kept?.input !== value.input || kept?.queueOrder !== value.queueOrder
+        || kept?.resourceNaming !== value.resourceNaming
         || kept?.trust !== value.trust || kept?.secured !== value.secured) {
       await chrome.storage.session.set({[key]: value});
     }
@@ -361,12 +363,13 @@ export async function capabilities(server: string, browserToken: string): Promis
   // Kept by an earlier version, before it knew to ask: read again, never assumed.
   if (kept && typeof kept.submissionIntent === "boolean" && typeof kept.telemetry === "boolean"
       && typeof kept.input === "boolean" && typeof kept.queueOrder === "boolean"
+      && typeof kept.resourceNaming === "boolean"
       && typeof kept.trust === "boolean" && typeof kept.secured === "boolean") return kept;
   const session = await readSession(server, browserToken);
   await keepCapabilities(server, browserToken, session);
   return {videoCookies: session.videoCookies, referrer: session.referrer, submissionIntent: session.submissionIntent,
-    telemetry: session.telemetry, input: session.input, queueOrder: session.queueOrder, trust: session.trust,
-    secured: session.secured};
+    telemetry: session.telemetry, input: session.input, queueOrder: session.queueOrder,
+    resourceNaming: session.resourceNaming, trust: session.trust, secured: session.secured};
 }
 
 export async function pairing(): Promise<Pairing | null> {

@@ -364,7 +364,14 @@ https://send.now/ijn6gxxf9bj8</textarea>
         <p><a id="small" href="/dl/small.bin">small.bin</a></p>
         <p><a id="pdf" href="/dl/manual.pdf">manual.pdf</a></p>
         <p><a id="unsized" href="/dl/unsized.bin">unsized.bin</a></p>
+        <p><a id="released" href="/releases/download/v0.7.5/vodka-v0.7.5-linux-amd.tar.gz">vodka</a></p>
         <p><a id="big-127" href="http://127.0.0.1:${server.address().port}/dl/big.bin">big.bin on 127.0.0.1</a></p></body></html>`);
+    }
+    // A release asset as code hosts serve one: its address redirects to a storage endpoint whose
+    // path is an opaque identifier, signed in its query (1.0.17 F).
+    if (url.pathname === "/releases/download/v0.7.5/vodka-v0.7.5-linux-amd.tar.gz") {
+      res.writeHead(302, {Location: "/dl/4c4cb977-3e5e-4e22-b9e4-4e230440fcd8?sig=signed-capability"});
+      return res.end();
     }
     if (url.pathname.startsWith("/dl/")) {
       const name = url.pathname.slice(4);
