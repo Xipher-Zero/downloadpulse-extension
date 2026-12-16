@@ -19,6 +19,7 @@ import {MAX_SERVERS, moved, NAME_MAX} from "../shared/servers";
 import {isStateKey, stateKey} from "../shared/server-state";
 import {clearedFor, isCleared, markCleared} from "../shared/cleared";
 import {shownHistory, type HistoryRow} from "../shared/history";
+import {listOrder, queuePlaced} from "../shared/list-order";
 import {glyph, placeGlyphs, type GlyphName} from "../shared/glyphs";
 import {localize, message} from "../shared/i18n";
 import {jobName} from "../shared/job-name";
@@ -718,8 +719,9 @@ async function patchLive(server: string): Promise<void> {
 }
 
 /** A download in the list, with the server it is on (WS-X1: the list is every server's, merged). */
-/** ``history``: a row restored from this server's earlier connection (history.ts): shown, never followed or controlled. */
-interface Listed { job: Job; server: string; history?: true }
+/** ``history``: a row restored from this server's earlier connection (history.ts): shown, never followed or controlled;
+ * ``account``: the account whose history it is (the one its Remove from list or Clear acts on). */
+interface Listed { job: Job; server: string; history?: true; account?: string }
 
 /** A restored row as the list draws it: what it last was, with nothing current about it. */
 const historyJob = (row: HistoryRow): Job => ({...row, source: {}, reason: null, actionability: "", paused_by: null,
@@ -903,8 +905,8 @@ const finished = (job: Job): boolean => !unsettled(job);
 const listKeys = (server: string): {jobs: string} => ({jobs: stateKey(server, "jobs")});
 
 /**
- * Every server's downloads, merged (WS-X1), less what the person cleared. One server: its
- * change order, as 1.0.7. Two or more: newest sent first (servers' change cursors are their own).
+ * Every server's downloads, merged (WS-X1), less what the person cleared, with each server's
+ * restored history, in the list's order (list-order.ts ``listOrder``) before any queue order.
  */
 async function listed(): Promise<Listed[]> {
   const order = await serverOrder();
@@ -919,21 +921,17 @@ async function listed(): Promise<Listed[]> {
       .filter((job) => !isCleared(cleared[server]!, job, finished(job)))
       .map((job) => ({job, server}));
   });
-  // Each server's restored history (history.ts), after its own downloads and in the order it had;
-  // a row its connection lists now is that one, never twice.
+  // Each server's restored history (history.ts), in the order it was kept; a row its connection
+  // lists now is that one, never twice.
   const saved = await connections();
   const restored = await shownHistory(Object.fromEntries(order.filter((server) => saved[server])
     .map((server) => [server, saved[server]!.account])));
   const earlier: Listed[] = order.flatMap((server) => {
     const live = new Set(entries.filter((entry) => entry.server === server).map((entry) => entry.job.id));
     return (restored[server] ?? []).filter((row) => !live.has(row.id))
-      .map((row) => ({job: historyJob(row), server, history: true as const}));
+      .map((row) => ({job: historyJob(row), server, history: true as const, account: saved[server]!.account}));
   });
-  if (order.length < 2) return [...entries.sort((a, b) => b.job.cursor - a.job.cursor), ...earlier];
-  const sent = (entry: Listed): number => Date.parse(entry.job.submitted_at ?? "") || 0;
-  // Two or more servers: newest sent first, as ever; a server's history keeps its own order among itself.
-  return [...entries, ...earlier].sort((a, b) => sent(b) - sent(a) || Number(Boolean(a.history)) - Number(Boolean(b.history))
-    || b.job.cursor - a.job.cursor);
+  return listOrder([...entries, ...earlier], order.length);
 }
 
 /** Clear: every server's finished entries leave this browser's list (WS-X1), restored ones included. */
@@ -941,14 +939,19 @@ async function clearFinished(): Promise<void> {
   const done = (await listed()).filter((entry) => finished(entry.job));
   const live = done.filter((entry) => !entry.history);
   if (live.length) await markCleared(live.map(({job, server}) => ({server, id: job.id, cursor: job.cursor})));
-  for (const server of new Set(done.filter((entry) => entry.history).map((entry) => entry.server))) {
-    await dropRestored(server, done.filter((entry) => entry.history && entry.server === server).map((entry) => entry.job.id));
+  const restored = done.filter((entry) => entry.history);
+  for (const owner of new Set(restored.map((entry) => `${entry.server}\n${entry.account}`))) {
+    const rows = restored.filter((entry) => `${entry.server}\n${entry.account}` === owner);
+    await dropRestored(rows[0]!.server, rows[0]!.account!, rows.map((entry) => entry.job.id));
   }
 }
 
-/** Restored rows leave the list for good: written by the background (``dp-history-drop``). */
-async function dropRestored(server: string, ids: string[]): Promise<void> {
-  await chrome.runtime.sendMessage({type: "dp-history-drop", server, ids}).catch(() => undefined);
+/**
+ * Restored rows leave the list for good: written by the background (``dp-history-drop``), from
+ * exactly the history they were shown from (``server`` and ``account``), whatever is connected by then.
+ */
+async function dropRestored(server: string, account: string, ids: string[]): Promise<void> {
+  await chrome.runtime.sendMessage({type: "dp-history-drop", server, account, ids}).catch(() => undefined);
 }
 
 /** One finished entry leaves this browser's list, as Clear does for all of them. */
@@ -956,7 +959,7 @@ async function forget(id: string, server: string): Promise<void> {
   const entry = (await listed()).find((item) => item.job.id === id && item.server === server);
   // A restored row may always leave (nothing follows it any more); a live one once finished.
   if (!entry || (!entry.history && !finished(entry.job))) return;
-  if (entry.history) await dropRestored(server, [id]);
+  if (entry.history) await dropRestored(server, entry.account!, [id]);
   else await markCleared([{server, id, cursor: entry.job.cursor}]);
   // The focus moves on to the list's next entry, or to the footer's Clear.
   const rows = [...document.querySelectorAll<HTMLElement>("li[data-job-id]")];
@@ -967,21 +970,9 @@ async function forget(id: string, server: string): Promise<void> {
   (target ?? $<HTMLElement>('[data-testid="clear-list"]')).focus();
 }
 
-/**
- * Each server's movable downloads in DownloadPulse's queue order, within the places their rows hold in
- * the list: every other row keeps its place (as the queue keeps everyone else's).
- */
-function inQueueOrder(entries: Listed[]): Listed[] {
-  const placed = entries.slice();
-  for (const [server, offer] of Object.entries(offers)) {
-    if (!offer.order?.length) continue;
-    const rank = new Map(offer.order.map((id, index) => [id, index]));
-    const at = placed.flatMap((entry, index) => (entry.server === server && rank.has(entry.job.id) ? [index] : []));
-    const ordered = at.map((index) => placed[index]!).sort((a, b) => rank.get(a.job.id)! - rank.get(b.job.id)!);
-    at.forEach((index, n) => { placed[index] = ordered[n]!; });
-  }
-  return placed;
-}
+/** Each server's movable downloads in DownloadPulse's queue order, as it last said (list-order.ts ``queuePlaced``). */
+const inQueueOrder = (entries: Listed[]): Listed[] =>
+  queuePlaced(entries, Object.fromEntries(Object.entries(offers).map(([server, offer]) => [server, offer.order])));
 
 /** What each server offers (kept capabilities), and the queue order of those that offer it, read now. */
 async function readOffers(): Promise<void> {

@@ -16,6 +16,7 @@
 
 import {stateKey} from "./server-state";
 import {isCleared} from "./cleared";
+import {listOrder, queuePlaced} from "./list-order";
 import {unsettled, type Job} from "./server";
 import {MAX_SERVERS} from "./servers";
 
@@ -43,29 +44,35 @@ function wellFormed(value: unknown): Kept | null {
 }
 
 /**
- * ``server``'s connection (signed in as ``account``) is being removed: the rows its list shows now --
- * its listed downloads less those cleared, and any history it was showing -- are kept, newest first,
- * within the list's bound. Removed again before being restored, the rows kept then are kept still
+ * ``server``'s connection (signed in as ``account``; one of ``servers`` connected) is being removed: the
+ * rows its list shows now -- its listed downloads less those cleared, and any history it was showing --
+ * are kept in the order the list showed them (list-order.ts: the list's order, and the queue order
+ * DownloadPulse last gave it, ``queueShown``), within the list's bound. Removed again before being restored, the rows kept then are kept still
  * (with whatever the person removed from the list gone). Another account's history at the same
  * server is its own, and untouched. Only ``MAX_SERVERS`` removed connections keep a history: the
  * oldest removed goes first. Called by the connection owner, in turn with every
  * connection change (connection.ts ``forget``).
  */
-export async function retainHistory(server: string, account: string): Promise<void> {
+export async function retainHistory(server: string, account: string, servers: number): Promise<void> {
   const jobsKey = stateKey(server, "jobs");
   const clearedKey = stateKey(server, "jobsCleared");
-  const listed = ((await chrome.storage.session.get(jobsKey))[jobsKey] ?? {}) as Record<string, Job>;
+  const queueKey = stateKey(server, "queueShown");
+  const session = await chrome.storage.session.get([jobsKey, queueKey]);
+  const listed = (session[jobsKey] ?? {}) as Record<string, Job>;
+  const queue = Array.isArray(session[queueKey]) ? session[queueKey] as string[] : [];
   const cleared = ((await chrome.storage.local.get(clearedKey))[clearedKey] ?? {}) as Record<string, number>;
   const key = historyKey(server, account);
   const before = wellFormed((await chrome.storage.local.get(key))[key]);
   // A cleared download stays off (cleared.ts): a settled one cleared at its cursor, or later.
   const shown = Object.values(listed)
     .filter((job) => !(job.phase === "withdrawn" && job.reason === "handed_off"))
-    .filter((job) => !isCleared(cleared, job, !unsettled(job)))
-    .sort((a, b) => b.cursor - a.cursor).map(reduced);
-  const seen = new Set(shown.map((row) => row.id));
+    .filter((job) => !isCleared(cleared, job, !unsettled(job)));
+  const seen = new Set(shown.map((job) => job.id));
   const earlier = before ? before.rows.filter((row) => !seen.has(row.id)) : [];
-  const rows = [...shown, ...earlier].slice(0, KEEP);
+  // Exactly as the popup's list placed them (popup.ts ``renderList``), this server's rows among themselves.
+  const placed = queuePlaced(listOrder([...shown.map((job) => ({job, server})),
+    ...earlier.map((row) => ({job: row, server, history: true as const}))], servers), {[server]: queue});
+  const rows = placed.map((entry) => reduced(entry.job)).slice(0, KEEP);
   const others = await everyKept();
   if (!rows.length) {
     await chrome.storage.local.remove(key);

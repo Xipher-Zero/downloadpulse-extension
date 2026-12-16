@@ -438,7 +438,7 @@ async function forget(revoked: boolean, target: string): Promise<void> {
   }
   // What its list shows now stays, dormant, for this server connected again with this account
   // (1.0.19, history.ts): read before its list and what was cleared go.
-  await retainHistory(target, all[target].account);
+  await retainHistory(target, all[target].account, Object.keys(all).length);
   await chrome.storage.session.remove(SERVER_STATE.map((name) => stateKey(target, name)));
   await forgetCleared(target);
   // The last server gone: the popup says why (with others left, it shows them).
@@ -447,14 +447,13 @@ async function forget(revoked: boolean, target: string): Promise<void> {
 }
 
 /**
- * Restored history rows removed from the list (history.ts ``dropHistory``): the history ``server`` shows
- * now (its connection's account), in turn with every connection change. Not connected: nothing.
+ * Restored history rows removed from the list (history.ts ``dropHistory``): from the history they were
+ * shown from -- ``server`` with ``account``, as the popup listed them -- in turn with every connection
+ * change. Bound to that history, never to whatever is connected by the time it is written, so another
+ * account's history (which may hold the same download IDs) is never touched.
  */
-export function historyDropped(server: string, ids: readonly string[]): Promise<void> {
-  return serialized(async () => {
-    const account = (await connections())[server]?.account;
-    if (account !== undefined) await dropHistory(server, account, ids);
-  });
+export function historyDropped(server: string, account: string, ids: readonly string[]): Promise<void> {
+  return serialized(() => dropHistory(server, account, ids));
 }
 
 // ── each server's browser notifications (1.0.17, EC09) ──────────────────

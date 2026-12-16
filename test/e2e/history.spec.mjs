@@ -154,3 +154,39 @@ test("removed and connected again: its sent downloads come back in order, as his
   await expect(popup.locator('li[data-history="true"]')).toHaveCount(1);
   await expect(popup.locator('li[data-history="true"]')).toContainText("manual.pdf");
 });
+
+test("moved in DownloadPulse's queue from the popup: removed and connected again, the rows come back in the order shown", async () => {
+  test.setTimeout(90_000);
+  await start();
+  dp.state.queueOrder = true;
+  const rows = popup.locator('[data-testid="jobs"] li[data-job-id]');
+  await connect();
+  await download("pdf");
+  await expect(rows).toHaveCount(1, {timeout: 15_000});
+  await download("big");
+  await expect(rows).toHaveCount(2, {timeout: 15_000});
+  dp.state.queue = ["job_2", "job_1"];
+  await popup.reload();
+  // Newest change first, then moved: the person puts big.bin below manual.pdf (Alt+Down on its handle).
+  await expect(rows.first()).toContainText("big.bin", {timeout: 15_000});
+  await popup.locator('.dp-job__handle[data-job="job_2"]').focus();
+  await popup.keyboard.press("Alt+ArrowDown");
+  await expect.poll(() => dp.state.queue, {timeout: 15_000}).toEqual(["job_1", "job_2"]);
+  await expect(rows.first()).toContainText("manual.pdf");
+  await expect(rows.nth(1)).toContainText("big.bin");
+
+  dp.state.revoked = true;
+  await popup.reload();
+  await expect.poll(connectionsKept, {timeout: 15_000}).toEqual([]);
+  await expect(rows).toHaveCount(0);
+  dp.state.revoked = false;
+  dp.state.views.clear();
+  dp.state.queue = [];
+  await connectAgain();
+  // As shown before removal, not by change: manual.pdf, then big.bin -- history only, no handle.
+  await expect(rows).toHaveCount(2, {timeout: 15_000});
+  await expect(rows.nth(0)).toHaveAttribute("data-history", "true");
+  await expect(rows.nth(0)).toContainText("manual.pdf");
+  await expect(rows.nth(1)).toContainText("big.bin");
+  await expect(popup.locator('li[data-history="true"] .dp-job__handle')).toHaveCount(0);
+});

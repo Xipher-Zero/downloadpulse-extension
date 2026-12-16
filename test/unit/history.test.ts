@@ -93,6 +93,7 @@ await import("../../src/background/index");
 const {saveConnection, forgetConnection} = await import("../../src/shared/connection");
 const {markCleared} = await import("../../src/shared/cleared");
 const {historyKey, shownHistory} = await import("../../src/shared/history");
+const {listOrder} = await import("../../src/shared/list-order");
 
 const A = "http://127.0.0.1:9311", B = "https://dp.example.net", C = "https://c.example.net", D = "https://d.example.net";
 const saved = (server: string, account = "xz") => ({server, tokenId: "t", label: "Brave on Linux", account});
@@ -154,7 +155,8 @@ test("a revoked token's removal keeps it too; removed again before restoring, ea
   listing(A, [job("a1", 3)]);
   await forgetConnection(true, A);
   await saveConnection(saved(A), "dp_token-a2");
-  listing(A, [job("n1", 2)]);   // the new connection's own download (its cursors are its own)
+  // The new connection's own download (its cursors are its own), sent after reconnecting.
+  listing(A, [job("n1", 2, "completed", {submitted_at: "2026-12-19T10:00:00Z"})]);
   await forgetConnection(false, A);
   await saveConnection(saved(A), "dp_token-a3");
   assert.deepEqual((await shownHistory({[A]: "xz"}))[A]!.map((row) => row.id), ["n1", "a1"]);
@@ -166,13 +168,15 @@ test("Remove from list and Clear drop restored rows for good, through the backgr
   await forgetConnection(false, A);
   await saveConnection(saved(A), "dp_token-a2");
   // A web page cannot.
-  assert.equal(await deliver({type: "dp-history-drop", server: A, ids: ["a1"]}, "https://hostile.example/", {id: 3}), undefined);
+  assert.equal(await deliver({type: "dp-history-drop", server: A, account: "xz", ids: ["a1"]}, "https://hostile.example/", {id: 3}), undefined);
   assert.equal((await shownHistory({[A]: "xz"}))[A]!.length, 2);
-  // Malformed: refused.
-  assert.equal(await deliver({type: "dp-history-drop", server: A, ids: [1]}, POPUP), undefined);
-  await deliver({type: "dp-history-drop", server: A, ids: ["a1"]}, POPUP);
+  // Malformed, or not naming the history it is from: refused.
+  assert.equal(await deliver({type: "dp-history-drop", server: A, account: "xz", ids: [1]}, POPUP), undefined);
+  assert.equal(await deliver({type: "dp-history-drop", server: A, ids: ["a1"]}, POPUP), undefined);
+  assert.equal((await shownHistory({[A]: "xz"}))[A]!.length, 2);
+  await deliver({type: "dp-history-drop", server: A, account: "xz", ids: ["a1"]}, POPUP);
   assert.deepEqual((await shownHistory({[A]: "xz"}))[A]!.map((row) => row.id), ["a2"]);
-  await deliver({type: "dp-history-drop", server: A, ids: ["a2"]}, POPUP);
+  await deliver({type: "dp-history-drop", server: A, account: "xz", ids: ["a2"]}, POPUP);
   assert.equal(historyKey(A, "xz") in local.data, false, "nothing left: deleted");
 });
 
@@ -188,4 +192,42 @@ test("history is kept for at most three removed connections: the oldest removed 
   listing(D, [job("d1", 1)]);
   await forgetConnection(false, D);
   assert.deepEqual([A, B, C, D].map((server) => historyKey(server, "xz") in local.data), [false, true, true, true]);
+});
+
+test("a Remove from list sent before the account changes acts on the history it was shown from, never the new account's", async () => {
+  await reset();
+  listing(A, [job("a1", 3), job("a2", 4)]);
+  await forgetConnection(false, A);
+  await saveConnection(saved(A, "someone-else"), "dp_token-other");
+  listing(A, [job("a1", 5)]);           // the same download ID in the other account's own list
+  await forgetConnection(false, A);
+  await saveConnection(saved(A), "dp_token-xz");
+  assert.deepEqual((await shownHistory({[A]: "xz"}))[A]!.map((row) => row.id), ["a2", "a1"]);
+  // The popup removes "a1" from xz's restored rows; before the background writes it, A is connected
+  // again as the other account.
+  await forgetConnection(false, A);
+  await saveConnection(saved(A, "someone-else"), "dp_token-other2");
+  await deliver({type: "dp-history-drop", server: A, account: "xz", ids: ["a1"]}, POPUP);
+  assert.deepEqual((await shownHistory({[A]: "someone-else"}))[A]!.map((row) => row.id), ["a1"], "the other account's untouched");
+  assert.deepEqual((local.data[historyKey(A, "xz")] as {rows: {id: string}[]}).rows.map((row) => row.id), ["a2"]);
+});
+
+test("kept in the order the list showed, DownloadPulse's queue order included, and restored in it", async () => {
+  await reset();
+  // Change order a2, a3, a1; the person moved a3 above a2 in DownloadPulse's queue (the order the
+  // popup was last given, background/queue.ts), so the list showed a3, a2, a1.
+  listing(A, [job("a1", 3, "processing"), job("a2", 5, "processing"), job("a3", 4, "processing")]);
+  session.data[`queueShown@${A}`] = ["a3", "a2"];
+  await forgetConnection(false, A);
+  assert.equal(`queueShown@${A}` in session.data, false, "noted only while connected");
+  await saveConnection(saved(A), "dp_token-a2");
+  const kept = (await shownHistory({[A]: "xz"}))[A]!;
+  assert.deepEqual(kept.map((row) => row.id), ["a3", "a2", "a1"]);
+  // Restored among another server's downloads (newest sent first), the kept order is never re-sorted,
+  // and no queue places a restored row.
+  const restored = kept.map((row) => ({job: row, server: A, history: true as const}));
+  // Sent between a3 (the 14th) and a1 (the 13th, 10:00); a2 was sent last (the 15th), yet stays below a3.
+  const other = {job: {id: "b1", cursor: 1, submitted_at: "2026-12-13T12:00:00Z"}, server: B};
+  assert.deepEqual(listOrder([other, ...restored], 2).map((entry) => entry.job.id), ["a3", "a2", "b1", "a1"]);
+  assert.deepEqual(listOrder(restored, 1).map((entry) => entry.job.id), ["a3", "a2", "a1"]);
 });
