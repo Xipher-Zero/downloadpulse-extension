@@ -731,8 +731,10 @@ const historyJob = (row: HistoryRow): Job => ({...row, source: {}, reason: null,
 const noteKey = (server: string, id: string): string => `${server}\n${id}`;
 
 /** Each drawn Remove from list control, with the entry it was drawn for: a restored row leaves exactly
- *  the history it was drawn from (its server and account), whatever is connected by the time it is pressed. */
+ *  the history it was drawn from (its server and account), whatever is connected by the time it is pressed.
+ *  ``drawnList``: every entry the list was drawn with, for Clear (the same binding, list-wide). */
 let drawnEntries = new WeakMap<HTMLElement, Listed>();
+let drawnList: readonly Listed[] = [];
 
 /**
  * Per server, what its DownloadPulse offers this popup beyond the list (its kept session capabilities):
@@ -751,6 +753,7 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
   const locale = chrome.i18n.getUILanguage();
   const share = new Intl.NumberFormat(locale, {style: "percent", maximumFractionDigits: 0});
   drawnEntries = new WeakMap();
+  drawnList = entries.slice();
   list.replaceChildren(...entries.map((entry) => {
     const {job: listedJob, server, history} = entry;
     const job = history ? listedJob : withLive(listedJob, server);
@@ -941,12 +944,16 @@ async function listed(): Promise<Listed[]> {
   return listOrder([...entries, ...earlier], order.length);
 }
 
-/** Clear: every server's finished entries leave this browser's list (WS-X1), restored ones included. */
+/**
+ * Clear: every server's finished entries leave this browser's list (WS-X1), restored ones included --
+ * those as drawn (``drawnList``): each leaves exactly the history it was drawn from, never one found
+ * again now (another account may since hold the same download IDs).
+ */
 async function clearFinished(): Promise<void> {
-  const done = (await listed()).filter((entry) => finished(entry.job));
-  const live = done.filter((entry) => !entry.history);
+  const drawn = drawnList;
+  const live = (await listed()).filter((entry) => !entry.history && finished(entry.job));
   if (live.length) await markCleared(live.map(({job, server}) => ({server, id: job.id, cursor: job.cursor})));
-  const restored = done.filter((entry) => entry.history);
+  const restored = drawn.filter((entry) => entry.history && finished(entry.job));
   for (const owner of new Set(restored.map((entry) => `${entry.server}\n${entry.account}`))) {
     const rows = restored.filter((entry) => `${entry.server}\n${entry.account}` === owner);
     await dropRestored(rows[0]!.server, rows[0]!.account!, rows.map((entry) => entry.job.id));

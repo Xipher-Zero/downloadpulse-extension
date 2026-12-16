@@ -169,6 +169,21 @@ test("removed and connected again: its sent downloads come back in order, as his
     button.click();
   });
   await expect.poll(kept, {timeout: 15_000}).toEqual({Otto: ["job_1"]});
+
+  // Clear, pressed after the connection changed back to Una, whose history again holds job_1: the
+  // drawn list's restored rows (Otto's) leave Otto's history, never Una's.
+  await expect(popup.locator('li[data-history="true"]')).toContainText("other.bin", {timeout: 15_000});
+  await expect(popup.getByTestId("clear-list")).toBeEnabled();
+  await popup.evaluate(async () => {
+    const button = document.querySelector('[data-testid="clear-list"]');
+    const {connections} = await chrome.storage.local.get("connections");
+    const [server] = Object.keys(connections);
+    connections[server] = {...connections[server], account: "Una"};
+    await chrome.storage.local.set({connections, [`history@${server}#Una`]: {server, account: "Una", at: Date.now(),
+      rows: [{id: "job_1", cursor: 1, submitted_at: null, display_name: "manual.pdf", name: null, phase: "completed"}]}});
+    button.click();
+  });
+  await expect.poll(kept, {timeout: 15_000}).toEqual({Una: ["job_1"]});
 });
 
 test("moved in DownloadPulse's queue from the popup: removed and connected again, the rows come back in the order shown", async () => {
