@@ -141,14 +141,19 @@ test("a listing in flight when this browser disconnects never brings the old ide
   await expect(popup.getByTestId("code")).toBeVisible();
   dp.answer("approved");
   const notNow = popup.getByRole("button", {name: "Not now"});
-  const empty = popup.getByText("Nothing sent from this browser yet.");
-  await expect(empty.or(notNow)).toBeVisible({timeout: 15_000});
+  const restored = popup.locator('li[data-history="true"]');
+  await expect(restored.or(notNow).first()).toBeVisible({timeout: 15_000});
   if (await notNow.isVisible()) await notNow.click();
   await expect(popup.getByTestId("account")).toHaveText("Una", {timeout: 15_000});
   await popup.waitForTimeout(3000);
-  await expect(empty).toBeVisible();
-  await expect(popup.getByText("old.bin")).toHaveCount(0);
+  // The late answer brought nothing back: the new identity's list holds none of the old one's downloads.
   expect(await cached()).toEqual([]);
+  // What the list showed at Disconnect comes back only as history (1.0.19, H; history.spec.mjs): the
+  // same DownloadPulse and account, never followed or controlled -- one row, Remove from list its one control.
+  await expect(restored).toHaveCount(1);
+  await expect(restored).toContainText("old.bin");
+  await expect(restored.getByTestId("state")).toHaveText("Sent before reconnecting; status unavailable");
+  await expect(restored.getByRole("button")).toHaveCount(1);
 });
 
 /** A secret slot in the extension's IndexedDB: read (value undefined) or written (null deletes). */

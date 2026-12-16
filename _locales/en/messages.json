@@ -327,6 +327,10 @@
     "message": "Removed",
     "description": "A download's state: this browser withdrew it."
   },
+  "jobHistory": {
+    "message": "Sent before reconnecting; status unavailable",
+    "description": "A download row restored after this server was removed and connected again (same account): it was sent from this browser earlier, had not finished, and this connection cannot read its current state, so no state or progress is shown."
+  },
   "jobPause": {
     "message": "Pause",
     "description": "Button on a download."

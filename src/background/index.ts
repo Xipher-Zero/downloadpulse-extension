@@ -9,7 +9,7 @@
 // is used, and the requests are listened for first, so a missing one can never stop them.
 
 import {
-  connection, connectionState, defaultServer, forgetConnection, revocationToken, serverForId, servers, token, upgradeConnections,
+  connection, connectionState, defaultServer, forgetConnection, historyDropped, revocationToken, serverForId, servers, token, upgradeConnections,
 } from "../shared/connection";
 import {stateKey} from "../shared/server-state";
 import {controlJob, disconnectBrowser, isLocal, LOCAL_ORIGINS, reachedAt, showApplication, withdrawJob} from "../shared/server";
@@ -51,7 +51,7 @@ type Request =
   | {type: "dp-signin-open"; server: string; id: string} | {type: "dp-signin-get"; id: string}
   | {type: "dp-signin-answer"; id: string; answer: unknown}
   | {type: "dp-queue-get"; server: string} | {type: "dp-queue-move"; server: string; order: unknown[]; expected: unknown[]}
-  | {type: "dp-mark-cleared"; entries: unknown};
+  | {type: "dp-mark-cleared"; entries: unknown} | {type: "dp-history-drop"; server: unknown; ids: unknown};
 
 /** The server an extension page named (by origin, as the popup knows them), if it is a saved one; else the default. */
 async function named(server: unknown): Promise<string | null> {
@@ -315,6 +315,13 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
       // The popup's Clear or Remove from list: written here only, while still connected (R2-D1).
       if (fromPage) return undefined;
       void keepCleared(request.entries).then(() => respond({}), () => respond({}));
+      return true;
+    case "dp-history-drop":
+      // A restored history row's Remove from list, or Clear (history.ts): written here only.
+      if (fromPage) return undefined;
+      if (typeof request.server !== "string" || !Array.isArray(request.ids)
+          || !request.ids.every((id) => typeof id === "string")) return undefined;
+      void historyDropped(request.server, request.ids as string[]).then(() => respond({}), () => respond({}));
       return true;
     case "dp-control":
     case "dp-withdraw":

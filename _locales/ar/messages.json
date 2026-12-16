@@ -249,6 +249,9 @@
   "jobRemoved": {
     "message": "أُزيل"
   },
+  "jobHistory": {
+    "message": "أُرسل قبل إعادة الاتصال؛ الحالة غير متاحة"
+  },
   "jobPause": {
     "message": "إيقاف مؤقت"
   },

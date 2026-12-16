@@ -249,6 +249,9 @@
   "jobRemoved": {
     "message": "Weggehaald"
   },
+  "jobHistory": {
+    "message": "Verzonden vóór het opnieuw verbinden; status niet beschikbaar"
+  },
   "jobPause": {
     "message": "Pauzeren"
   },

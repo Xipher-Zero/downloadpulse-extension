@@ -587,6 +587,14 @@
         "ai-review"
       ]
     },
+    "jobHistory": {
+      "source": "fda5151f035d0a6f",
+      "translation": "dabe9f3e5feccdb0",
+      "provenance": [
+        "ai-generated",
+        "ai-review"
+      ]
+    },
     "jobPause": {
       "source": "858e4ba7a29fd38b",
       "translation": "1367819aaf12e8f1",

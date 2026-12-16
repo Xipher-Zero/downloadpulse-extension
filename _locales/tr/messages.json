@@ -249,6 +249,9 @@
   "jobRemoved": {
     "message": "Kaldırıldı"
   },
+  "jobHistory": {
+    "message": "Yeniden bağlanmadan önce gönderildi; durum bilinmiyor"
+  },
   "jobPause": {
     "message": "Duraklat"
   },

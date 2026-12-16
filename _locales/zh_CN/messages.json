@@ -249,6 +249,9 @@
   "jobRemoved": {
     "message": "已移除"
   },
+  "jobHistory": {
+    "message": "重新连接前发送；状态不可用"
+  },
   "jobPause": {
     "message": "暂停"
   },

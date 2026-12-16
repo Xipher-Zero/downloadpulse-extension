@@ -232,6 +232,9 @@ p { margin: 0; }
 input[type="text"], input[type="number"] { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--dp-secondary-border); background: var(--dp-surface-1); color: var(--dp-text-primary); min-width: 0; }
 input[type="text"]:focus-visible, input[type="number"]:focus-visible { outline: none; box-shadow: var(--dp-focus-ring); }
 .dp-popup__label, .dp-popup__hint { color: var(--dp-text-muted); font-size: 12px; }
+/* The Secure connection offer (AC-01): its sentence centred, the button centred below it, a
+   dialog's spacing between them. */
+.dp-secure--offer { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .dp-popup__code { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em; }
 .dp-popup__error { color: var(--dp-state-error); }
 

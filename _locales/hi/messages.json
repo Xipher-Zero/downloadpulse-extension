@@ -249,6 +249,9 @@
   "jobRemoved": {
     "message": "हटाया गया"
   },
+  "jobHistory": {
+    "message": "दोबारा कनेक्ट करने से पहले भेजा गया; स्थिति उपलब्ध नहीं"
+  },
   "jobPause": {
     "message": "रोकें"
   },

@@ -249,6 +249,9 @@
   "jobRemoved": {
     "message": "除去済み"
   },
+  "jobHistory": {
+    "message": "再接続前に送信; 状態は取得できません"
+  },
   "jobPause": {
     "message": "一時停止"
   },

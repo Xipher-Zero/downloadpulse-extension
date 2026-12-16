@@ -18,6 +18,7 @@ import {themedServerIcon} from "../shared/server-icon";
 import {MAX_SERVERS, moved, NAME_MAX} from "../shared/servers";
 import {isStateKey, stateKey} from "../shared/server-state";
 import {clearedFor, isCleared, markCleared} from "../shared/cleared";
+import {shownHistory, type HistoryRow} from "../shared/history";
 import {glyph, placeGlyphs, type GlyphName} from "../shared/glyphs";
 import {localize, message} from "../shared/i18n";
 import {jobName} from "../shared/job-name";
@@ -610,7 +611,7 @@ function withLive(job: Job, server: string): Job {
 /** Asked every LIVE_MS while a listed download is downloading (and only then), each such server apart. */
 function followLive(entries: Listed[]): void {
   liveServers = new Set(standalone ? [] : entries
-    .filter(({job}) => job.reason === "downloading" && job.phase === "processing").map(({server}) => server));
+    .filter(({job, history}) => !history && job.reason === "downloading" && job.phase === "processing").map(({server}) => server));
   for (const server of [...live.keys()]) if (!liveServers.has(server)) live.delete(server);
   if (liveServers.size && !liveTimer) {
     liveTimer = window.setInterval(() => {
@@ -702,8 +703,8 @@ async function patchLive(server: string): Promise<void> {
   const entries = (await listed()).filter((entry) => entry.server === server);
   const locale = chrome.i18n.getUILanguage();
   const share = new Intl.NumberFormat(locale, {style: "percent", maximumFractionDigits: 0});
-  for (const {job: listedJob} of entries) {
-    if (!unsettled(listedJob)) continue;
+  for (const {job: listedJob, history} of entries) {
+    if (history || !unsettled(listedJob)) continue;
     const job = withLive(listedJob, server);
     const row = document.querySelector<HTMLElement>(`li[data-job-id="${CSS.escape(job.id)}"][data-server="${CSS.escape(server)}"]`);
     if (!row || row.dataset["phase"] !== job.phase) continue;
@@ -717,7 +718,12 @@ async function patchLive(server: string): Promise<void> {
 }
 
 /** A download in the list, with the server it is on (WS-X1: the list is every server's, merged). */
-interface Listed { job: Job; server: string }
+/** ``history``: a row restored from this server's earlier connection (history.ts): shown, never followed or controlled. */
+interface Listed { job: Job; server: string; history?: true }
+
+/** A restored row as the list draws it: what it last was, with nothing current about it. */
+const historyJob = (row: HistoryRow): Job => ({...row, source: {}, reason: null, actionability: "", paused_by: null,
+  progress: null, estimate: null});
 
 /** The notes' key: two servers may each have a job of the same ID. */
 const noteKey = (server: string, id: string): string => `${server}\n${id}`;
@@ -738,18 +744,22 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
   const keep = focused ? [focused.dataset["job"], focused.dataset["jobAction"], focused.dataset["server"]] : null;
   const locale = chrome.i18n.getUILanguage();
   const share = new Intl.NumberFormat(locale, {style: "percent", maximumFractionDigits: 0});
-  list.replaceChildren(...entries.map(({job: listedJob, server}) => {
-    const job = withLive(listedJob, server);
-    const {key, tone} = state(job);
+  list.replaceChildren(...entries.map(({job: listedJob, server, history}) => {
+    const job = history ? listedJob : withLive(listedJob, server);
+    // A restored row (history.ts) that had not finished: nothing says what it is now, so it says
+    // only that -- never a state, progress or figures as if current. Finished: what it ended as.
+    const followed = !history || !unsettled(job);
+    const {key, tone} = followed ? state(job) : {key: "jobHistory", tone: "none"};
     const row = document.createElement("li");
     row.className = "dp-job";
     row.dataset["jobId"] = job.id;
     row.dataset["server"] = server;
     row.dataset["phase"] = job.phase;
     row.dataset["tone"] = tone;
+    if (history) row.dataset["history"] = "true";
     // One of this browser's downloads its person may place in DownloadPulse's queue (WS2.2): its grab
     // handle beside the whole row, as a server's in the list of servers.
-    const movable = unsettled(job) && Boolean(offers[server]?.order?.includes(job.id));
+    const movable = !history && unsettled(job) && Boolean(offers[server]?.order?.includes(job.id));
     if (movable) {
       row.classList.add("dp-job--movable");
       const handle = glyphButton("gripVertical", "jobMoveLabel", "bare", {job: job.id, server, jobAction: "move"});
@@ -775,7 +785,8 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
     status.className = "dp-job__state";
     status.dataset["testid"] = "state";
     // "Downloading · 12.34 MB/s · ETA: 4:12" (statusFigures, the live figures' writer too).
-    statusFigures(status, job, key, locale);
+    if (followed) statusFigures(status, job, key, locale);
+    else status.replaceChildren(span("dp-job__status", message(key)));
     line.append(status);
     if (job.phase === "completed") {
       // Done, as DownloadPulse shows a finished transfer: the bar full in its completion
@@ -799,7 +810,7 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
     } else {
       row.append(name, line);
     }
-    if (unsettled(job)) {
+    if (unsettled(job) && !history) {
       const controls = document.createElement("span");
       controls.className = "dp-job__controls";
       // Pause or Resume; Stop and Restart where DownloadPulse says the download starts over
@@ -829,8 +840,8 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
       progress.append(bar, pct);
       row.append(progress);
     }
-    if (!unsettled(job)) {
-      // A finished download leaves this list alone (as Clear does for all of them): the
+    if (!unsettled(job) || history) {
+      // A finished download (or a restored one) leaves this list alone (as Clear does for all of them): the
       // footer's trash, on the title line, shown while the row is hovered or focused.
       const forget = glyphButton("trash2", "listRemove", "danger", {job: job.id, server, jobAction: "forget"});
       forget.classList.add("dp-job__forget");
@@ -900,7 +911,7 @@ async function listed(): Promise<Listed[]> {
   const keys = order.flatMap((server) => Object.values(listKeys(server)));
   const stored = keys.length ? await chrome.storage.session.get(keys) : {};
   const cleared = await clearedFor(order);
-  const entries = order.flatMap((server) => {
+  const entries: Listed[] = order.flatMap((server) => {
     const jobs = (stored[listKeys(server).jobs] ?? {}) as Record<string, Job>;
     // A playlist sent with Individual transfers: once its videos are chosen, each is a download of
     // its own (listed as such); the playlist's own job acquires nothing and is not listed.
@@ -908,22 +919,45 @@ async function listed(): Promise<Listed[]> {
       .filter((job) => !isCleared(cleared[server]!, job, finished(job)))
       .map((job) => ({job, server}));
   });
-  if (order.length < 2) return entries.sort((a, b) => b.job.cursor - a.job.cursor);
+  // Each server's restored history (history.ts), after its own downloads and in the order it had;
+  // a row its connection lists now is that one, never twice.
+  const saved = await connections();
+  const restored = await shownHistory(Object.fromEntries(order.filter((server) => saved[server])
+    .map((server) => [server, saved[server]!.account])));
+  const earlier: Listed[] = order.flatMap((server) => {
+    const live = new Set(entries.filter((entry) => entry.server === server).map((entry) => entry.job.id));
+    return (restored[server] ?? []).filter((row) => !live.has(row.id))
+      .map((row) => ({job: historyJob(row), server, history: true as const}));
+  });
+  if (order.length < 2) return [...entries.sort((a, b) => b.job.cursor - a.job.cursor), ...earlier];
   const sent = (entry: Listed): number => Date.parse(entry.job.submitted_at ?? "") || 0;
-  return entries.sort((a, b) => sent(b) - sent(a) || b.job.cursor - a.job.cursor);
+  // Two or more servers: newest sent first, as ever; a server's history keeps its own order among itself.
+  return [...entries, ...earlier].sort((a, b) => sent(b) - sent(a) || Number(Boolean(a.history)) - Number(Boolean(b.history))
+    || b.job.cursor - a.job.cursor);
 }
 
-/** Clear: every server's finished entries leave this browser's list (WS-X1). */
+/** Clear: every server's finished entries leave this browser's list (WS-X1), restored ones included. */
 async function clearFinished(): Promise<void> {
   const done = (await listed()).filter((entry) => finished(entry.job));
-  if (done.length) await markCleared(done.map(({job, server}) => ({server, id: job.id, cursor: job.cursor})));
+  const live = done.filter((entry) => !entry.history);
+  if (live.length) await markCleared(live.map(({job, server}) => ({server, id: job.id, cursor: job.cursor})));
+  for (const server of new Set(done.filter((entry) => entry.history).map((entry) => entry.server))) {
+    await dropRestored(server, done.filter((entry) => entry.history && entry.server === server).map((entry) => entry.job.id));
+  }
+}
+
+/** Restored rows leave the list for good: written by the background (``dp-history-drop``). */
+async function dropRestored(server: string, ids: string[]): Promise<void> {
+  await chrome.runtime.sendMessage({type: "dp-history-drop", server, ids}).catch(() => undefined);
 }
 
 /** One finished entry leaves this browser's list, as Clear does for all of them. */
 async function forget(id: string, server: string): Promise<void> {
   const entry = (await listed()).find((item) => item.job.id === id && item.server === server);
-  if (!entry || !finished(entry.job)) return;
-  await markCleared([{server, id, cursor: entry.job.cursor}]);
+  // A restored row may always leave (nothing follows it any more); a live one once finished.
+  if (!entry || (!entry.history && !finished(entry.job))) return;
+  if (entry.history) await dropRestored(server, [id]);
+  else await markCleared([{server, id, cursor: entry.job.cursor}]);
   // The focus moves on to the list's next entry, or to the footer's Clear.
   const rows = [...document.querySelectorAll<HTMLElement>("li[data-job-id]")];
   const next = rows[rows.findIndex((item) => item.dataset["jobId"] === id && item.dataset["server"] === server) + 1];

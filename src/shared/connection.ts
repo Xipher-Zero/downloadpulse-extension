@@ -15,6 +15,7 @@ import {SERVER_APPEARANCE} from "./appearance";
 import {secret, setSecret, setSecretValue} from "./secrets";
 import {SERVER_STATE, stateKey} from "./server-state";
 import {forgetCleared} from "./cleared";
+import {dropHistory, retainHistory} from "./history";
 import {cleanName, displayNames, displayOrder, MAX_SERVERS, nameFromHost, nameProblem} from "./servers";
 
 export interface Connection {
@@ -435,11 +436,25 @@ async function forget(revoked: boolean, target: string): Promise<void> {
     await chrome.storage.local.remove(["appearance", ...(next ? [] : [ACTIVE])]);
     await chrome.storage.session.remove(["focusJob", "focusServer"]);
   }
+  // What its list shows now stays, dormant, for this server connected again with this account
+  // (1.0.19, history.ts): read before its list and what was cleared go.
+  await retainHistory(target, all[target].account);
   await chrome.storage.session.remove(SERVER_STATE.map((name) => stateKey(target, name)));
   await forgetCleared(target);
   // The last server gone: the popup says why (with others left, it shows them).
   const last = Object.keys(rest).length === 0;
   if (revoked && last) await chrome.storage.session.set({[PAIRING]: {state: "failed", failure: "unauthorized"} satisfies Pairing});
+}
+
+/**
+ * Restored history rows removed from the list (history.ts ``dropHistory``): the history ``server`` shows
+ * now (its connection's account), in turn with every connection change. Not connected: nothing.
+ */
+export function historyDropped(server: string, ids: readonly string[]): Promise<void> {
+  return serialized(async () => {
+    const account = (await connections())[server]?.account;
+    if (account !== undefined) await dropHistory(server, account, ids);
+  });
 }
 
 // ── each server's browser notifications (1.0.17, EC09) ──────────────────

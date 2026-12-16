@@ -249,6 +249,9 @@
   "jobRemoved": {
     "message": "Rimosso"
   },
+  "jobHistory": {
+    "message": "Inviato prima di riconnettersi; stato non disponibile"
+  },
   "jobPause": {
     "message": "Pausa"
   },
