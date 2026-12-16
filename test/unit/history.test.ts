@@ -231,3 +231,45 @@ test("kept in the order the list showed, DownloadPulse's queue order included, a
   assert.deepEqual(listOrder([other, ...restored], 2).map((entry) => entry.job.id), ["a3", "a2", "b1", "a1"]);
   assert.deepEqual(listOrder(restored, 1).map((entry) => entry.job.id), ["a3", "a2", "a1"]);
 });
+
+test("a queue answer that arrives after its connection was removed, or replaced, notes nothing", async () => {
+  // The popup's own request (``dp-queue-get``) through the background, DownloadPulse's answer held
+  // until the connection it was asked with is gone: then retired only, or replaced at the same address.
+  const real = globalThis.fetch;
+  let answer: (jobs: string[]) => void = () => undefined;
+  let asked = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    if (new URL(String(input)).pathname !== "/api/browser/v1/queue") return new Response(null, {status: 404});
+    asked++;
+    return await new Promise<Response>((resolve) => { answer = (jobs) => resolve(Response.json({jobs})); });
+  }) as typeof fetch;
+  try {
+    for (const replaced of [false, true]) {
+      await reset();
+      session.data[`capabilities@${A}`] = {queueOrder: true};
+      const before = asked;
+      const reply = deliver({type: "dp-queue-get", server: A}, POPUP);
+      while (asked === before) await new Promise((resolve) => setTimeout(resolve, 1));
+      await forgetConnection(false, A);
+      if (replaced) {
+        await saveConnection(saved(A, "someone-else"), "dp_token-other");
+        session.data[`queueShown@${A}`] = ["n1"];          // the new connection's own, as its popup was given
+      }
+      answer(["a2", "a1"]);
+      await reply;
+      if (replaced) assert.deepEqual(session.data[`queueShown@${A}`], ["n1"], "the replacement's own untouched");
+      else assert.equal(`queueShown@${A}` in session.data, false, "not recreated for a removed connection");
+    }
+    // The same request with its connection still there is noted (the oracle discriminates).
+    await reset();
+    session.data[`capabilities@${A}`] = {queueOrder: true};
+    const before = asked;
+    const reply = deliver({type: "dp-queue-get", server: A}, POPUP);
+    while (asked === before) await new Promise((resolve) => setTimeout(resolve, 1));
+    answer(["a2", "a1"]);
+    await reply;
+    assert.deepEqual(session.data[`queueShown@${A}`], ["a2", "a1"]);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

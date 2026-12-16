@@ -5,15 +5,17 @@
 // keeps its place. The popup shows what DownloadPulse says, read again after a move and at each of its
 // refreshes, so a change made elsewhere is shown too. Each answer given the popup is noted
 // (``queueShown``, session state) only as what its list was shown -- the order a removed connection's
-// history keeps (history.ts) -- and is never read back as the order.
+// history keeps (history.ts) -- and is never read back as the order. Noted only while the connection
+// the request was made with is still the one connected (``whileConnectedWith``): an answer arriving
+// after that connection was removed, or replaced by another at the same address, writes nothing.
 
-import {keptCapabilities, token} from "../shared/connection";
+import {keptCapabilities, token, whileConnectedWith} from "../shared/connection";
 import {stateKey} from "../shared/server-state";
 import {readQueue, reorderQueue} from "../shared/server";
 
-/** The order the popup was last given for ``server`` (what its list showed): [] for none. */
-async function shown(server: string, jobs: readonly string[]): Promise<void> {
-  await chrome.storage.session.set({[stateKey(server, "queueShown")]: jobs});
+/** The order the popup was last given for ``server`` (what its list showed; [] for none), read with ``browserToken``. */
+async function shown(server: string, browserToken: string, jobs: readonly string[]): Promise<void> {
+  await whileConnectedWith(server, browserToken, () => chrome.storage.session.set({[stateKey(server, "queueShown")]: jobs}));
 }
 
 /**
@@ -25,7 +27,7 @@ export async function queueOrder(server: string): Promise<string[]> {
   const browserToken = await token(server);
   if (!browserToken) return [];
   const jobs = (await keptCapabilities(server))?.queueOrder ? await readQueue(server, browserToken) : [];
-  await shown(server, jobs);
+  await shown(server, browserToken, jobs);
   return jobs;
 }
 
@@ -37,6 +39,6 @@ export async function rearrange(server: string, order: unknown[], expected: unkn
   }
   const now = await reorderQueue(server, browserToken, order as string[], expected as string[]);
   // Refused (moved since): the popup reads the order again (``queueOrder``), and that is what it shows.
-  if (now) await shown(server, now);
+  if (now) await shown(server, browserToken, now);
   return now;
 }

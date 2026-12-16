@@ -730,6 +730,10 @@ const historyJob = (row: HistoryRow): Job => ({...row, source: {}, reason: null,
 /** The notes' key: two servers may each have a job of the same ID. */
 const noteKey = (server: string, id: string): string => `${server}\n${id}`;
 
+/** Each drawn Remove from list control, with the entry it was drawn for: a restored row leaves exactly
+ *  the history it was drawn from (its server and account), whatever is connected by the time it is pressed. */
+let drawnEntries = new WeakMap<HTMLElement, Listed>();
+
 /**
  * Per server, what its DownloadPulse offers this popup beyond the list (its kept session capabilities):
  * a job's sign-in here (``input``), and the order of this browser's own downloads in its queue
@@ -746,7 +750,9 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
   const keep = focused ? [focused.dataset["job"], focused.dataset["jobAction"], focused.dataset["server"]] : null;
   const locale = chrome.i18n.getUILanguage();
   const share = new Intl.NumberFormat(locale, {style: "percent", maximumFractionDigits: 0});
-  list.replaceChildren(...entries.map(({job: listedJob, server, history}) => {
+  drawnEntries = new WeakMap();
+  list.replaceChildren(...entries.map((entry) => {
+    const {job: listedJob, server, history} = entry;
     const job = history ? listedJob : withLive(listedJob, server);
     // A restored row (history.ts) that had not finished: nothing says what it is now, so it says
     // only that -- never a state, progress or figures as if current. Finished: what it ended as.
@@ -847,6 +853,7 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
       // footer's trash, on the title line, shown while the row is hovered or focused.
       const forget = glyphButton("trash2", "listRemove", "danger", {job: job.id, server, jobAction: "forget"});
       forget.classList.add("dp-job__forget");
+      drawnEntries.set(forget, entry);
       row.append(forget);
     }
     const note = notes.get(noteKey(server, job.id));
@@ -864,11 +871,11 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
   }
 }
 
-/** A row's control, sent to that job's own server (WS-X1). */
-async function act(id: string, server: string, action: string): Promise<void> {
+/** A row's control, sent to that job's own server (WS-X1); ``drawn``: the entry its control was drawn for. */
+async function act(id: string, server: string, action: string, drawn?: Listed): Promise<void> {
   if (action === "stop") return openStop(id, server);
   notes.delete(noteKey(server, id));
-  if (action === "forget") return forget(id, server);
+  if (action === "forget") return forget(id, server, drawn);
   if (action === "choose") {
     // Its window opens over the popup (which then closes); nothing waiting to choose: said on its row.
     const shown = await chrome.runtime.sendMessage({type: "dp-choose-open", id, server}) as {shown?: boolean} | undefined;
@@ -955,12 +962,17 @@ async function dropRestored(server: string, account: string, ids: string[]): Pro
 }
 
 /** One finished entry leaves this browser's list, as Clear does for all of them. */
-async function forget(id: string, server: string): Promise<void> {
-  const entry = (await listed()).find((item) => item.job.id === id && item.server === server);
-  // A restored row may always leave (nothing follows it any more); a live one once finished.
-  if (!entry || (!entry.history && !finished(entry.job))) return;
-  if (entry.history) await dropRestored(server, entry.account!, [id]);
-  else await markCleared([{server, id, cursor: entry.job.cursor}]);
+async function forget(id: string, server: string, drawn?: Listed): Promise<void> {
+  if (drawn?.history) {
+    // A restored row may always leave (nothing follows it any more): from the history it was drawn
+    // from, never one found again now (another account may since hold the same download ID).
+    await dropRestored(drawn.server, drawn.account!, [id]);
+  } else {
+    // A live one once finished; a restored row is only ever removed as drawn (above).
+    const entry = (await listed()).find((item) => item.job.id === id && item.server === server);
+    if (!entry || entry.history || !finished(entry.job)) return;
+    await markCleared([{server, id, cursor: entry.job.cursor}]);
+  }
   // The focus moves on to the list's next entry, or to the footer's Clear.
   const rows = [...document.querySelectorAll<HTMLElement>("li[data-job-id]")];
   const next = rows[rows.findIndex((item) => item.dataset["jobId"] === id && item.dataset["server"] === server) + 1];
@@ -1744,7 +1756,7 @@ document.addEventListener("click", (event) => {
   }
   const job = target.closest<HTMLElement>("button[data-job-action]");
   if (job) {
-    void act(job.dataset["job"] ?? "", job.dataset["server"] ?? "", job.dataset["jobAction"] ?? "");
+    void act(job.dataset["job"] ?? "", job.dataset["server"] ?? "", job.dataset["jobAction"] ?? "", drawnEntries.get(job));
     return;
   }
   const site = target.closest<HTMLElement>("[data-remove-site]")?.dataset["removeSite"];

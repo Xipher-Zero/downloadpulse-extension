@@ -153,6 +153,22 @@ test("removed and connected again: its sent downloads come back in order, as his
   await expect(rows).toHaveCount(2, {timeout: 15_000});
   await expect(popup.locator('li[data-history="true"]')).toHaveCount(1);
   await expect(popup.locator('li[data-history="true"]')).toContainText("manual.pdf");
+
+  // Remove from list on Una's restored row, pressed after the connection changed to another account
+  // whose own history holds the same download ID (job_1): Una's row leaves Una's history, never the other's.
+  const kept = () => worker.evaluate(async () => Object.fromEntries(Object.entries(await chrome.storage.local.get(null))
+    .filter(([key]) => key.startsWith("history@")).map(([key, value]) => [key.split("#")[1], value.rows.map((row) => row.id)])));
+  await expect.poll(kept).toEqual({Una: ["job_1"]});
+  await popup.evaluate(async () => {
+    const button = document.querySelector('li[data-history="true"] button[data-job-action="forget"]');
+    const {connections} = await chrome.storage.local.get("connections");
+    const [server] = Object.keys(connections);
+    connections[server] = {...connections[server], account: "Otto"};
+    await chrome.storage.local.set({connections, [`history@${server}#Otto`]: {server, account: "Otto", at: Date.now(),
+      rows: [{id: "job_1", cursor: 1, submitted_at: null, display_name: "other.bin", name: null, phase: "completed"}]}});
+    button.click();
+  });
+  await expect.poll(kept, {timeout: 15_000}).toEqual({Otto: ["job_1"]});
 });
 
 test("moved in DownloadPulse's queue from the popup: removed and connected again, the rows come back in the order shown", async () => {
