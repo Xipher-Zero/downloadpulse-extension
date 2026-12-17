@@ -71,7 +71,8 @@ export type Failure =
   | "trust_failed" | "not_secured";
 
 export class ServerError extends Error {
-  constructor(public readonly failure: Failure, message = failure) {
+  /** ``retryable``: DownloadPulse said to try again (a secured connection it could not check just then). */
+  constructor(public readonly failure: Failure, message = failure, public readonly retryable = false) {
     super(message);
   }
 }
@@ -320,7 +321,12 @@ async function issuedNonce(origin: string, browserToken: string): Promise<string
   const response = await request(origin, "/api/browser/v1/trust/nonce", {
     method: "POST", headers: {...authorized(browserToken), "X-DP-Nonce": identifier()}});
   if (response.status === 401) throw await tokenRefused(response);
-  if (!response.ok) throw new ServerError("not_secured");
+  // Its trust unreadable just now: failed, and the same request may go again (a fresh proof, a fresh
+  // nonce); every other refusal here, trust lost included, is not secured, as before.
+  if (!response.ok) {
+    if ((await refusalIn(response)).retryable) throw new ServerError("failed", "failed", true);
+    throw new ServerError("not_secured");
+  }
   const nonce = (await json(response))["nonce"];
   if (typeof nonce !== "string") throw new ServerError("not_secured");
   return nonce;
@@ -384,6 +390,39 @@ async function json(response: Response): Promise<Record<string, unknown>> {
   } catch {
     throw new ServerError("not_downloadpulse");
   }
+}
+
+/** DownloadPulse's refusal: its code, and whether the same request may go again. */
+export interface Refusal { code: string; retryable: boolean }
+
+/**
+ * The one reading of a refusal's body (AUDIT-1.0.16 V6-1; AUDIT-1.0.17 N5): DownloadPulse's own refusal
+ * ``{detail: {code, retryable}}`` first; else a secured connection's refusal before the route ran, its code
+ * at the top level (``{detail: "…", code}``): trust lost is not secured, trust unreadable just now may go
+ * again. Every other answer -- another top-level code, a body that is not DownloadPulse's, none -- failed.
+ * Only codes are read: never the text, never kept.
+ */
+export function refusalOf(body: unknown): Refusal {
+  const refused = body && typeof body === "object" && !Array.isArray(body) ? body as Record<string, unknown> : {};
+  const detail = refused["detail"];
+  if (detail && typeof detail === "object" && !Array.isArray(detail)) {
+    const code = (detail as Record<string, unknown>)["code"];
+    return {code: typeof code === "string" ? code : "failed", retryable: (detail as Record<string, unknown>)["retryable"] === true};
+  }
+  if (refused["code"] === "browser.trust.lost") return {code: "not_secured", retryable: false};
+  if (refused["code"] === "browser.trust.busy") return {code: "failed", retryable: true};
+  return {code: "failed", retryable: false};
+}
+
+/** ``response``'s refusal, its body read once (``refusalOf``). */
+async function refusalIn(response: Response): Promise<Refusal> {
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    // no structured refusal
+  }
+  return refusalOf(body);
 }
 
 /**
@@ -675,7 +714,14 @@ export async function submitJob(origin: string, browserToken: string, key: strin
   let nonce = "";
   let response: Response;
   if (trust) {
-    ({response, nonce} = await sealedPost(origin, browserToken, trust, path, "jobs.submit", body, "", timeout));
+    try {
+      ({response, nonce} = await sealedPost(origin, browserToken, trust, path, "jobs.submit", body, "", timeout));
+    } catch (error) {
+      // Refused at its nonce, before anything was sent: as the same refusal at the submission would be.
+      if (error instanceof ServerError && error.failure === "not_secured") return {ok: false, code: "not_secured", retryable: false};
+      if (error instanceof ServerError && error.retryable) return {ok: false, code: "failed", retryable: true};
+      throw error;
+    }
   } else {
     response = await request(origin, path, {
       method: "POST",
@@ -706,25 +752,9 @@ export async function submitJob(origin: string, browserToken: string, key: strin
   // Too large for DownloadPulse, or for something in front of it, whatever the body (1.0.8,
   // WS-A11): a request-size cap answers 413 with no refusal code of DownloadPulse's own.
   if (response.status === 413) return {ok: false, code: "source_too_large", retryable: false};
-  let refused: Record<string, unknown> = {};
-  try {
-    refused = (await response.json()) as Record<string, unknown>;
-  } catch {
-    // no structured refusal
-  }
-  // DownloadPulse's own refusal of a submission, ``{detail: {code, retryable}}``.
-  const detail = refused?.["detail"];
-  if (detail && typeof detail === "object") {
-    const code = (detail as Record<string, unknown>)["code"];
-    return {ok: false, code: typeof code === "string" ? code : "failed",
-      retryable: (detail as Record<string, unknown>)["retryable"] === true};
-  }
-  // A secured connection's refusal before the submission was opened (AUDIT-1.0.16 V6-1): its code at
-  // the top level (``{detail: "…", code}``). Trust lost: not secured, as when it cannot prove itself
-  // here; trust unreadable just now: tried again once with the same key. Every other is as before.
-  if (refused?.["code"] === "browser.trust.lost") return {ok: false, code: "not_secured", retryable: false};
-  if (refused?.["code"] === "browser.trust.busy") return {ok: false, code: "failed", retryable: true};
-  return {ok: false, code: "failed", retryable: false};
+  // DownloadPulse's own refusal, or its secured connection's (``refusalOf``): trust unreadable just now
+  // is tried again once with the same key.
+  return {ok: false, ...(await refusalIn(response))};
 }
 
 /**
@@ -754,8 +784,9 @@ export async function linksIntent(origin: string, browserToken: string, links: s
   }
   if (response.status === 401) throw await tokenRefused(response);
   // A DownloadPulse that says it asks, and then gives no answer, is never taken to ask nothing:
-  // what it would have asked is unknown, so nothing is sent (the caller refuses).
-  if (!response.ok) throw new ServerError("failed");
+  // what it would have asked is unknown, so nothing is sent (the caller refuses): not secured when
+  // its secured connection is lost, else failed.
+  if (!response.ok) throw new ServerError((await refusalIn(response)).code === "not_secured" ? "not_secured" : "failed");
   let body: unknown;
   try {
     body = await json(response);
@@ -957,9 +988,7 @@ export async function chooseEntries(origin: string, browserToken: string, id: st
   });
   if (response.status === 401) throw await tokenRefused(response);
   if (response.ok) return "chosen";
-  const body = await json(response).catch(() => ({} as Record<string, unknown>));
-  const detail = (body["detail"] ?? body) as Record<string, unknown>;
-  return typeof detail?.["code"] === "string" ? detail["code"] : "failed";
+  return (await refusalIn(response)).code;
 }
 
 /** Remove: withdraw this browser's request. */
@@ -1109,8 +1138,14 @@ export async function answerInput(origin: string, browserToken: string, id: stri
   let nonce = "";
   let response: Response;
   if (trust) {
-    ({response, nonce} = await sealedPost(origin, browserToken, trust, path, "jobs.input", answer,
-      `${challenge.id}|${challenge.generation}`, 30_000, fence));
+    try {
+      ({response, nonce} = await sealedPost(origin, browserToken, trust, path, "jobs.input", answer,
+        `${challenge.id}|${challenge.generation}`, 30_000, fence));
+    } catch (error) {
+      // Its secured connection lost at the nonce: nothing was sent, as when it cannot prove itself.
+      if (error instanceof ServerError && error.failure === "not_secured") return "insecure";
+      throw error;
+    }
   } else {
     response = await request(origin, path, {
       method: "POST", headers: {...authorized(browserToken), "Content-Type": "application/json"},
@@ -1128,9 +1163,10 @@ export async function answerInput(origin: string, browserToken: string, id: stri
       return "failed";
     }
   }
-  const body = await json(response).catch(() => ({} as Record<string, unknown>));
-  const detail = (body["detail"] ?? body) as Record<string, unknown>;
-  return typeof detail?.["code"] === "string" ? detail["code"] : "failed";
+  // DownloadPulse's refusal (``refusalOf``). Its secured connection lost: nothing was taken, as when it
+  // cannot prove itself ("insecure"). Unreadable just now: failed -- an answer is never sent again by itself.
+  const refused = await refusalIn(response);
+  return refused.code === "not_secured" ? "insecure" : refused.code;
 }
 
 /** This browser's downloads its person may place, first first (1.0.16, WS2.2); none from an older DownloadPulse. */

@@ -278,8 +278,9 @@ async function sendLinks(links: string[], server: string, cookies: Cookie[] = []
       intent = await linksIntent(server, browserToken, links);
     } catch (error) {
       if (error instanceof ServerError) {
-        // Said as a send would say it: something in front of DownloadPulse answered, or not sent.
-        throw new Refused(error.failure === "blocked" ? "sendBlocked" : "sendFailed");
+        // Said as a send would say it: something in front of DownloadPulse answered, its secured
+        // connection needs securing again, or not sent.
+        throw new Refused(error.failure === "blocked" ? "sendBlocked" : error.failure === "not_secured" ? REFUSALS.not_secured : "sendFailed");
       }
       throw error;
     }

@@ -262,13 +262,18 @@ test("Individual transfers for a playlist send it as one job that carries them; 
 test("a DownloadPulse that says it asks and then does not answer is sent nothing (never as before)", async () => {
   await launch();
   await connect();
-  for (const fails of ["error", "malformed", "nested"]) {
+  // Refused for its secured connection (the code at the top level, AUDIT-1.0.17 N5): trust lost says what
+  // a send says (secure it again); unreadable just now, not sent. Every other failure, not sent.
+  const NOT_SECURED = "Not sent: this connection to DownloadPulse needs securing again. Open the extension's popup to secure it.";
+  const FAILED = "Couldn't send that to DownloadPulse.";
+  for (const [fails, said] of [["error", FAILED], ["malformed", FAILED], ["nested", FAILED], ["lost", NOT_SECURED],
+    ["busy", FAILED]]) {
     dp.state.intentFails = fails;
     const before = dp.state.intents.length;
     await quickAdd(`${VIDEO} ${B}`, {asks: false});
     // The question was put (and not answered) before anything is judged: the words alone may be the last try's.
     await expect.poll(() => dp.state.intents.length).toBe(before + 1);
-    await expect(popup.getByTestId("quick-result")).toHaveText("Couldn't send that to DownloadPulse.");
+    await expect(popup.getByTestId("quick-result"), fails).toHaveText(said);
     expect(dp.state.jobs).toHaveLength(0);
     expect(dp.state.submits).toBe(0);
   }

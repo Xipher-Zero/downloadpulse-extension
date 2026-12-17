@@ -76,7 +76,9 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     // (capabilities.submission_intent, POST /api/browser/v1/links/intent); off, an older one.
     submissionIntent: false, intents: [],
     // ``intentFails``: it says it asks, then answers the question with "error" (500), "malformed" (200, no
-    // answer) or "nested" (200, asking a position that was never sent).
+    // answer), "nested" (200, asking a position that was never sent), or refuses it for its secured
+    // connection as DownloadPulse's ``_secured`` does: "lost" (409 browser.trust.lost) or "busy" (503
+    // browser.trust.busy), each code at the top level (AUDIT-1.0.17 N5).
     intentFails: null,
     // ``telemetry``: a DownloadPulse 1.0.15 that reads its downloading jobs' figures now
     // (capabilities.telemetry, GET /api/browser/v1/telemetry); off, an older one. ``live`` holds
@@ -426,6 +428,14 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       const links = Array.isArray(body.links) ? body.links : [];
       state.intents.push(links);
       if (state.intentFails === "error") return send(500, {detail: "Internal Server Error"});
+      if (state.intentFails === "lost") {
+        throw new Refusal(409, "DownloadPulse no longer holds this browser's secure connection. Secure it again in the extension.",
+          "browser.trust.lost");
+      }
+      if (state.intentFails === "busy") {
+        throw new Refusal(503, "DownloadPulse can't check this browser's secure connection right now. Try again shortly.",
+          "browser.trust.busy");
+      }
       if (state.intentFails === "malformed") return answered({links: "?"});
       // ``nested``: well-formed at the top, but asking a link that was never sent.
       if (state.intentFails === "nested") return answered({members: links.length, collections: [],
