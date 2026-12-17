@@ -136,6 +136,50 @@ test("1.0.17 F: a download the browser was led elsewhere to fetch goes with wher
   expect(dp.state.jobs[2].body.resource_addresses).toBeUndefined();
 });
 
+// AUDIT-1.0.17 R2-D2: where a download was asked for is naming context only; it never costs the download.
+test("1.0.17 F: asked for at an address over 8192 characters, the download still goes, its link alone", async () => {
+  dp.state.resourceNaming = true;
+  await connect("Send them to DownloadPulse", {secure: true});
+  await download("released-long");
+  await expect.poll(() => dp.state.jobs.length, {timeout: 15_000}).toBe(1);
+  const fetched = `${site.base}/dl/4c4cb977-3e5e-4e22-b9e4-4e230440fcd8?sig=signed-capability`;
+  expect(dp.state.jobs[0].body.source).toEqual({kind: "links", links: [fetched]});
+  expect(dp.state.jobs[0].body.resource_addresses).toBeUndefined();
+  expect(dp.state.refusedNaming).toBe(0);
+});
+
+test("1.0.17 F: DownloadPulse rolled back to one that does not take it: read again, the download goes once, its link alone", async () => {
+  dp.state.resourceNaming = true;
+  await connect("Send them to DownloadPulse", {secure: true});
+  // Closed, so no appearance refresh reads the session meanwhile: only the send does.
+  await popup.close();
+  const kept = () => worker.evaluate(async () => Object.entries(await chrome.storage.session.get(null))
+    .find(([key]) => key.startsWith("capabilities@"))?.[1]?.resourceNaming ?? null);
+  expect(await kept()).toBe(true);
+  // Rolled back (1.0.16): it no longer says it takes it, and refuses it as an unknown field.
+  dp.state.resourceNaming = false;
+  const reads = dp.state.sessionAuth.length;
+  await download("released");
+  await expect.poll(() => dp.state.jobs.length, {timeout: 15_000}).toBe(1);
+  const fetched = `${site.base}/dl/4c4cb977-3e5e-4e22-b9e4-4e230440fcd8?sig=signed-capability`;
+  expect(dp.state.jobs[0].body.source).toEqual({kind: "links", links: [fetched]});
+  expect(dp.state.jobs[0].body.resource_addresses).toBeUndefined();
+  // Refused once with it, read again once, sent once without it: one job, never a second.
+  expect(dp.state.refusedNaming).toBe(1);
+  expect(dp.state.sessionAuth.length).toBe(reads + 1);
+  // The same send, under the same key; and that key answers this job, so it is forgotten once the job settles.
+  expect(dp.state.refusedKeys).toEqual([dp.state.jobs[0].body.idempotency_key]);
+  await expect.poll(() => worker.evaluate(async () => Object.values((await chrome.storage.session.get("sendKeys")).sendKeys ?? {})
+    .map((entry) => entry.job)), {timeout: 5_000}).toEqual(["job_1"]);
+  expect(await kept()).toBe(false);
+  // Handed off as ever: the browser's copy is held until DownloadPulse has it.
+  const asked = `${site.base}/releases/download/v0.7.5/vodka-v0.7.5-linux-amd.tar.gz`;
+  await expect.poll(async () => (await browserDownloads()).find((item) => item.url === asked)?.paused,
+    {timeout: 10_000}).toBe(true);
+  await new Promise((resolve) => setTimeout(resolve, 2500));
+  expect(dp.state.jobs).toHaveLength(1);
+});
+
 test("a download another site's page started goes without the site's SameSite=Strict cookies (1.0.8, WS-A5)", async () => {
   await connect("Send them to DownloadPulse", {secure: true});
   await context.addCookies([

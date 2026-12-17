@@ -161,3 +161,30 @@ test("EC07: the live figures are only what they should be: well-formed, bounded,
     globalThis.fetch = real;
   }
 });
+
+// AUDIT-1.0.16 V6-1 (QUALIFICATION.md): a secured connection's refusal of a submission before it was
+// opened carries its code at the top level ({detail: "…", code}): lost is not secured; busy is retried.
+test("a submission refused for its secured connection is read from the top-level code: lost not secured, busy retried", async () => {
+  const real = globalThis.fetch;
+  const answering = (status: number, body: unknown) => {
+    globalThis.fetch = async () => new Response(JSON.stringify(body), {status, headers: {"Content-Type": "application/json"}});
+  };
+  const source = {kind: "links" as const, links: ["https://files.example/a.bin"]};
+  const origin = "https://dp.example.net";
+  try {
+    answering(409, {detail: "DownloadPulse no longer holds this browser's secure connection. Secure it again in the extension.",
+      code: "browser.trust.lost", params: {}});
+    assert.deepEqual(await submitJob(origin, "t", "k", source), {ok: false, code: "not_secured", retryable: false});
+    answering(503, {detail: "DownloadPulse can't check this browser's secure connection right now. Try again shortly.",
+      code: "browser.trust.busy", params: {}});
+    assert.deepEqual(await submitJob(origin, "t", "k", source), {ok: false, code: "failed", retryable: true});
+    // Every other top-level code (an authorization refusal included) stays a failure, never retried.
+    answering(403, {detail: "Forbidden", code: "auth.forbidden", params: {}});
+    assert.deepEqual(await submitJob(origin, "t", "k", source), {ok: false, code: "failed", retryable: false});
+    // DownloadPulse's structured refusal is read as before.
+    answering(422, {detail: {code: "invalid_request", message: "Unknown field(s): resource_addresses", retryable: false}});
+    assert.deepEqual(await submitJob(origin, "t", "k", source), {ok: false, code: "invalid_request", retryable: false});
+  } finally {
+    globalThis.fetch = real;
+  }
+});

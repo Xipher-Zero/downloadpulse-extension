@@ -418,7 +418,8 @@ test("the held correspondence follows what the same token's session answer estab
     assert.equal(await read("dp_token-2"), true);
     assert.equal((await held()).correspondence, PAT1);
     assert.deepEqual(await previous(), ["p1"]);
-    // Unavailable (a failure, then a refusal to read): no evidence of anything; unchanged.
+    // Unavailable (a 503; only that failure is exercised here, not a refused token): no evidence of
+    // anything; unchanged.
     answer = () => new Response(null, {status: 503});
     assert.equal(await read("dp_token-2"), false);
     assert.equal((await held()).correspondence, PAT1);

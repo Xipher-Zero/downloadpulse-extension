@@ -22,7 +22,8 @@ async function digestOf(text: string): Promise<string> {
 
 /**
  * The idempotency key for ``source`` to ``server``: the one a repeat of the same send in the
- * last 10 minutes used, else a fresh one. The digest covers the server, the source and the
+ * last 10 minutes used, else a fresh one. The digest covers the server, the source (less its
+ * naming context, ``resource_addresses``) and the
  * sign-in sent with it: a send after signing in to the site is a new request, never the old
  * one replayed without it (DownloadPulse answers a known key with its job, whatever else
  * the request carries).
@@ -32,7 +33,11 @@ export async function keyFor(server: string, source: Source, cookies: Cookie[] =
   const signIn = cookies.length
     ? await digestOf(JSON.stringify(cookies.map((c) => [c.domain, c.path, c.name, c.value]).sort()))
     : "";
-  const digest = await digestOf(server + "\n" + JSON.stringify(source) + "\n" + signIn);
+  // Where a link's resource was asked for is naming context, not the request's identity (core leaves
+  // it out of its own; AUDIT-1.0.17 R2-D2): the same send with or without it is the same send.
+  const identity = source.kind === "links" && source.resource_addresses
+    ? (({resource_addresses: _naming, ...rest}) => rest)(source) : source;
+  const digest = await digestOf(server + "\n" + JSON.stringify(identity) + "\n" + signIn);
   const kept = ((await chrome.storage.session.get(KEYS))[KEYS] ?? {}) as Record<string, SentKey>;
   const now = Date.now();
   for (const [name, entry] of Object.entries(kept)) if (now - entry.at > KEY_WINDOW_MS) delete kept[name];

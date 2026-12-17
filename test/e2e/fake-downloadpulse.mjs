@@ -63,7 +63,7 @@ export function identityProof(token, nonce, origin) {
 export async function fakeDownloadPulse({port = 0, mode = "current", identity = true, identityToken = "dp_fake-token",
   verificationPath = null, secure = false, trust = null, trustOrigin = "http://127.0.0.1:8095", trustLost = false,
   forgeIdentity = null} = {}) {
-  const state = {mode, pairings: new Map(), lastClientName: "", sessionAuth: [], jobs: [], refuse: null,
+  const state = {mode, pairings: new Map(), lastClientName: "", sessionAuth: [], jobs: [], refuse: null, refusedNaming: 0, refusedKeys: [],
     views: new Map(), seq: 0, listPolls: [], controls: [], declineControl: null,
     desktop: false, shows: 0, down: false, keys: new Map(), dropNext: false, submits: 0, videoCookies: true, referrer: true,
     settleAs: null, hang: false, removedThere: false, proxy401: false, proxied: 0, failPolls: 0, unlisted: false, hidden: new Set(),
@@ -442,6 +442,15 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       if (secured) body = opened(secured, "jobs.submit");
       const receipt = (status, view) => send(status, secured ? authenticated(secured, "jobs.submit-receipt", view) : view);
       if (state.refuse) return send(422, {detail: {code: state.refuse, message: "refused", retryable: false}});
+      // ``resource_addresses`` as core takes it (external/service.py): a DownloadPulse that does not
+      // say it takes it (1.0.16) refuses it as an unknown field; one that does refuses the WHOLE job
+      // for an address over 8192 characters. Either way nothing is admitted.
+      if (body.resource_addresses !== undefined && (!state.resourceNaming
+          || Object.values(body.resource_addresses).some((address) => String(address).length > 8192))) {
+        state.refusedNaming += 1;
+        state.refusedKeys.push(body.idempotency_key);
+        return send(422, {detail: {code: "invalid_request", message: "resource_addresses", retryable: false}});
+      }
       state.submits += 1;
       // DebridPulse's idempotency: the same key answers the same job (200), never a second one.
       const known = state.keys.get(body.idempotency_key);

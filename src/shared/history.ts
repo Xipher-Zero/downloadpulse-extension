@@ -23,7 +23,11 @@
 //
 // Kept per row: the job's ID and change cursor, when it was sent, its name(s) and its last phase --
 // never its source, its link, cookies, sign-in material, figures or anything of the connection's
-// authority (the token, its identity proof and trust go exactly as before).
+// authority (the token, its identity proof and trust go exactly as before). A name may hold text
+// taken from the link -- the extension's own (submit.ts ``displayName``: the address's last path
+// segment, a magnet's ``dn``) or DownloadPulse's (core ``direct_link_filename``) -- AUDIT-1.0.17
+// R2-D1; it is kept as the list showed it. In storage.local, so it outlives the browser session, Disconnect and
+// "Remove anyway" (PRIVACY.md, "What stays in your browser").
 
 import {stateKey} from "./server-state";
 import {isCleared} from "./cleared";

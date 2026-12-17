@@ -16,7 +16,8 @@
       - what the user types in the extension's sign-in window when a download sent from this browser needs a sign-in (user name, password, a selected private key and its passphrase; 1.0.16), sent to the user's DownloadPulse for that download alone, under the same transport rule (on the same computer, only encrypted over the secured connection); never stored by the extension.
     - `browsingActivity`:
       - the link and page addresses the user sends;
-      - for a browser download sent to DownloadPulse (only when turned on): the file's address and the address of the page the download was started from. While the browser's copy is held, the file's address is also kept in the extension's local storage until that download is settled (PRIVACY.md, "What stays in your browser").
+      - for a browser download sent to DownloadPulse (only when turned on): the file's address and the address of the page the download was started from. While the browser's copy is held, the file's address is also kept in the extension's local storage until that download is settled (PRIVACY.md, "What stays in your browser"). (Firefox gives extensions no redirected download's first address, so none is ever sent from Firefox.)
+      - kept only in the extension's local storage, never sent (1.0.19): the names of downloads sent from the browser, in the history of up to three removed connections (at most 100 each), shown again only when the same DownloadPulse account is connected again. A name may contain text from the download's link.
     - `websiteContent`: a captured `.torrent`, `.nzb` or `.meta4` file.
   - **Optional:** `technicalAndInteraction` (the browser and operating-system names that name the connection, asked only when the user ticks that option on the disclosure page).
   - Firefox shows its built-in consent at install, and for the optional item when it's chosen.

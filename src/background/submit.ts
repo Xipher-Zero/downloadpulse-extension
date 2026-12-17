@@ -11,7 +11,7 @@ import {capabilities, defaultServer, forgetConnectionRefused, forgetCapabilities
 import {message} from "../shared/i18n";
 import {capturedName, isIndexerRefusal} from "../shared/capture";
 import {captureKind, extractUrls, type CaptureKind} from "../shared/classify";
-import {controlJob, isLocal, isPrivateHost, linksIntent, resolvesPrivate, ServerError, signInMayTravel, submitJob, type Cookie, type LinksIntent, type Source} from "../shared/server";
+import {controlJob, isLocal, isPrivateHost, linksIntent, resolvesPrivate, resourceAddress, ServerError, signInMayTravel, submitJob, type Cookie, type LinksIntent, type Source} from "../shared/server";
 import {unmarkCleared} from "../shared/cleared";
 import {settings} from "../shared/settings";
 import {cookiesFor} from "./cookies";
@@ -219,6 +219,28 @@ async function send(source: Source, server: string, cookies: Cookie[] = [], refe
     await new Promise((resolve) => setTimeout(resolve, 2000));
     answer = await attempt();
   }
+  // Refused with where its link's resource was asked for (AUDIT-1.0.17 R2-D2): a DownloadPulse rolled
+  // back to one that does not take it refuses the whole submission (an unknown field), definitively --
+  // nothing was admitted. What it takes is read again now; if it no longer takes it, the same send goes
+  // once more without it, under the same key (the naming context is no part of the send's identity).
+  if (!answer.ok && answer.code === "invalid_request" && source.kind === "links" && source.resource_addresses) {
+    await forgetCapabilities(connected.server, browserToken);
+    // Sent again only to a DownloadPulse now read as not taking it, and taking all else that goes.
+    let again = false;
+    try {
+      const now = await capabilities(connected.server, browserToken);
+      again = !now.resourceNaming && (!cookies.length || now.videoCookies) && (!referrer || now.referrer);
+    } catch {
+      // not read: nothing more is sent
+    }
+    if (again) {
+      const {resource_addresses: _naming, ...alone} = source;
+      source = alone;
+      answer = await attempt();
+    }
+  }
+  // The job this send's key answered (after any resend above, which keeps the key): forgotten once
+  // that job settles or is removed, so sending it again is a new request.
   if (answer.ok && answer.id) await keyAnswered(digest, answer.id);
   if (!answer.ok && answer.code === "unauthorized") await forgetConnectionRefused(connected.server, browserToken);
   // Refused with a sign-in or page: this DownloadPulse may no longer take them (a downgrade), so
@@ -459,7 +481,10 @@ export async function sendDownload(href: string, referrer: string, store: {cooki
     const page = taken.referrer && /^https?:\/\//i.test(referrer) && referrer.length <= 2048 ? referrer : "";
     // Where the download was asked for, when the browser was led elsewhere to fetch it: what the
     // resource is called may be there and nowhere else. Sent only to a DownloadPulse that takes it.
-    const named = taken.resourceNaming && asked !== href && /^https?:\/\//i.test(asked) ? {[href]: asked} : null;
+    // Only one DownloadPulse takes as it is (``resourceAddress``): any other would refuse the whole
+    // download, so the link goes alone (AUDIT-1.0.17 R2-D2).
+    const address = asked !== href ? resourceAddress(asked) : null;
+    const named = taken.resourceNaming && address ? {[href]: address} : null;
     const sent = await send({kind: "links", links: [href], ...(named ? {resource_addresses: named} : {})},
       server, cookies, page);
     return {ok: true, said: withoutSignIn ? "captureDoneWithoutSignIn" : "captureDone", sent, withoutSignIn};

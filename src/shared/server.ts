@@ -618,6 +618,28 @@ export type Source =
   | {kind: "nzb"; filename: string; nzb_base64: string}
   | {kind: "metalink"; filename: string; metalink_base64: string};
 
+/** The longest address a links job's ``resource_addresses`` may name (core ``MAX_RESOURCE_ADDRESS``). */
+export const MAX_RESOURCE_ADDRESS = 8192;
+
+/**
+ * ``address`` as a links job's ``resource_addresses`` may name it (AUDIT-1.0.17 R2-D2), else ``null``:
+ * what DownloadPulse takes (core ``external/service.py``: at most 8192 characters, a link of its own
+ * with a host and a valid port), and only http(s), as a browser download's is. DownloadPulse refuses
+ * the WHOLE job for one it does not take, so one that is not so is never sent: the link goes alone.
+ */
+export function resourceAddress(address: string): string | null {
+  if (!address || address.length > MAX_RESOURCE_ADDRESS || address !== address.trim()) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(address);
+  } catch {
+    return null;
+  }
+  if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || !parsed.hostname || parsed.port === "0") return null;
+  // The form the browser gives (``DownloadItem.url``): already serialized; anything else is not trusted to match.
+  return parsed.href === address ? address : null;
+}
+
 /** The server's answer to a submission: accepted, or refused with its code. */
 export type Submitted = {ok: true; id: string} | {ok: false; code: string; retryable: boolean};
 
@@ -684,14 +706,25 @@ export async function submitJob(origin: string, browserToken: string, key: strin
   // Too large for DownloadPulse, or for something in front of it, whatever the body (1.0.8,
   // WS-A11): a request-size cap answers 413 with no refusal code of DownloadPulse's own.
   if (response.status === 413) return {ok: false, code: "source_too_large", retryable: false};
-  let detail: Record<string, unknown> = {};
+  let refused: Record<string, unknown> = {};
   try {
-    detail = ((await response.json()) as {detail?: Record<string, unknown>}).detail ?? {};
+    refused = (await response.json()) as Record<string, unknown>;
   } catch {
     // no structured refusal
   }
-  return {ok: false, code: typeof detail["code"] === "string" ? detail["code"] : "failed",
-    retryable: detail["retryable"] === true};
+  // DownloadPulse's own refusal of a submission, ``{detail: {code, retryable}}``.
+  const detail = refused?.["detail"];
+  if (detail && typeof detail === "object") {
+    const code = (detail as Record<string, unknown>)["code"];
+    return {ok: false, code: typeof code === "string" ? code : "failed",
+      retryable: (detail as Record<string, unknown>)["retryable"] === true};
+  }
+  // A secured connection's refusal before the submission was opened (AUDIT-1.0.16 V6-1): its code at
+  // the top level (``{detail: "…", code}``). Trust lost: not secured, as when it cannot prove itself
+  // here; trust unreadable just now: tried again once with the same key. Every other is as before.
+  if (refused?.["code"] === "browser.trust.lost") return {ok: false, code: "not_secured", retryable: false};
+  if (refused?.["code"] === "browser.trust.busy") return {ok: false, code: "failed", retryable: true};
+  return {ok: false, code: "failed", retryable: false};
 }
 
 /**
