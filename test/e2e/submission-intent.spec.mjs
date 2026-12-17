@@ -11,6 +11,7 @@ import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
+import {pressClosing} from "./press.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 const SHOTS = process.env.DP_SHOTS || "test-results/ws3";
@@ -133,13 +134,13 @@ test("several links: one window, Grouped transfer by default; Individual transfe
   // The whole unit is the choice: its hint line chooses it.
   await window.getByText("Create a separate transfer for each item.").click();
   await expect(radio(window, "Individual transfers")).toBeChecked();
-  await window.getByRole("button", {name: "Add Downloads"}).click();
+  await pressClosing(window, window.getByRole("button", {name: "Add Downloads"}));
   await expect.poll(() => dp.state.jobs.length).toBe(2);
   expect(dp.state.jobs.map((job) => job.body.source)).toEqual([{kind: "links", links: [A]}, {kind: "links", links: [B]}]);
   expect(new Set(dp.state.jobs.map((job) => job.body.idempotency_key)).size).toBe(2);
   // Grouped (the default): one job with both, as before.
   const again = await quickAdd(`https://example.com/files/c.zip https://example.com/files/d.zip`);
-  await again.getByRole("button", {name: "Add Downloads"}).click();
+  await pressClosing(again, again.getByRole("button", {name: "Add Downloads"}));
   await expect.poll(() => dp.state.jobs.length).toBe(3);
   expect(dp.state.jobs.at(-1).body.source.links).toHaveLength(2);
   expect(dp.state.jobs.at(-1).body.acquisition_scopes).toBeUndefined();
@@ -176,7 +177,7 @@ test("drawn as DP's own modal: the server's theme, a blank row after the count a
     expect([dir, mirrored.oneRow, mirrored.cancelAtStart, mirrored.primaryAtEnd]).toEqual([dir, true, true, true]);
     await window.screenshot({path: `${SHOTS}/ext-modal-intent-${dir}.png`});
   }
-  await window.getByRole("button", {name: "Cancel"}).click();
+  await pressClosing(window, window.getByRole("button", {name: "Cancel"}));
   expect(dp.state.jobs).toHaveLength(0);
 });
 
@@ -202,13 +203,13 @@ test("a video in its playlist: Single video by default; Entire playlist reveals 
   await expect(radio(window, "Grouped transfer")).toBeChecked();
   for (const unit of await geometry(window)) expect(unit.centre).toBeLessThanOrEqual(1);
   await settled(window); await window.screenshot({path: `${SHOTS}/ext-scope-playlist-grouping.png`});
-  await window.getByRole("button", {name: "Add Downloads"}).click();
+  await pressClosing(window, window.getByRole("button", {name: "Add Downloads"}));
   await expect.poll(() => dp.state.jobs.length).toBe(1);
   expect(dp.state.jobs[0].body.source).toEqual({kind: "links", links: [VIDEO]});
   expect(dp.state.jobs[0].body.acquisition_scopes).toEqual({[VIDEO]: "collection"});
   // Single video: the scope is sent, the grouping was never asked.
   const single = await quickAdd(VIDEO);
-  await single.getByRole("button", {name: "Add Downloads"}).click();
+  await pressClosing(single, single.getByRole("button", {name: "Add Downloads"}));
   await expect.poll(() => dp.state.jobs.length).toBe(2);
   expect(dp.state.jobs[1].body.acquisition_scopes).toEqual({[VIDEO]: "item"});
 });
@@ -220,7 +221,7 @@ test("Individual transfers for a playlist send it as one job that carries them; 
   await expect(window.getByText("This link is a playlist.")).toBeVisible();
   await expect(window.getByTestId("grouping")).toBeVisible();
   await radio(window, "Individual transfers").check();
-  await window.getByRole("button", {name: "Add Downloads"}).click();
+  await pressClosing(window, window.getByRole("button", {name: "Add Downloads"}));
   await expect(popup.getByTestId("quick-result")).toHaveText("Added to DownloadPulse");
   // One job for the playlist, carrying the choice: its videos, once chosen, are each a job of their own.
   expect(dp.state.jobs).toHaveLength(1);
@@ -243,17 +244,17 @@ test("Individual transfers for a playlist send it as one job that carries them; 
   await expect(popup.locator('li[data-job-id="job_m2"]').getByRole("button", {name: "Pause"})).toBeVisible();
   // Grouped: the same playlist goes without it.
   const grouped = await quickAdd(`${PLAYLIST} `);
-  await grouped.getByRole("button", {name: "Add Downloads"}).click();
+  await pressClosing(grouped, grouped.getByRole("button", {name: "Add Downloads"}));
   await expect.poll(() => dp.state.jobs.length).toBe(2);
   expect(dp.state.jobs[1].body.grouping).toBeUndefined();
   // Individual transfers for ordinary links: one job each, none carrying it (nothing to hand on).
   const several = await quickAdd(`${A} ${B}`);
   await radio(several, "Individual transfers").check();
-  await several.getByRole("button", {name: "Add Downloads"}).click();
+  await pressClosing(several, several.getByRole("button", {name: "Add Downloads"}));
   await expect.poll(() => dp.state.jobs.length).toBe(4);
   expect(dp.state.jobs.slice(2).map((job) => [job.body.source.links, job.body.grouping])).toEqual([[[A], undefined], [[B], undefined]]);
   const cancelled = await quickAdd(`${A} ${B}`);
-  await cancelled.getByRole("button", {name: "Cancel"}).click();
+  await pressClosing(cancelled, cancelled.getByRole("button", {name: "Cancel"}));
   await expect(popup.getByTestId("quick-result")).toHaveText("Nothing was sent.");
   expect(dp.state.jobs).toHaveLength(4);
 });
@@ -276,7 +277,7 @@ test("a DownloadPulse that says it asks and then does not answer is sent nothing
   // as before (no question answered) would carry no scope.
   dp.state.intentFails = null;
   const window = await quickAdd(`${VIDEO} ${B}`);
-  await window.getByRole("button", {name: "Add Downloads"}).click();
+  await pressClosing(window, window.getByRole("button", {name: "Add Downloads"}));
   await expect.poll(() => dp.state.jobs.length).toBe(1);
   expect(dp.state.jobs[0].body.acquisition_scopes).toEqual({[VIDEO]: "item"});
   expect(dp.state.submits).toBe(1);
@@ -333,6 +334,6 @@ test("320 px wide, and right to left in Arabic: nothing overflows, the choices k
     for (const unit of units) expect(Math.abs(unit.radioX - units[0].radioX)).toBeLessThanOrEqual(0.5);
     await settled(window); await window.screenshot({path: `${SHOTS}/ext-ar-rtl-${width}.png`, fullPage: true});
   }
-  await window.getByRole("button", {name: say("popupCancel")}).click();
+  await pressClosing(window, window.getByRole("button", {name: say("popupCancel")}));
   expect(dp.state.jobs).toHaveLength(0);
 });

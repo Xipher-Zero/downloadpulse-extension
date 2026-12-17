@@ -11,6 +11,7 @@ import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {compareAndApprove} from "./fake-trust.mjs";
 import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
+import {pressClosing} from "./press.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 // Test-only sentinels: never a real credential.
@@ -108,9 +109,7 @@ test("held at a sign-in: DP's Authentication Required, from the row's Sign in; a
     username: USER, password: "wrong-password-sentinel"});
   dp.state.inputVerdict = "accept";
   await window.getByTestId("secret").fill(SECRET);
-  const closed = window.waitForEvent("close", {timeout: 15_000});
-  await go.click();
-  await closed;
+  await pressClosing(window, go);
   expect(dp.state.answers[1]).toMatchObject({challenge_id: "ch-1", generation: 2, password: SECRET});
   // Each answer travelled sealed to its question over the secured connection, nothing beside the envelope (AC-01 P4).
   expect(dp.state.requests.filter((item) => item.method === "POST" && item.path === "/api/browser/v1/jobs/job_1/input")
@@ -124,7 +123,7 @@ test("held at a sign-in: DP's Authentication Required, from the row's Sign in; a
 
 test("Close only closes (the row's Sign in reopens it); Cancel Transfer withdraws the download", async () => {
   const window = await held();
-  await window.getByRole("button", {name: "Close"}).click();
+  await pressClosing(window, window.getByRole("button", {name: "Close"}));
   await expect.poll(() => context.pages().filter((page) => page.url().includes("/confirm/signin.html")).length).toBe(0);
   expect(dp.state.challenges.has("job_1")).toBe(true);      // still waiting in DownloadPulse
   const row = popup.locator('li.dp-job[data-job-id="job_1"]');
@@ -135,9 +134,7 @@ test("Close only closes (the row's Sign in reopens it); Cancel Transfer withdraw
   await again.waitForLoadState();
   const cancel = again.getByRole("button", {name: "Cancel Transfer"});
   await expect(cancel).toBeEnabled();
-  const closed = again.waitForEvent("close", {timeout: 15_000});
-  await cancel.click();
-  await closed;
+  await pressClosing(again, cancel);
   expect(dp.state.views.get("job_1").phase).toBe("withdrawn");
   expect(dp.state.answers).toHaveLength(0);
 });
@@ -160,9 +157,7 @@ test("the server's identity is confirmed as DP asks it: its fingerprint, Verify 
   await expect(window.getByTestId("algorithm")).toHaveText("ED25519 fingerprint");
   await expect(window.getByTestId("fingerprint")).toHaveText("SHA256:fake-fingerprint-for-tests");
   await expect(window.getByTestId("username")).toBeHidden();
-  const closed = window.waitForEvent("close", {timeout: 15_000});
-  await window.getByRole("button", {name: "Verify & Continue"}).click();
-  await closed;
+  await pressClosing(window, window.getByRole("button", {name: "Verify & Continue"}));
   expect(dp.state.answers).toEqual([{job: "job_1", challenge_id: "ch-1", generation: 1, method: "server_identity"}]);
 });
 
@@ -262,9 +257,7 @@ test("a sign-in that cannot be read just now is not taken as answered: the windo
   dp.state.inputFail = false;
   await window.getByTestId("username").fill(USER);
   await window.getByTestId("secret").fill(SECRET);
-  const closed = window.waitForEvent("close", {timeout: 15_000});
-  await window.getByRole("button", {name: "Continue"}).click();
-  await closed;
+  await pressClosing(window, window.getByRole("button", {name: "Continue"}));
   expect(dp.state.answers).toHaveLength(1);
 });
 
@@ -307,9 +300,7 @@ test("a key file still being read when the question is replaced is dropped; a ne
   // The question now shown takes its own selection as before, and its answer names it.
   await window.getByTestId("key-input").setInputFiles(KEY_FILE);
   await expect(keyButton).toHaveText("Key supplied · Replace key");
-  const closed = window.waitForEvent("close", {timeout: 15_000});
-  await window.getByRole("button", {name: "Continue"}).click();
-  await closed;
+  await pressClosing(window, window.getByRole("button", {name: "Continue"}));
   expect(dp.state.answers).toHaveLength(1);
   expect(dp.state.answers[0]).toMatchObject({challenge_id: "ch-1", generation: 2, method: "username_private_key",
     username: USER});
@@ -400,9 +391,7 @@ test("a question replaced while shown is not decided until it has been in front 
   await expect(window.getByTestId("error")).toHaveText("Authentication requirements changed. Review the available method and try again.", {timeout: 15_000});
   await expect(go).toBeDisabled({timeout: 400});
   await expect(go).toBeEnabled();
-  const closed = window.waitForEvent("close", {timeout: 15_000});
-  await go.click();
-  await closed;
+  await pressClosing(window, go);
   expect(dp.state.answers).toHaveLength(1);
   expect(dp.state.answers[0]).toMatchObject({challenge_id: "ch-2", generation: 1});
 });
@@ -473,8 +462,6 @@ test("a server's identity is confirmed even where no credential recipient is nam
   await expect(window.getByRole("heading", {name: "Verify Server Identity"})).toBeVisible();
   await expect(window.getByTestId("recipient-note")).toBeHidden();
   await expect(window.getByTestId("username")).toBeHidden();
-  const closed = window.waitForEvent("close", {timeout: 15_000});
-  await window.getByRole("button", {name: "Verify & Continue"}).click();
-  await closed;
+  await pressClosing(window, window.getByRole("button", {name: "Verify & Continue"}));
   expect(dp.state.answers).toEqual([{job: "job_1", challenge_id: "ch-1", generation: 1, method: "server_identity"}]);
 });

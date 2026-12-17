@@ -9,6 +9,7 @@ import {tmpdir} from "node:os";
 import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
+import {pressClosing} from "./press.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 const SHOTS = process.env.DP_SHOTS || "test-results/b33";
@@ -99,9 +100,7 @@ test("held at Select entries: the choice opens by itself, drawn as DP's modal; C
   await expect(window.getByRole("button", {name: "Confirm"})).toBeDisabled();
   await boxes(window).nth(0).check();
   await boxes(window).nth(2).check();
-  const closed = window.waitForEvent("close");
-  await window.getByRole("button", {name: "Confirm"}).click();
-  await closed;
+  await pressClosing(window, window.getByRole("button", {name: "Confirm"}));
   // Exactly DownloadPulse's own entries, by their ids, for its own pending choice.
   expect(dp.state.chosen).toEqual([{job: "job_1", manifest_id: "m-1", entry_ids: ["e1", "e3"]}]);
   await expect(popup.getByText("Waiting for you to choose videos")).toHaveCount(0, {timeout: 15_000});
@@ -171,9 +170,7 @@ test("opened by itself, it takes no early answer: it starts on Close, and Confir
 test("its row says it waits and opens the choice again; Close decides nothing; Cancel Transfer removes it", async () => {
   const window = await held();
   // Closing decides nothing: it keeps waiting, said on its row, whose Choose opens it again.
-  const closed = window.waitForEvent("close");
-  await window.getByRole("button", {name: "Close"}).click();
-  await closed;
+  await pressClosing(window, window.getByRole("button", {name: "Close"}));
   expect(dp.state.chosen).toEqual([]);
   await expect(popup.getByText("Waiting for you to choose videos")).toBeVisible({timeout: 15_000});
   const again = context.waitForEvent("page", {predicate: (page) => page.url().includes("/confirm/choose.html")});
@@ -181,9 +178,7 @@ test("its row says it waits and opens the choice again; Close decides nothing; C
   const reopened = await again;
   await reopened.waitForLoadState();
   await expect(boxes(reopened)).toHaveCount(3);
-  const gone = reopened.waitForEvent("close");
-  await reopened.getByRole("button", {name: "Cancel Transfer"}).click();
-  await gone;
+  await pressClosing(reopened, reopened.getByRole("button", {name: "Cancel Transfer"}));
   expect(dp.state.chosen).toEqual([]);
   await expect.poll(() => dp.state.views.get("job_1").phase).toBe("withdrawn");
 });
@@ -194,7 +189,7 @@ test("where DownloadPulse says this browser may not choose, it says to choose th
   for (const box of await boxes(window).all()) await expect(box).toBeDisabled();
   await expect(window.getByRole("button", {name: "Confirm"})).toBeHidden();
   await expect(window.getByRole("button", {name: "Cancel Transfer"})).toBeHidden();
-  await window.getByRole("button", {name: "Close"}).click();
+  await pressClosing(window, window.getByRole("button", {name: "Close"}));
   // Refused when answered (too many unfinished downloads): said, and the choice stays to narrow.
   dp.state.selections.get("job_1").decidable = true;
   dp.state.chooseRefuse = "client_job_limit";

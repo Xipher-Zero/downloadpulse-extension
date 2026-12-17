@@ -9,6 +9,7 @@ import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
 import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
+import {pressClosing} from "./press.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
@@ -613,7 +614,7 @@ test("Open DownloadPulse: a server opens in a tab; the desktop application comes
   expect(await open.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("gradient");
   const url = popup.url();
   const tab = context.waitForEvent("page");
-  await open.click();
+  await pressClosing(popup, open);
   expect((await tab).url()).toBe("http://127.0.0.1:8095/");
   expect(dp.state.shows).toBe(0);
   // Having opened something, the dropdown closes itself, as a toolbar dropdown does.
@@ -622,7 +623,7 @@ test("Open DownloadPulse: a server opens in a tab; the desktop application comes
   const again = await context.newPage();
   await again.goto(url);
   const pages = context.pages().length;
-  await again.getByRole("button", {name: "Open DownloadPulse"}).click();
+  await pressClosing(again, again.getByRole("button", {name: "Open DownloadPulse"}));
   await expect.poll(() => dp.state.shows).toBe(1);
   await new Promise((done) => setTimeout(done, 1000));
   expect(context.pages().filter((page) => page.url() === "http://127.0.0.1:8095/").length).toBe(1);   // no second tab

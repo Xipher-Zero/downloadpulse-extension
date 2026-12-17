@@ -13,6 +13,7 @@ import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
 import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
+import {pressClosing} from "./press.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 const BASELINE = process.env.DP_BASELINE_EXT ? resolve(process.env.DP_BASELINE_EXT) : null;
@@ -567,7 +568,7 @@ test("[Open ▾] lists the servers and opens the one chosen", async () => {
   // Saved as localhost, it opens at 127.0.0.1 (1.0.9, AUDIT-1.0.9 R1-1: never at [::1], where something else may listen).
   expect(new URL(origin(b)).hostname).toBe("localhost");
   const opened = context.waitForEvent("page", (page) => page.url().startsWith(`http://127.0.0.1:${new URL(origin(b)).port}/`));
-  await menu.getByRole("menuitem").nth(1).click();
+  await pressClosing(popup, menu.getByRole("menuitem").nth(1));
   await opened;
 });
 

@@ -11,6 +11,7 @@ import {join, resolve} from "node:path";
 import {fakeDownloadPulse} from "./fake-downloadpulse.mjs";
 import {fakeSite} from "./fake-site.mjs";
 import {LOCAL_ARGS, LOCAL_PORT, requireLocalPortFree} from "./local.mjs";
+import {pressClosing} from "./press.mjs";
 
 const EXT = resolve("dist/test-confirm/chromium");
 
@@ -120,9 +121,7 @@ test("a press opens DownloadPulse's window with the site and the link; only Send
   await page.waitForTimeout(800);
   expect(dp.state.jobs).toEqual([]);                                 // nothing sent by the press itself
   await expect(send).toBeEnabled();
-  const closed = window.waitForEvent("close");
-  await send.click();
-  await closed;
+  await pressClosing(window, send);
   await expect.poll(() => dp.state.jobs.length).toBe(1);
   expect(dp.state.jobs[0].body.source).toEqual({kind: "magnet", magnet: `magnet:?xt=urn:btih:${"d".repeat(40)}&dn=thing`});
 });
@@ -147,7 +146,7 @@ test("drawn as DP's own modal: the server's theme, Cancel at the start, Send at 
   expect([shape.headerRule, shape.footerRule, shape.oneRow, shape.cancelAtStart, shape.primaryAtEnd, shape.unstretched])
     .toEqual(["1px", "1px", true, true, true, true]);
   if (process.env.DP_SHOTS) await window.screenshot({path: `${process.env.DP_SHOTS}/ext-modal-confirm-ltr.png`});
-  await window.getByRole("button", {name: "Cancel"}).click();
+  await pressClosing(window, window.getByRole("button", {name: "Cancel"}));
   expect(dp.state.jobs).toEqual([]);
 });
 
@@ -164,9 +163,7 @@ test("Cancel, or closing the window, sends nothing; one window at a time per tab
   await press(page, "#magnet");
   await page.waitForTimeout(1000);
   expect(confirmations().length).toBe(1);
-  let closed = window.waitForEvent("close");
-  await window.getByRole("button", {name: "Cancel"}).click();
-  await closed;
+  await pressClosing(window, window.getByRole("button", {name: "Cancel"}));
   await page.waitForTimeout(800);
   expect(dp.state.jobs).toEqual([]);
   // Closed without an answer.
@@ -213,7 +210,7 @@ test("a selection's batch is confirmed with its links listed", async () => {
   expect(dp.state.jobs).toEqual([]);
   const send = window.getByRole("button", {name: "Send", exact: true});
   await expect(send).toBeEnabled();
-  await send.click();
+  await pressClosing(window, send);
   await expect.poll(() => dp.state.jobs.length).toBe(1);
   expect(dp.state.jobs[0].body.source.links.length).toBe(3);
 });
@@ -270,9 +267,7 @@ test("with two servers (WS-X1), the window names the one chosen in the page's li
     await expect(to.locator(".dp-server-name")).toHaveText("localhost 2");
     if (process.env.DP_SHOTS) await window.screenshot({path: `${process.env.DP_SHOTS}/ext-modal-confirm-sent-to.png`});
     await page.waitForTimeout(800);
-    const closed = window.waitForEvent("close");
-    await window.getByRole("button", {name: "Send", exact: true}).click();
-    await closed;
+    await pressClosing(window, window.getByRole("button", {name: "Send", exact: true}));
     await expect.poll(() => second.state.jobs.length).toBe(1);
     expect(dp.state.jobs).toEqual([]);
   } finally {
