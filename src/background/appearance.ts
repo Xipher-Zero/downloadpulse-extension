@@ -9,7 +9,7 @@
 // burst. A failure keeps the last answer; a revoked token is the monitor's to handle.
 
 import {saveAppearance, saveServerAppearance} from "../shared/appearance";
-import {defaultServer, keepCapabilities, servers, token, whileConnectedWith} from "../shared/connection";
+import {defaultServer, keepCapabilities, reconcileCorrespondence, servers, token, whileConnectedWith} from "../shared/connection";
 import {readSession} from "../shared/server";
 
 const REFRESH_MS = 2_000;
@@ -36,6 +36,8 @@ async function refreshOne(server: string): Promise<boolean> {
     if ((await defaultServer()) === server) await saveAppearance(session.appearance);
     // The same answer keeps what this DownloadPulse takes with a link current (connection.ts).
     await keepCapabilities(server, browserToken, session);
+    // And which account the connection is, as this answer establishes it (history.ts).
+    await reconcileCorrespondence(server, browserToken, session.account.correspondence);
     return false;
   } catch {
     return true;

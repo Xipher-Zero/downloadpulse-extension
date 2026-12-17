@@ -69,6 +69,9 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     settleAs: null, hang: false, removedThere: false, proxy401: false, proxied: 0, failPolls: 0, unlisted: false, hidden: new Set(),
     appearance: {mode: "dark", dark_palette: "debridpulse-dark", light_palette: "debridpulse-light"},
     identity, identityToken, verificationPath, identityChecks: [], requests: [],
+    // ``correspondence``: the account's own opaque value, named in the session as a 1.0.17
+    // DownloadPulse does (``account_correspondence``); ``null``: an older one, naming none.
+    correspondence: null,
     // ``submissionIntent``: a DownloadPulse that asks what links need before they are sent
     // (capabilities.submission_intent, POST /api/browser/v1/links/intent); off, an older one.
     submissionIntent: false, intents: [],
@@ -392,13 +395,15 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
       return send(200, {protocol: state.mode === "wrong-protocol" ? "downloadpulse.browser/0"
         : state.mode === "previous-name" ? "debridpulse.browser/1" : "downloadpulse.browser/1",
-        token: {id: "tok-1", label: "Laptop-Chrome"}, account: {display_name: "Una"},
+        token: {id: "tok-1", label: "Laptop-Chrome"},
+        account: {display_name: "Una", ...(state.correspondence ? {correspondence: state.correspondence} : {})},
         ...(state.appearance ? {appearance: state.appearance} : {}),
         // A DownloadPulse that takes the links' cookies says so (``videoCookies``; an older one says
         // nothing); 1.0.2 also takes the page they came from (``referrer``).
         ...(state.videoCookies || state.referrer || state.identity || state.submissionIntent || state.input
-          || state.queueOrder || state.resourceNaming || state.secure ? {capabilities: {
+          || state.queueOrder || state.resourceNaming || state.secure || state.correspondence ? {capabilities: {
           ...(state.resourceNaming ? {resource_naming: 1} : {}),
+          ...(state.correspondence ? {account_correspondence: 1} : {}),
           ...(state.identity ? {identity: 1} : {}),
           // DownloadPulse on this computer secures this connection (AC-01); whether it holds its trust now.
           ...(state.secure ? {trust: TRUST_VERSION, secured: state.trusts.has(TOKEN_ID)} : {}),

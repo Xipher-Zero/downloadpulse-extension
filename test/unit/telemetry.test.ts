@@ -95,7 +95,10 @@ test("an answer read with a token the connection no longer holds is never given 
   const second = liveFigures(SERVER);
   await asked(2);
   assert.equal(reads[1]!.authorization, "Bearer tok-a");
-  await saveConnection(saved, "tok-b");
+  // As a pairing does (pairing.ts ``connected``): an account DownloadPulse names no correspondence
+  // for leaves the outgoing one's state behind (AUDIT-1.0.17 R2-2), then the new connection's own
+  // capabilities and listing are read.
+  await connected("tok-b");
   reads[1]!.release("late-read-with-tok-a");
   assert.equal(await second, null);
   // Asked again at once (a new identity's pace): read with the new token, and its answer given.

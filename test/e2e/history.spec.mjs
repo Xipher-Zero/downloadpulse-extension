@@ -31,8 +31,12 @@ async function grantedCopy() {
   return copy;
 }
 
+// Una's account's correspondence (AUDIT-1.0.17 R2-1), and another account's (Otto's).
+const UNA = "unaCorrespondence00001", OTTO = "ottoCorrespondence0002";
+
 async function start(options = {}) {
   dp = await fakeDownloadPulse({port: LOCAL_PORT, ...options});
+  dp.state.correspondence = UNA;
   site = await fakeSite();
   profile = await mkdtemp(join(tmpdir(), "dp-ext-history-"));
   extension = await grantedCopy();
@@ -157,33 +161,33 @@ test("removed and connected again: its sent downloads come back in order, as his
   // Remove from list on Una's restored row, pressed after the connection changed to another account
   // whose own history holds the same download ID (job_1): Una's row leaves Una's history, never the other's.
   const kept = () => worker.evaluate(async () => Object.fromEntries(Object.entries(await chrome.storage.local.get(null))
-    .filter(([key]) => key.startsWith("history@")).map(([key, value]) => [key.split("#")[1], value.rows.map((row) => row.id)])));
-  await expect.poll(kept).toEqual({Una: ["job_1"]});
-  await popup.evaluate(async () => {
+    .filter(([key]) => key.startsWith("accountHistory@")).map(([key, value]) => [key.split("#")[1], value.rows.map((row) => row.id)])));
+  await expect.poll(kept).toEqual({[UNA]: ["job_1"]});
+  await popup.evaluate(async (otto) => {
     const button = document.querySelector('li[data-history="true"] button[data-job-action="forget"]');
     const {connections} = await chrome.storage.local.get("connections");
     const [server] = Object.keys(connections);
-    connections[server] = {...connections[server], account: "Otto"};
-    await chrome.storage.local.set({connections, [`history@${server}#Otto`]: {server, account: "Otto", at: Date.now(),
-      rows: [{id: "job_1", cursor: 1, submitted_at: null, display_name: "other.bin", name: null, phase: "completed"}]}});
+    connections[server] = {...connections[server], account: "Otto", correspondence: otto};
+    await chrome.storage.local.set({connections, [`accountHistory@${server}#${otto}`]: {server, correspondence: otto,
+      at: Date.now(), rows: [{id: "job_1", cursor: 1, submitted_at: null, display_name: "other.bin", name: null, phase: "completed"}]}});
     button.click();
-  });
-  await expect.poll(kept, {timeout: 15_000}).toEqual({Otto: ["job_1"]});
+  }, OTTO);
+  await expect.poll(kept, {timeout: 15_000}).toEqual({[OTTO]: ["job_1"]});
 
   // Clear, pressed after the connection changed back to Una, whose history again holds job_1: the
   // drawn list's restored rows (Otto's) leave Otto's history, never Una's.
   await expect(popup.locator('li[data-history="true"]')).toContainText("other.bin", {timeout: 15_000});
   await expect(popup.getByTestId("clear-list")).toBeEnabled();
-  await popup.evaluate(async () => {
+  await popup.evaluate(async (una) => {
     const button = document.querySelector('[data-testid="clear-list"]');
     const {connections} = await chrome.storage.local.get("connections");
     const [server] = Object.keys(connections);
-    connections[server] = {...connections[server], account: "Una"};
-    await chrome.storage.local.set({connections, [`history@${server}#Una`]: {server, account: "Una", at: Date.now(),
-      rows: [{id: "job_1", cursor: 1, submitted_at: null, display_name: "manual.pdf", name: null, phase: "completed"}]}});
+    connections[server] = {...connections[server], account: "Una", correspondence: una};
+    await chrome.storage.local.set({connections, [`accountHistory@${server}#${una}`]: {server, correspondence: una,
+      at: Date.now(), rows: [{id: "job_1", cursor: 1, submitted_at: null, display_name: "manual.pdf", name: null, phase: "completed"}]}});
     button.click();
-  });
-  await expect.poll(kept, {timeout: 15_000}).toEqual({Una: ["job_1"]});
+  }, UNA);
+  await expect.poll(kept, {timeout: 15_000}).toEqual({[UNA]: ["job_1"]});
 });
 
 test("moved in DownloadPulse's queue from the popup: removed and connected again, the rows come back in the order shown", async () => {

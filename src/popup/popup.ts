@@ -721,7 +721,7 @@ async function patchLive(server: string): Promise<void> {
 /** A download in the list, with the server it is on (WS-X1: the list is every server's, merged). */
 /** ``history``: a row restored from this server's earlier connection (history.ts): shown, never followed or controlled;
  * ``account``: the account whose history it is (the one its Remove from list or Clear acts on). */
-interface Listed { job: Job; server: string; history?: true; account?: string }
+interface Listed { job: Job; server: string; history?: true; correspondence?: string }
 
 /** A restored row as the list draws it: what it last was, with nothing current about it. */
 const historyJob = (row: HistoryRow): Job => ({...row, source: {}, reason: null, actionability: "", paused_by: null,
@@ -934,12 +934,12 @@ async function listed(): Promise<Listed[]> {
   // Each server's restored history (history.ts), in the order it was kept; a row its connection
   // lists now is that one, never twice.
   const saved = await connections();
-  const restored = await shownHistory(Object.fromEntries(order.filter((server) => saved[server])
-    .map((server) => [server, saved[server]!.account])));
+  const restored = await shownHistory(Object.fromEntries(order.filter((server) => saved[server]?.correspondence)
+    .map((server) => [server, saved[server]!.correspondence!])));
   const earlier: Listed[] = order.flatMap((server) => {
     const live = new Set(entries.filter((entry) => entry.server === server).map((entry) => entry.job.id));
     return (restored[server] ?? []).filter((row) => !live.has(row.id))
-      .map((row) => ({job: historyJob(row), server, history: true as const, account: saved[server]!.account}));
+      .map((row) => ({job: historyJob(row), server, history: true as const, correspondence: saved[server]!.correspondence!}));
   });
   return listOrder([...entries, ...earlier], order.length);
 }
@@ -954,18 +954,18 @@ async function clearFinished(): Promise<void> {
   const live = (await listed()).filter((entry) => !entry.history && finished(entry.job));
   if (live.length) await markCleared(live.map(({job, server}) => ({server, id: job.id, cursor: job.cursor})));
   const restored = drawn.filter((entry) => entry.history && finished(entry.job));
-  for (const owner of new Set(restored.map((entry) => `${entry.server}\n${entry.account}`))) {
-    const rows = restored.filter((entry) => `${entry.server}\n${entry.account}` === owner);
-    await dropRestored(rows[0]!.server, rows[0]!.account!, rows.map((entry) => entry.job.id));
+  for (const owner of new Set(restored.map((entry) => `${entry.server}\n${entry.correspondence}`))) {
+    const rows = restored.filter((entry) => `${entry.server}\n${entry.correspondence}` === owner);
+    await dropRestored(rows[0]!.server, rows[0]!.correspondence!, rows.map((entry) => entry.job.id));
   }
 }
 
 /**
  * Restored rows leave the list for good: written by the background (``dp-history-drop``), from
- * exactly the history they were shown from (``server`` and ``account``), whatever is connected by then.
+ * exactly the history they were shown from (``server`` and ``correspondence``), whatever is connected by then.
  */
-async function dropRestored(server: string, account: string, ids: string[]): Promise<void> {
-  await chrome.runtime.sendMessage({type: "dp-history-drop", server, account, ids}).catch(() => undefined);
+async function dropRestored(server: string, correspondence: string, ids: string[]): Promise<void> {
+  await chrome.runtime.sendMessage({type: "dp-history-drop", server, correspondence, ids}).catch(() => undefined);
 }
 
 /** One finished entry leaves this browser's list, as Clear does for all of them. */
@@ -973,7 +973,7 @@ async function forget(id: string, server: string, drawn?: Listed): Promise<void>
   if (drawn?.history) {
     // A restored row may always leave (nothing follows it any more): from the history it was drawn
     // from, never one found again now (another account may since hold the same download ID).
-    await dropRestored(drawn.server, drawn.account!, [id]);
+    await dropRestored(drawn.server, drawn.correspondence!, [id]);
   } else {
     // A live one once finished; a restored row is only ever removed as drawn (above).
     const entry = (await listed()).find((item) => item.job.id === id && item.server === server);

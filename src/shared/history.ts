@@ -4,11 +4,22 @@
 // storage.local and shown again -- as history, never as live -- once the same DownloadPulse is
 // connected again with the same account.
 //
-// What links the two connections (operator decision, 2026-12-16): the same server address and the
-// same account name, after a successful connection. DownloadPulse names no installation to a
-// browser, and each connection reads only its own downloads (a new connection is a new client
-// there), so a restored row is never asked about, polled, notified or controlled: it says what it
-// last was, and only Remove from list (or Clear, once finished) takes it away.
+// What links the two connections (AUDIT-1.0.17 R2-1, operator Gate 2 option A): the same server
+// address (its origin) and the same account correspondence -- the opaque value DownloadPulse
+// names each account by in the token's own session answer, kept across renames, credential
+// changes and re-pairing, and new for every account created (a deleted one created again
+// included). Never the account's name: two accounts may share one, and a name may move. A
+// DownloadPulse that names no correspondence (older) keeps and restores no history. A copy of
+// one DownloadPulse's database carries its accounts' correspondences, so this never tells two
+// copies of one backup apart.
+//
+// History kept by the 1.0.19 candidate before this (``history@``, linked by the account's name) is
+// never shown again: nothing can tell whose it was. It only ages out, counted with the rest in the
+// bound on removed connections.
+//
+// Each connection reads only its own downloads (a new connection is a new client there), so a
+// restored row is never asked about, polled, notified or controlled: it says what it last was, and
+// only Remove from list (or Clear, once finished) takes it away.
 //
 // Kept per row: the job's ID and change cursor, when it was sent, its name(s) and its last phase --
 // never its source, its link, cookies, sign-in material, figures or anything of the connection's
@@ -23,14 +34,17 @@ import {MAX_SERVERS} from "./servers";
 /** A restored row: the listing's own shape, reduced to what history keeps. */
 export type HistoryRow = Pick<Job, "id" | "cursor" | "submitted_at" | "display_name" | "name" | "phase">;
 
-interface Kept { server: string; account: string; at: number; rows: HistoryRow[] }
+interface Kept { server: string; correspondence: string; at: number; rows: HistoryRow[] }
 
-const PREFIX = "history@";
+const PREFIX = "accountHistory@";
+/** Kept by name before correspondence (never shown; aged out only). */
+const UNVERIFIABLE = "history@";
 /** The list's own bound (background/monitor.ts ``KEEP``). */
 const KEEP = 100;
 
 /** One instance's history: the server and the account it was connected with (each its own, H2). */
-export const historyKey = (server: string, account: string): string => `${PREFIX}${server}#${encodeURIComponent(account)}`;
+export const historyKey = (server: string, correspondence: string): string =>
+  `${PREFIX}${server}#${encodeURIComponent(correspondence)}`;
 
 function reduced(job: HistoryRow): HistoryRow {
   return {id: job.id, cursor: job.cursor, submitted_at: job.submitted_at ?? null, display_name: job.display_name,
@@ -39,12 +53,21 @@ function reduced(job: HistoryRow): HistoryRow {
 
 function wellFormed(value: unknown): Kept | null {
   const kept = value as Partial<Kept> | null;
-  return kept && typeof kept === "object" && typeof kept.server === "string" && typeof kept.account === "string"
-    && typeof kept.at === "number" && Array.isArray(kept.rows) ? kept as Kept : null;
+  return kept && typeof kept === "object" && typeof kept.server === "string" && typeof kept.correspondence === "string"
+    && Boolean(kept.correspondence) && typeof kept.at === "number" && Array.isArray(kept.rows) ? kept as Kept : null;
+}
+
+/** When a kept history was kept, of either kind (the bound counts both); ``null``: not one. */
+function keptAt(key: string, value: unknown): number | null {
+  if (key.startsWith(PREFIX)) return wellFormed(value)?.at ?? null;
+  if (!key.startsWith(UNVERIFIABLE)) return null;
+  const at = (value as {at?: unknown} | null)?.at;
+  return typeof at === "number" ? at : 0;
 }
 
 /**
- * ``server``'s connection (signed in as ``account``; one of ``servers`` connected) is being removed: the
+ * ``server``'s connection (its account's ``correspondence``; one of ``servers`` connected) is being removed
+ * (or renewed as another account, connection.ts ``leave``): the
  * rows its list shows now -- its listed downloads less those cleared, and any history it was showing --
  * are kept in the order the list showed them (list-order.ts: the list's order, and the queue order
  * DownloadPulse last gave it, ``queueShown``), within the list's bound. Removed again before being restored, the rows kept then are kept still
@@ -53,7 +76,9 @@ function wellFormed(value: unknown): Kept | null {
  * oldest removed goes first. Called by the connection owner, in turn with every
  * connection change (connection.ts ``forget``).
  */
-export async function retainHistory(server: string, account: string, servers: number): Promise<void> {
+export async function retainHistory(server: string, correspondence: string | undefined, servers: number): Promise<void> {
+  // An account its DownloadPulse never named: nothing could restore it to that account alone.
+  if (!correspondence) return;
   const jobsKey = stateKey(server, "jobs");
   const clearedKey = stateKey(server, "jobsCleared");
   const queueKey = stateKey(server, "queueShown");
@@ -61,7 +86,7 @@ export async function retainHistory(server: string, account: string, servers: nu
   const listed = (session[jobsKey] ?? {}) as Record<string, Job>;
   const queue = Array.isArray(session[queueKey]) ? session[queueKey] as string[] : [];
   const cleared = ((await chrome.storage.local.get(clearedKey))[clearedKey] ?? {}) as Record<string, number>;
-  const key = historyKey(server, account);
+  const key = historyKey(server, correspondence);
   const before = wellFormed((await chrome.storage.local.get(key))[key]);
   // A cleared download stays off (cleared.ts): a settled one cleared at its cursor, or later.
   const shown = Object.values(listed)
@@ -80,34 +105,36 @@ export async function retainHistory(server: string, account: string, servers: nu
   }
   // The bound on removed connections: this one, and the most recently removed others.
   const stale = Object.entries(others).filter(([other]) => other !== key)
-    .sort(([, a], [, b]) => b.at - a.at).slice(MAX_SERVERS - 1).map(([other]) => other);
+    .sort(([, a], [, b]) => b - a).slice(MAX_SERVERS - 1).map(([other]) => other);
   if (stale.length) await chrome.storage.local.remove(stale);
-  await chrome.storage.local.set({[key]: {server, account, at: Date.now(), rows} satisfies Kept});
+  await chrome.storage.local.set({[key]: {server, correspondence, at: Date.now(), rows} satisfies Kept});
 }
 
-async function everyKept(): Promise<Record<string, Kept>> {
+/** Every kept history, of either kind, by when it was kept. */
+async function everyKept(): Promise<Record<string, number>> {
   const all = await chrome.storage.local.get(null);
-  const kept: Record<string, Kept> = {};
+  const kept: Record<string, number> = {};
   for (const [key, value] of Object.entries(all)) {
-    const found = key.startsWith(PREFIX) ? wellFormed(value) : null;
-    if (found) kept[key] = found;
+    const at = keptAt(key, value);
+    if (at !== null) kept[key] = at;
   }
   return kept;
 }
 
 /**
  * The history each connected server shows: its kept rows, only where the server is connected now
- * with the same account name it had (``accounts``: server -> account, the saved connections). A
- * server not connected, or connected with another account, shows none (its history stays dormant).
+ * with the same account it had (``correspondences``: server -> its account's correspondence, the
+ * saved connections). A server not connected, connected with another account, or naming no
+ * correspondence shows none (its history stays dormant).
  */
-export async function shownHistory(accounts: Record<string, string>): Promise<Record<string, HistoryRow[]>> {
-  const servers = Object.keys(accounts);
+export async function shownHistory(correspondences: Record<string, string>): Promise<Record<string, HistoryRow[]>> {
+  const servers = Object.keys(correspondences).filter((server) => correspondences[server]);
   if (!servers.length) return {};
-  const stored = await chrome.storage.local.get(servers.map((server) => historyKey(server, accounts[server]!)));
+  const stored = await chrome.storage.local.get(servers.map((server) => historyKey(server, correspondences[server]!)));
   const shown: Record<string, HistoryRow[]> = {};
   for (const server of servers) {
-    const kept = wellFormed(stored[historyKey(server, accounts[server]!)]);
-    if (kept && kept.server === server && kept.account === accounts[server]) shown[server] = kept.rows;
+    const kept = wellFormed(stored[historyKey(server, correspondences[server]!)]);
+    if (kept && kept.server === server && kept.correspondence === correspondences[server]) shown[server] = kept.rows;
   }
   return shown;
 }
@@ -117,8 +144,9 @@ export async function shownHistory(accounts: Record<string, string>): Promise<Re
  * The background only (``dp-history-drop``), in turn with every connection change
  * (connection.ts ``historyDropped``), as cleared.ts's writes are.
  */
-export async function dropHistory(server: string, account: string, ids: readonly string[]): Promise<void> {
-  const key = historyKey(server, account);
+export async function dropHistory(server: string, correspondence: string, ids: readonly string[]): Promise<void> {
+  if (!correspondence) return;
+  const key = historyKey(server, correspondence);
   const kept = wellFormed((await chrome.storage.local.get(key))[key]);
   if (!kept) return;
   const gone = new Set(ids);

@@ -22,7 +22,21 @@ export interface Connection {
   server: string;
   tokenId: string;
   label: string;
+  /** The account's name, as shown (never what links its history: ``correspondence``). */
   account: string;
+  /**
+   * Which account of this DownloadPulse the connection is (its session's ``account.correspondence``,
+   * AUDIT-1.0.17 R2-1): what this browser's local history is kept and restored by (history.ts).
+   * Absent from a DownloadPulse that names none (older): such a connection keeps and restores none.
+   */
+  correspondence?: string;
+  /**
+   * Set when the same token's session answer named a correspondence other than the one held
+   * (``reconcileCorrespondence``: e.g. a backup from before correspondence restored there, which
+   * gives each account a new one while its tokens still work): the connection then keeps and
+   * restores no history, and learns none, until it is paired again (a new record).
+   */
+  correspondenceWithheld?: true;
   /** Plain HTTP to a server on the private network, chosen by the person on the warning screen. */
   plainHttp?: boolean;
 }
@@ -291,11 +305,22 @@ export async function mayConnect(server: string): Promise<boolean> {
  * A new or renewed connection to ``value.server``. A new one joins the end of the display order
  * with the name its host gives it, and is the default only if there is none (the first server).
  * A fourth server is refused (``too_many``): nothing is saved.
+ *
+ * Renewed as another account (AUDIT-1.0.17 R2-2: Add server for an address already saved, signed
+ * in as someone else), what this browser holds of the outgoing account is kept only as ITS
+ * history and leaves the connection, as a removal's does (``forget``), before the new token is
+ * kept: its listed downloads, cursors, notifications seen, queue order and cleared marks. A write
+ * still under way for the outgoing token finds the new one and writes nothing
+ * (``whileConnectedWith``). The same account renewed keeps all of it. "The same account" is
+ * only ever both correspondences equal: one DownloadPulse cannot vouch for (an older one names
+ * none), never a display name, is taken as another account.
  */
 export function saveConnection(value: Connection, browserToken: string): Promise<void> {
   return serialized(async () => {
     const all = await connections();
     if (!(value.server in all) && Object.keys(all).length >= MAX_SERVERS) throw new ServerError("too_many");
+    const outgoing = all[value.server];
+    if (outgoing && !sameAccount(outgoing, value)) await leave(outgoing, Object.keys(all).length);
     await setSecret(tokenSlot(value.server), browserToken);
     const stored = await chrome.storage.local.get([ORDER, NAMES, IDS, ACTIVE]);
     const order = displayOrder(Object.keys(all), stored[ORDER] as string[] | undefined);
@@ -314,6 +339,59 @@ export function saveConnection(value: Connection, browserToken: string): Promise
     await chrome.storage.local.set({[CONNECTIONS]: {...all, [value.server]: value}, [ORDER]: order, [NAMES]: names,
       [IDS]: ids, [NOTIFY]: notify, ...(chosen && all[chosen] ? {} : {[ACTIVE]: value.server})});
   });
+}
+
+/**
+ * ``server``'s account correspondence, reconciled with a session answer to ``browserToken``
+ * (AUDIT-1.0.17 R2-1): ``observed`` is what that answer established (``readSession``: ``null``
+ * when it names none, or names one without the capability or in another form). Only a
+ * successful answer is ever passed -- an unavailable one is no evidence of anything -- and only
+ * while the connection still holds that very token: an answer to a replaced connection changes
+ * nothing.
+ *   none held, one observed      learnt (saved by an earlier build, or from a DownloadPulse
+ *                                updated since);
+ *   the same                     nothing;
+ *   none observed                the held one is dropped: a DownloadPulse that no longer names
+ *                                it restores no history by a cached value (learnt again if it does);
+ *   another observed             never adopted: the held one is dropped and the connection
+ *                                withheld (``correspondenceWithheld``) until it is paired again.
+ * It is never a credential or a pairing proof: it only keys this browser's own history.
+ */
+export function reconcileCorrespondence(server: string, browserToken: string, observed: string | null): Promise<boolean> {
+  return whileConnectedWith(server, browserToken, async () => {
+    const all = await connections();
+    const saved = all[server];
+    if (!saved || saved.correspondenceWithheld || saved.correspondence === (observed ?? undefined)) return;
+    let next: Connection;
+    if (!observed) {
+      const {correspondence: _dropped, ...rest} = saved;
+      next = rest;
+    } else if (!saved.correspondence) {
+      next = {...saved, correspondence: observed};
+    } else {
+      const {correspondence: _dropped, ...rest} = saved;
+      next = {...rest, correspondenceWithheld: true};
+    }
+    await chrome.storage.local.set({[CONNECTIONS]: {...all, [server]: next}});
+  });
+}
+
+function sameAccount(a: Connection, b: Connection): boolean {
+  return Boolean(a.correspondence) && a.correspondence === b.correspondence;
+}
+
+/**
+ * ``outgoing``'s account leaves its connection (removed, or renewed as another account): what its
+ * list shows now stays, dormant, as that account's history (1.0.19, history.ts; read before its
+ * list and what was cleared go), and the rest of this browser session's state of it goes.
+ */
+async function leave(outgoing: Connection, servers: number): Promise<void> {
+  const target = outgoing.server;
+  await retainHistory(target, outgoing.correspondence, servers);
+  await chrome.storage.session.remove(SERVER_STATE.map((name) => stateKey(target, name)));
+  await forgetCleared(target);
+  const focus = (await chrome.storage.session.get("focusServer"))["focusServer"];
+  if (focus === target) await chrome.storage.session.remove(["focusJob", "focusServer"]);
 }
 
 /** What a DownloadPulse takes with a link: its session's capabilities. */
@@ -367,6 +445,7 @@ export async function capabilities(server: string, browserToken: string): Promis
       && typeof kept.trust === "boolean" && typeof kept.secured === "boolean") return kept;
   const session = await readSession(server, browserToken);
   await keepCapabilities(server, browserToken, session);
+  await reconcileCorrespondence(server, browserToken, session.account.correspondence);
   return {videoCookies: session.videoCookies, referrer: session.referrer, submissionIntent: session.submissionIntent,
     telemetry: session.telemetry, input: session.input, queueOrder: session.queueOrder,
     resourceNaming: session.resourceNaming, trust: session.trust, secured: session.secured};
@@ -439,11 +518,8 @@ async function forget(revoked: boolean, target: string): Promise<void> {
     await chrome.storage.local.remove(["appearance", ...(next ? [] : [ACTIVE])]);
     await chrome.storage.session.remove(["focusJob", "focusServer"]);
   }
-  // What its list shows now stays, dormant, for this server connected again with this account
-  // (1.0.19, history.ts): read before its list and what was cleared go.
-  await retainHistory(target, all[target].account, Object.keys(all).length);
-  await chrome.storage.session.remove(SERVER_STATE.map((name) => stateKey(target, name)));
-  await forgetCleared(target);
+  // What its list shows now stays, dormant, for this server connected again with this account.
+  await leave(all[target], Object.keys(all).length);
   // The last server gone: the popup says why (with others left, it shows them).
   const last = Object.keys(rest).length === 0;
   if (revoked && last) await chrome.storage.session.set({[PAIRING]: {state: "failed", failure: "unauthorized"} satisfies Pairing});
@@ -451,12 +527,12 @@ async function forget(revoked: boolean, target: string): Promise<void> {
 
 /**
  * Restored history rows removed from the list (history.ts ``dropHistory``): from the history they were
- * shown from -- ``server`` with ``account``, as the popup listed them -- in turn with every connection
- * change. Bound to that history, never to whatever is connected by the time it is written, so another
- * account's history (which may hold the same download IDs) is never touched.
+ * shown from -- ``server`` with ``correspondence``, as the popup listed them -- in turn with every
+ * connection change. Bound to that history, never to whatever is connected by the time it is written,
+ * so another account's history (which may hold the same download IDs) is never touched.
  */
-export function historyDropped(server: string, account: string, ids: readonly string[]): Promise<void> {
-  return serialized(() => dropHistory(server, account, ids));
+export function historyDropped(server: string, correspondence: string, ids: readonly string[]): Promise<void> {
+  return serialized(() => dropHistory(server, correspondence, ids));
 }
 
 // ── each server's browser notifications (1.0.17, EC09) ──────────────────

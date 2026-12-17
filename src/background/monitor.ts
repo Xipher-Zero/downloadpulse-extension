@@ -113,7 +113,7 @@ function notice(job: Job, before: Job | undefined): NotifyKind | null {
   return null;
 }
 
-async function notify(server: string, job: Job, kind: NotifyKind): Promise<void> {
+async function notify(server: string, browserToken: string, job: Job, kind: NotifyKind): Promise<void> {
   // Only the notifications the person keeps on for the server the download is on (WS-E4; each
   // server's own, EC09), where the browser has them. Off, nothing else changes: the download is
   // followed, listed and its toolbar mark drawn as before, and a choice made later raises
@@ -121,17 +121,23 @@ async function notify(server: string, job: Job, kind: NotifyKind): Promise<void>
   if (!chrome.notifications?.create) return;
   if (!(await notifications(server))[kind]) return;
   const seen = stateKey(server, "jobsNotified");
-  const notified = ((await chrome.storage.session.get(seen))[seen] as string[] | undefined) ?? [];
   const id = `dp:${job.id}:${kind}`;
-  if (notified.includes(id)) return;
-  await chrome.storage.session.set({[seen]: [...notified, id].slice(-300)});
   const key = kind === "completed" ? "notifyCompleted" : kind === "failed" ? "notifyFailed" : "notifyAttention";
   // With two or more servers, the notification names the one the download is on, and its ID
   // carries it (two servers may each have a job of the same ID) (WS-X1).
   const all = await servers();
   const named = all.length > 1 ? all.find((item) => item.server === server)?.name : undefined;
-  await chrome.notifications.create(named ? `${id}:${encodeURIComponent(server)}` : id, {type: "basic", iconUrl: "icons/icon-128.png",
-    title: named ? `${message("extName")} · ${named}` : message("extName"), message: message(key, [jobName(job)])});
+  // Only while still connected with the token this download was listed with (AUDIT-1.0.17 R2-2):
+  // a listing read before a disconnect, or before the connection was renewed as another account,
+  // neither notifies nor marks anything as seen for the connection there now.
+  await whileConnectedWith(server, browserToken, async () => {
+    const notified = ((await chrome.storage.session.get(seen))[seen] as string[] | undefined) ?? [];
+    if (notified.includes(id)) return;
+    await chrome.storage.session.set({[seen]: [...notified, id].slice(-300)});
+    await chrome.notifications.create(named ? `${id}:${encodeURIComponent(server)}` : id, {type: "basic",
+      iconUrl: "icons/icon-128.png", title: named ? `${message("extName")} · ${named}` : message("extName"),
+      message: message(key, [jobName(job)])});
+  });
 }
 
 /** Every saved connection that may be used is looked at; whether any could be. */
@@ -153,7 +159,7 @@ async function pollServer(server: string): Promise<boolean> {
       for (const job of listing.jobs) {
         const kind = notice(job, jobs[job.id]);
         // A job first seen already settled (an earlier session's) is listed quietly.
-        if (kind && (jobs[job.id] || unsettled(job) || cursor > 0)) await notify(server, job, kind);
+        if (kind && (jobs[job.id] || unsettled(job) || cursor > 0)) await notify(server, browserToken, job, kind);
         // A playlist sent from here, now waiting for its videos to be chosen (B3-3): its choice opens
         // once, as it starts waiting; after that its row opens it again.
         if (job.reason === "selection_required" && jobs[job.id]?.reason !== "selection_required") {

@@ -516,7 +516,14 @@ export interface Session {
   /** Whether this DownloadPulse takes where a sent link's resource was asked for, to name it (capabilities.resource_naming, 1.0.17). */
   resourceNaming: boolean;
   token: {id: string; label: string};
-  account: {display_name: string};
+  /**
+   * ``correspondence``: which account of this DownloadPulse the token is (capabilities
+   * .account_correspondence, 1.0.17; AUDIT-1.0.17 R2-1) -- an opaque value, the same across its
+   * renames and re-pairing, never another account's; ``null`` from a DownloadPulse that names none
+   * (older), or a value not of its form. Only ever the key of this browser's own local history
+   * (history.ts): never sent anywhere, and no credential.
+   */
+  account: {display_name: string; correspondence: string | null};
   /** The person's appearance, by palette ID (a current DownloadPulse; absent from an older one). */
   appearance?: unknown;
   /** Whether this DownloadPulse takes the links' cookies (its session's capabilities.cookies, for links). */
@@ -541,6 +548,9 @@ export interface Session {
   secured: boolean;
 }
 
+/** An account correspondence as DownloadPulse makes one: 128 random bits, base64url (auth.accounts). */
+const CORRESPONDENCE = /^[A-Za-z0-9_-]{22}$/;
+
 /** The server's own account of this token: how a pairing is verified (L19). */
 export async function readSession(origin: string, token: string): Promise<Session> {
   const response = await request(origin, "/api/browser/v1/session", {headers: {Authorization: `Bearer ${token}`}});
@@ -561,7 +571,11 @@ export async function readSession(origin: string, token: string): Promise<Sessio
   await rememberIdentity(origin, token, identity ? tokenId : null);
   const held = await everSecured(origin, token);
   return {token: {id: tokenId, label: String(token_["label"] ?? "")},
-    account: {display_name: String(account["display_name"] ?? "")}, appearance: body["appearance"],
+    account: {display_name: String(account["display_name"] ?? ""),
+      correspondence: Number(capabilities["account_correspondence"]) >= 1
+        && typeof account["correspondence"] === "string" && CORRESPONDENCE.test(account["correspondence"])
+        ? account["correspondence"] : null},
+    appearance: body["appearance"],
     // Only a DownloadPulse that says it takes the links' cookies (or referrer) is ever sent them:
     // an older one refuses a field it does not know. A sign-in goes to DownloadPulse on this
     // computer only over its secured connection (AC-01, D-T2/D-T8): never in the clear on loopback,

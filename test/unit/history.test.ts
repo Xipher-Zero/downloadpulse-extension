@@ -26,6 +26,7 @@ const area = () => {
   };
 };
 const local = area(), session = area();
+const created: string[] = [];
 const secrets = new Map<string, unknown>();
 const request = <T>(result: () => T) => {
   const value: {result?: T; onsuccess?: () => void} = {};
@@ -87,6 +88,8 @@ function deliver(message: unknown, url: string, tab?: {id: number}): Promise<unk
   i18n: {getMessage: (key: string) => key, getUILanguage: () => "en"},
   cookies: {getAll: async () => []},
   action: {setBadgeText: async () => undefined, setBadgeBackgroundColor: async () => undefined},
+  // The notifications raised (monitor.ts ``notify``), by ID.
+  notifications: {create: async (id: string) => void created.push(id), onClicked: event()},
 };
 
 await import("../../src/background/index");
@@ -96,7 +99,12 @@ const {historyKey, shownHistory} = await import("../../src/shared/history");
 const {listOrder} = await import("../../src/shared/list-order");
 
 const A = "http://127.0.0.1:9311", B = "https://dp.example.net", C = "https://c.example.net", D = "https://d.example.net";
-const saved = (server: string, account = "xz") => ({server, tokenId: "t", label: "Brave on Linux", account});
+// Each account's correspondence (its DownloadPulse's opaque value, AUDIT-1.0.17 R2-1); the names
+// shown are only names.
+const XZ = "xzCorrespondence0000a1", OTHER = "otherCorrespondence0b2";
+const WHO: Record<string, {account: string; correspondence: string}> = {
+  [XZ]: {account: "xz", correspondence: XZ}, [OTHER]: {account: "someone-else", correspondence: OTHER}};
+const saved = (server: string, who: string = XZ) => ({server, tokenId: "t", label: "Brave on Linux", ...WHO[who]!});
 const job = (id: string, cursor: number, phase = "completed", extra: Record<string, unknown> = {}) => ({
   id, cursor, submitted_at: `2026-12-1${cursor % 10}T10:00:00Z`, display_name: `${id}.bin`, name: `${id} title`,
   source: {url: `https://files.example/${id}?token=secret`}, phase, reason: phase === "processing" ? "downloading" : null,
@@ -120,11 +128,11 @@ test("removed and connected again with the same account: its rows come back, in 
   await markCleared([{server: A, id: "a5", cursor: 7}]);
   await forgetConnection(false, A);
   // Removed: nothing shown for it, its list and token gone; B untouched.
-  assert.deepEqual(await shownHistory({[B]: "xz"}), {});
+  assert.deepEqual(await shownHistory({[B]: XZ}), {});
   assert.equal(`jobs@${A}` in session.data, false);
   assert.equal(secrets.has(`token@${A}`), false);
   await saveConnection(saved(A), "dp_token-a2");
-  const shown = (await shownHistory({[A]: "xz"}))[A]!;
+  const shown = (await shownHistory({[A]: XZ}))[A]!;
   // Newest first, the cleared one and a handed-off playlist left out.
   assert.deepEqual(shown.map((row) => row.id), ["a2", "a3", "a1"]);
   // Only what history keeps: never the source (its link), the figures, or anything else.
@@ -136,17 +144,17 @@ test("another account at the same address, or no connection: nothing is shown, a
   await reset();
   listing(A, [job("a1", 3)]);
   await forgetConnection(false, A);
-  await saveConnection(saved(A, "someone-else"), "dp_token-other");
-  assert.deepEqual(await shownHistory({[A]: "someone-else"}), {});
-  assert.equal(historyKey(A, "xz") in local.data, true, "kept for the account it belongs to");
+  await saveConnection(saved(A, OTHER), "dp_token-other");
+  assert.deepEqual(await shownHistory({[A]: OTHER}), {});
+  assert.equal(historyKey(A, XZ) in local.data, true, "kept for the account it belongs to");
   // That account's connection removed in turn (H2: another instance is untouched), and the first
   // account connected again: its own rows, as they were.
   listing(A, [job("o1", 9)]);
   await forgetConnection(false, A);
-  assert.equal(historyKey(A, "someone-else") in local.data, true);
+  assert.equal(historyKey(A, OTHER) in local.data, true);
   await saveConnection(saved(A), "dp_token-again");
-  assert.deepEqual((await shownHistory({[A]: "xz"}))[A]!.map((row) => row.id), ["a1"]);
-  assert.deepEqual((await shownHistory({[A]: "someone-else"}))[A]!.map((row) => row.id), ["o1"]);
+  assert.deepEqual((await shownHistory({[A]: XZ}))[A]!.map((row) => row.id), ["a1"]);
+  assert.deepEqual((await shownHistory({[A]: OTHER}))[A]!.map((row) => row.id), ["o1"]);
   assert.deepEqual(await shownHistory({}), {});
 });
 
@@ -159,7 +167,7 @@ test("a revoked token's removal keeps it too; removed again before restoring, ea
   listing(A, [job("n1", 2, "completed", {submitted_at: "2026-12-19T10:00:00Z"})]);
   await forgetConnection(false, A);
   await saveConnection(saved(A), "dp_token-a3");
-  assert.deepEqual((await shownHistory({[A]: "xz"}))[A]!.map((row) => row.id), ["n1", "a1"]);
+  assert.deepEqual((await shownHistory({[A]: XZ}))[A]!.map((row) => row.id), ["n1", "a1"]);
 });
 
 test("Remove from list and Clear drop restored rows for good, through the background only", async () => {
@@ -168,16 +176,16 @@ test("Remove from list and Clear drop restored rows for good, through the backgr
   await forgetConnection(false, A);
   await saveConnection(saved(A), "dp_token-a2");
   // A web page cannot.
-  assert.equal(await deliver({type: "dp-history-drop", server: A, account: "xz", ids: ["a1"]}, "https://hostile.example/", {id: 3}), undefined);
-  assert.equal((await shownHistory({[A]: "xz"}))[A]!.length, 2);
+  assert.equal(await deliver({type: "dp-history-drop", server: A, correspondence: XZ, ids: ["a1"]}, "https://hostile.example/", {id: 3}), undefined);
+  assert.equal((await shownHistory({[A]: XZ}))[A]!.length, 2);
   // Malformed, or not naming the history it is from: refused.
-  assert.equal(await deliver({type: "dp-history-drop", server: A, account: "xz", ids: [1]}, POPUP), undefined);
+  assert.equal(await deliver({type: "dp-history-drop", server: A, correspondence: XZ, ids: [1]}, POPUP), undefined);
   assert.equal(await deliver({type: "dp-history-drop", server: A, ids: ["a1"]}, POPUP), undefined);
-  assert.equal((await shownHistory({[A]: "xz"}))[A]!.length, 2);
-  await deliver({type: "dp-history-drop", server: A, account: "xz", ids: ["a1"]}, POPUP);
-  assert.deepEqual((await shownHistory({[A]: "xz"}))[A]!.map((row) => row.id), ["a2"]);
-  await deliver({type: "dp-history-drop", server: A, account: "xz", ids: ["a2"]}, POPUP);
-  assert.equal(historyKey(A, "xz") in local.data, false, "nothing left: deleted");
+  assert.equal((await shownHistory({[A]: XZ}))[A]!.length, 2);
+  await deliver({type: "dp-history-drop", server: A, correspondence: XZ, ids: ["a1"]}, POPUP);
+  assert.deepEqual((await shownHistory({[A]: XZ}))[A]!.map((row) => row.id), ["a2"]);
+  await deliver({type: "dp-history-drop", server: A, correspondence: XZ, ids: ["a2"]}, POPUP);
+  assert.equal(historyKey(A, XZ) in local.data, false, "nothing left: deleted");
 });
 
 test("history is kept for at most three removed connections: the oldest removed goes first", async () => {
@@ -186,30 +194,30 @@ test("history is kept for at most three removed connections: the oldest removed 
   for (const [server, at] of [[A, 1], [B, 2], [C, 3]] as const) {
     listing(server, [job(`${server}-x`, 1)]);
     await forgetConnection(false, server);
-    (local.data[historyKey(server, "xz")] as {at: number}).at = at;
+    (local.data[historyKey(server, XZ)] as {at: number}).at = at;
   }
   await saveConnection(saved(D), "dp_token-d");
   listing(D, [job("d1", 1)]);
   await forgetConnection(false, D);
-  assert.deepEqual([A, B, C, D].map((server) => historyKey(server, "xz") in local.data), [false, true, true, true]);
+  assert.deepEqual([A, B, C, D].map((server) => historyKey(server, XZ) in local.data), [false, true, true, true]);
 });
 
 test("a Remove from list sent before the account changes acts on the history it was shown from, never the new account's", async () => {
   await reset();
   listing(A, [job("a1", 3), job("a2", 4)]);
   await forgetConnection(false, A);
-  await saveConnection(saved(A, "someone-else"), "dp_token-other");
+  await saveConnection(saved(A, OTHER), "dp_token-other");
   listing(A, [job("a1", 5)]);           // the same download ID in the other account's own list
   await forgetConnection(false, A);
   await saveConnection(saved(A), "dp_token-xz");
-  assert.deepEqual((await shownHistory({[A]: "xz"}))[A]!.map((row) => row.id), ["a2", "a1"]);
+  assert.deepEqual((await shownHistory({[A]: XZ}))[A]!.map((row) => row.id), ["a2", "a1"]);
   // The popup removes "a1" from xz's restored rows; before the background writes it, A is connected
   // again as the other account.
   await forgetConnection(false, A);
-  await saveConnection(saved(A, "someone-else"), "dp_token-other2");
-  await deliver({type: "dp-history-drop", server: A, account: "xz", ids: ["a1"]}, POPUP);
-  assert.deepEqual((await shownHistory({[A]: "someone-else"}))[A]!.map((row) => row.id), ["a1"], "the other account's untouched");
-  assert.deepEqual((local.data[historyKey(A, "xz")] as {rows: {id: string}[]}).rows.map((row) => row.id), ["a2"]);
+  await saveConnection(saved(A, OTHER), "dp_token-other2");
+  await deliver({type: "dp-history-drop", server: A, correspondence: XZ, ids: ["a1"]}, POPUP);
+  assert.deepEqual((await shownHistory({[A]: OTHER}))[A]!.map((row) => row.id), ["a1"], "the other account's untouched");
+  assert.deepEqual((local.data[historyKey(A, XZ)] as {rows: {id: string}[]}).rows.map((row) => row.id), ["a2"]);
 });
 
 test("kept in the order the list showed, DownloadPulse's queue order included, and restored in it", async () => {
@@ -221,7 +229,7 @@ test("kept in the order the list showed, DownloadPulse's queue order included, a
   await forgetConnection(false, A);
   assert.equal(`queueShown@${A}` in session.data, false, "noted only while connected");
   await saveConnection(saved(A), "dp_token-a2");
-  const kept = (await shownHistory({[A]: "xz"}))[A]!;
+  const kept = (await shownHistory({[A]: XZ}))[A]!;
   assert.deepEqual(kept.map((row) => row.id), ["a3", "a2", "a1"]);
   // Restored among another server's downloads (newest sent first), the kept order is never re-sorted,
   // and no queue places a restored row.
@@ -252,7 +260,7 @@ test("a queue answer that arrives after its connection was removed, or replaced,
       while (asked === before) await new Promise((resolve) => setTimeout(resolve, 1));
       await forgetConnection(false, A);
       if (replaced) {
-        await saveConnection(saved(A, "someone-else"), "dp_token-other");
+        await saveConnection(saved(A, OTHER), "dp_token-other");
         session.data[`queueShown@${A}`] = ["n1"];          // the new connection's own, as its popup was given
       }
       answer(["a2", "a1"]);
@@ -269,6 +277,230 @@ test("a queue answer that arrives after its connection was removed, or replaced,
     answer(["a2", "a1"]);
     await reply;
     assert.deepEqual(session.data[`queueShown@${A}`], ["a2", "a1"]);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+// ── AUDIT-1.0.17 R2-1 / R2-2: linked by correspondence, never by name ──────────────────
+
+const PAT1 = "pat1Correspondence0aaa", PAT2 = "pat2Correspondence0bbb";
+const pat = (server: string, correspondence: string | undefined) =>
+  ({server, tokenId: "t", label: "Brave on Linux", account: "Pat", ...(correspondence ? {correspondence} : {})});
+
+test("two accounts sharing one name: neither is ever shown the other's history", async () => {
+  await reset();
+  await saveConnection(pat(A, PAT1), "dp_token-pat1");
+  listing(A, [job("p1", 3)]);
+  await forgetConnection(false, A);
+  await saveConnection(pat(A, PAT2), "dp_token-pat2");
+  assert.deepEqual(await shownHistory({[A]: PAT2}), {}, "the same name, another account");
+  listing(A, [job("q1", 4)]);
+  await forgetConnection(false, A);
+  await saveConnection(pat(A, PAT1), "dp_token-pat1b");
+  assert.deepEqual((await shownHistory({[A]: PAT1}))[A]!.map((row) => row.id), ["p1"]);
+  // Renamed there, the same account: its own still (the name never links anything).
+  await forgetConnection(false, A);
+  await saveConnection({...pat(A, PAT2), account: "Patricia"}, "dp_token-pat2b");
+  assert.deepEqual((await shownHistory({[A]: PAT2}))[A]!.map((row) => row.id), ["q1"]);
+});
+
+test("a DownloadPulse naming no correspondence keeps and restores no history", async () => {
+  await reset();
+  await saveConnection(pat(A, undefined), "dp_token-old");
+  listing(A, [job("o1", 3)]);
+  await forgetConnection(false, A);
+  assert.deepEqual(Object.keys(local.data).filter((key) => key.includes("istory")), []);
+  await saveConnection(pat(A, undefined), "dp_token-old2");
+  assert.deepEqual(await shownHistory({[A]: ""}), {});
+});
+
+test("history kept by name before correspondence is never shown, and ages out with the bound", async () => {
+  await reset();
+  // As the earlier 1.0.19 candidate kept it: by the account's name.
+  local.data[`history@${A}#Pat`] = {server: A, account: "Pat", at: 1, rows: [job("legacy", 1)]};
+  await saveConnection(pat(A, PAT1), "dp_token-pat1");
+  assert.deepEqual(await shownHistory({[A]: PAT1}), {});
+  await saveConnection(saved(C), "dp_token-c");
+  for (const server of [B, C, A]) {
+    listing(server, [job(`${server}-x`, 1)]);
+    await forgetConnection(false, server);
+  }
+  assert.equal(`history@${A}#Pat` in local.data, false, "the oldest kept, so the first to go");
+  assert.deepEqual([B, C].map((server) => historyKey(server, XZ) in local.data), [true, true]);
+  assert.equal(historyKey(A, PAT1) in local.data, true);
+});
+
+test("Add server signed in as another account replaces the connection: the outgoing account's state goes with it", async () => {
+  await reset();
+  await saveConnection(pat(A, PAT1), "dp_token-pat1");
+  listing(A, [job("p1", 3), job("p2", 4, "processing")]);
+  session.data[`jobsCursor@${A}`] = 4;
+  session.data[`queueShown@${A}`] = ["p2"];
+  session.data[`jobsNotified@${A}`] = ["dp:p1:completed"];
+  await markCleared([{server: A, id: "p1", cursor: 3}]);
+  session.data["focusServer"] = A;
+  session.data["focusJob"] = "p2";
+  // No Disconnect first: the popup's Add server, for an address already saved (pairing.connected).
+  await saveConnection(pat(A, PAT2), "dp_token-pat2");
+  for (const name of ["jobs", "jobsCursor", "queueShown", "jobsNotified", "jobsCleared"]) {
+    assert.equal(`${name}@${A}` in session.data, false, `${name} of the outgoing account`);
+  }
+  assert.equal(Object.keys(local.data).some((key) => key.startsWith("cleared") && key.includes(A)), false);
+  assert.equal("focusServer" in session.data, false);
+  // The outgoing account's list kept as its own history only (less what it cleared), shown to no one else.
+  assert.deepEqual(await shownHistory({[A]: PAT2}), {});
+  assert.deepEqual((local.data[historyKey(A, PAT1)] as {rows: {id: string}[]}).rows.map((row) => row.id), ["p2"]);
+  // A write still under way for the outgoing token writes nothing now.
+  const {whileConnectedWith} = await import("../../src/shared/connection");
+  assert.equal(await whileConnectedWith(A, "dp_token-pat1", async () => {
+    session.data[`jobs@${A}`] = {stale: job("stale", 9)};
+  }), false);
+  assert.equal(`jobs@${A}` in session.data, false);
+});
+
+test("renewed as the same account, the connection keeps its state; unverifiable, it is taken as another", async () => {
+  await reset();
+  await saveConnection(pat(A, PAT1), "dp_token-pat1");
+  listing(A, [job("p1", 3)]);
+  await saveConnection({...pat(A, PAT1), account: "Pat renamed"}, "dp_token-pat1-renewed");
+  assert.deepEqual(Object.keys(session.data[`jobs@${A}`] as object), ["p1"]);
+  assert.equal(historyKey(A, PAT1) in local.data, false, "nothing left, so nothing kept as history");
+  // An older DownloadPulse cannot say whose the new token is: the outgoing state goes, never shown on.
+  await saveConnection(pat(A, undefined), "dp_token-old");
+  assert.equal(`jobs@${A}` in session.data, false);
+  await saveConnection(pat(A, undefined), "dp_token-old2");
+  assert.equal(`jobs@${A}` in session.data, false);
+});
+
+test("a connection saved without its correspondence learns it from its own token's session", async () => {
+  await reset();
+  const {reconcileCorrespondence, connections} = await import("../../src/shared/connection");
+  await saveConnection(pat(A, undefined), "dp_token-pat1");          // saved by an earlier build
+  assert.equal(await reconcileCorrespondence(A, "dp_token-stale", PAT2), false, "a replaced connection's answer: nothing");
+  assert.equal((await connections())[A]!.correspondence, undefined);
+  await reconcileCorrespondence(A, "dp_token-pat1", PAT1);
+  assert.equal((await connections())[A]!.correspondence, PAT1);
+  // Learnt, it is kept and restored by it.
+  listing(A, [job("p1", 3)]);
+  await forgetConnection(false, A);
+  await saveConnection(pat(A, PAT1), "dp_token-pat1b");
+  assert.deepEqual((await shownHistory({[A]: PAT1}))[A]!.map((row) => row.id), ["p1"]);
+});
+
+// The secondary Gate 9 review (2026-12-16): a backup restored there keeps the browser's token working
+// (services/backup.py scrubs trust only) while a backup from before correspondence gives its account a
+// new one; a DownloadPulse rolled back names none. Each session answer reconciles the held value,
+// through the connection's own session read (``capabilities``, as the popup's refresh does).
+test("the held correspondence follows what the same token's session answer establishes, never a cached or another one", async () => {
+  const {capabilities, connections} = await import("../../src/shared/connection");
+  const real = globalThis.fetch;
+  let answer: () => Response = () => new Response(null, {status: 503});
+  globalThis.fetch = (async (input: RequestInfo | URL) => new URL(String(input)).pathname === "/api/browser/v1/session"
+    ? answer() : new Response(null, {status: 404})) as typeof fetch;
+  const sessionAnswer = (correspondence?: string, capability = true) => () => Response.json({protocol: "downloadpulse.browser/1",
+    token: {id: "t", label: "L"}, account: {display_name: "Pat", ...(correspondence ? {correspondence} : {})},
+    capabilities: capability ? {account_correspondence: 1} : {}});
+  const read = async (token: string) => {
+    delete session.data[`capabilities@${B}`];               // asked again, as with nothing kept
+    return capabilities(B, token).then(() => true, () => false);
+  };
+  const held = async () => (await connections())[B]!;
+  const previous = async () => (await shownHistory({[B]: PAT1}))[B]?.map((row) => row.id);
+  try {
+    // The same value: nothing changes; history under it stays restorable.
+    await reset();
+    await saveConnection(pat(B, PAT1), "dp_token-1");
+    listing(B, [job("p1", 3)]);
+    await forgetConnection(false, B);
+    await saveConnection(pat(B, PAT1), "dp_token-2");
+    answer = sessionAnswer(PAT1);
+    assert.equal(await read("dp_token-2"), true);
+    assert.equal((await held()).correspondence, PAT1);
+    assert.deepEqual(await previous(), ["p1"]);
+    // Unavailable (a failure, then a refusal to read): no evidence of anything; unchanged.
+    answer = () => new Response(null, {status: 503});
+    assert.equal(await read("dp_token-2"), false);
+    assert.equal((await held()).correspondence, PAT1);
+    // Restored from a backup from before correspondence: the same token, another value. Never adopted:
+    // the held one dropped, the connection withheld -- no history shown, kept, or learnt -- until paired again.
+    answer = sessionAnswer(PAT2);
+    assert.equal(await read("dp_token-2"), true);
+    assert.deepEqual([(await held()).correspondence, (await held()).correspondenceWithheld], [undefined, true]);
+    assert.deepEqual(await shownHistory({[B]: (await held()).correspondence ?? ""}), {});
+    assert.equal(await read("dp_token-2"), true);
+    answer = sessionAnswer(PAT1);
+    assert.equal(await read("dp_token-2"), true);
+    assert.deepEqual([(await held()).correspondence, (await held()).correspondenceWithheld], [undefined, true], "withheld still");
+    listing(B, [job("w1", 4)]);
+    await forgetConnection(false, B);
+    assert.deepEqual((local.data[historyKey(B, PAT1)] as {rows: {id: string}[]}).rows.map((row) => row.id), ["p1"],
+      "nothing of the withheld connection is kept under any value");
+    // Paired again: a new record, its correspondence from that pairing.
+    await saveConnection(pat(B, PAT2), "dp_token-3");
+    assert.deepEqual([(await held()).correspondence, (await held()).correspondenceWithheld], [PAT2, undefined]);
+
+    // Rolled back to a DownloadPulse that names none (or names one without saying so): the cached
+    // value is dropped, so nothing is restored through it; named again, it is learnt again.
+    await reset();
+    await saveConnection(pat(B, PAT1), "dp_token-1");
+    listing(B, [job("p1", 3)]);
+    await forgetConnection(false, B);
+    await saveConnection(pat(B, PAT1), "dp_token-2");
+    for (const older of [sessionAnswer(undefined, false), sessionAnswer(PAT1, false), sessionAnswer("not-a-correspondence")]) {
+      await saveConnection(pat(B, PAT1), "dp_token-2");               // the same account renewed: held again
+      answer = older;
+      assert.equal(await read("dp_token-2"), true);
+      assert.equal((await held()).correspondence, undefined);
+      assert.equal((await held()).correspondenceWithheld, undefined);
+      assert.deepEqual(await shownHistory({[B]: (await held()).correspondence ?? ""}), {});
+    }
+    answer = sessionAnswer(PAT1);
+    assert.equal(await read("dp_token-2"), true);
+    assert.equal((await held()).correspondence, PAT1);
+    assert.deepEqual(await previous(), ["p1"]);
+    // An answer to a token the connection no longer holds changes nothing.
+    answer = sessionAnswer(PAT2);
+    assert.equal(await read("dp_token-old"), true);
+    assert.equal((await held()).correspondence, PAT1);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+test("a listing read before the connection was renewed as another account notifies nothing, and marks nothing seen", async () => {
+  // The monitor's own poll (monitor.ts ``pollServer``), its listing held until the renewal is done.
+  const {wake} = await import("../../src/background/monitor");
+  const real = globalThis.fetch;
+  let answer: () => void = () => undefined;
+  let asked = 0;
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    if (new URL(String(input)).pathname !== "/api/browser/v1/jobs") return new Response(null, {status: 404});
+    asked++;
+    await new Promise<void>((resolve) => { answer = resolve; });
+    return Response.json({jobs: [job("p1", 5)], next_cursor: 5, more: false});
+  }) as typeof fetch;
+  try {
+    for (const renewed of [true, false]) {
+      await reset();
+      await forgetConnection(false, A);                      // B alone: a server elsewhere notifies a finished download
+      await saveConnection(pat(B, PAT1), "dp_token-pat1");
+      listing(B, [job("p1", 3, "processing")]);
+      created.length = 0;
+      const before = asked;
+      wake();
+      while (asked === before) await new Promise((resolve) => setTimeout(resolve, 1));
+      if (renewed) await saveConnection(pat(B, PAT2), "dp_token-pat2");
+      answer();
+      for (let wait = 0; wait < 50 && !created.length; wait++) await new Promise((resolve) => setTimeout(resolve, 5));
+      if (renewed) {
+        assert.deepEqual(created, [], "nothing of the outgoing account's download is shown");
+        assert.equal(`jobsNotified@${B}` in session.data, false);
+      } else {
+        assert.deepEqual(created, ["dp:p1:completed"], "the same listing, still connected, notifies (the oracle discriminates)");
+      }
+      for (let wait = 0; wait < 20; wait++) await new Promise((resolve) => setTimeout(resolve, 5));
+    }
   } finally {
     globalThis.fetch = real;
   }

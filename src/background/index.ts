@@ -51,7 +51,7 @@ type Request =
   | {type: "dp-signin-open"; server: string; id: string} | {type: "dp-signin-get"; id: string}
   | {type: "dp-signin-answer"; id: string; answer: unknown}
   | {type: "dp-queue-get"; server: string} | {type: "dp-queue-move"; server: string; order: unknown[]; expected: unknown[]}
-  | {type: "dp-mark-cleared"; entries: unknown} | {type: "dp-history-drop"; server: unknown; account: unknown; ids: unknown};
+  | {type: "dp-mark-cleared"; entries: unknown} | {type: "dp-history-drop"; server: unknown; correspondence: unknown; ids: unknown};
 
 /** The server an extension page named (by origin, as the popup knows them), if it is a saved one; else the default. */
 async function named(server: unknown): Promise<string | null> {
@@ -319,9 +319,10 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
     case "dp-history-drop":
       // A restored history row's Remove from list, or Clear (history.ts): written here only.
       if (fromPage) return undefined;
-      if (typeof request.server !== "string" || typeof request.account !== "string" || !Array.isArray(request.ids)
+      if (typeof request.server !== "string" || typeof request.correspondence !== "string" || !Array.isArray(request.ids)
           || !request.ids.every((id) => typeof id === "string")) return undefined;
-      void historyDropped(request.server, request.account, request.ids as string[]).then(() => respond({}), () => respond({}));
+      void historyDropped(request.server, request.correspondence, request.ids as string[])
+        .then(() => respond({}), () => respond({}));
       return true;
     case "dp-control":
     case "dp-withdraw":

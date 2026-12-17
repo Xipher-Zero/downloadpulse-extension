@@ -94,3 +94,23 @@ test("a sign-in goes to DownloadPulse on this computer only over its secured con
     globalThis.fetch = real;
   }
 });
+
+// AUDIT-1.0.17 R2-1: the account's correspondence is taken only from a DownloadPulse that says it
+// names one, and only in its own form; else none (an older DownloadPulse: no history restored).
+test("an account correspondence is read only as DownloadPulse names one", async () => {
+  const real = globalThis.fetch;
+  const VALUE = "Ab0_-cdefghijklmnopqrs";
+  const session = (capability: boolean, correspondence: unknown) => async () => new Response(JSON.stringify({
+    protocol: "downloadpulse.browser/1", token: {id: "tok-1", label: "L"}, account: {display_name: "Una", correspondence},
+    capabilities: capability ? {account_correspondence: 1} : {}}), {status: 200});
+  try {
+    const cases: [boolean, unknown, string | null][] = [[true, VALUE, VALUE], [false, VALUE, null], [true, undefined, null],
+      [true, "Una", null], [true, VALUE + "x", null], [true, "Ab0/+cdefghijklmnopqrs", null], [true, 42, null]];
+    for (const [capability, given, expected] of cases) {
+      globalThis.fetch = session(capability, given);
+      assert.equal((await readSession("https://dp.example.com", "dp_t")).account.correspondence, expected, String(given));
+    }
+  } finally {
+    globalThis.fetch = real;
+  }
+});

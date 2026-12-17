@@ -396,7 +396,9 @@ async function connected(origin: string, browserToken: string, plainHttp: boolea
     // A DownloadPulse that says it proves its identity proves it now, before the connection is kept.
     await proveIdentity(origin, answer.token, true);
     await saveConnection({server: origin, tokenId: session.token.id, label: session.token.label,
-      account: session.account.display_name, ...(plainHttp ? {plainHttp: true} : {})}, answer.token);
+      account: session.account.display_name,
+      ...(session.account.correspondence ? {correspondence: session.account.correspondence} : {}),
+      ...(plainHttp ? {plainHttp: true} : {})}, answer.token);
     await keepCapabilities(origin, answer.token, session);
     // Its own appearance, its identity icon's (EC06): kept with this connection.
     await whileConnectedWith(origin, answer.token, () => saveServerAppearance(origin, session.appearance));
