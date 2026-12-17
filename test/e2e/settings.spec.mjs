@@ -113,6 +113,13 @@ test("Disconnect in the dropdown's settings goes back to the screen that connect
 });
 
 test("a listing in flight when this browser disconnects never brings the old identity's downloads back (operator, 2026-11-22)", async () => {
+  // A DownloadPulse 1.0.17, naming the account (AUDIT-1.0.17 R2-1): only then is a disconnected
+  // connection's list kept as history and restored for the same account. Learnt from the session
+  // read the popup's opening makes (one is learnt where none is held), before anything below.
+  dp.state.correspondence = "unaCorrespondence00001";
+  await popup.reload();
+  await expect.poll(() => popup.evaluate(async () => Object.values((await chrome.storage.local.get("connections")).connections ?? {})
+    .map((connection) => connection.correspondence)), {timeout: 15_000}).toEqual(["unaCorrespondence00001"]);
   dp.setJob("job_old", {id: "job_old", submitted_at: new Date().toISOString(), display_name: "old.bin", name: "old.bin",
     source: {kind: "links"}, phase: "processing", reason: "paused", actionability: "wait", paused_by: "client",
     progress: null, estimate: null});

@@ -237,7 +237,7 @@ test("found on this computer, a different DownloadPulse can be chosen instead", 
     const status = popup.locator(".dp-found__status");
     await expect(status).toHaveText("DownloadPulse found on this computer");
     expect(await status.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("solid");
-    await expect(popup.getByText("After choosing Connect, approve this browser in the DownloadPulse tab that opens.")).toBeVisible();
+    await expect(popup.getByText("After choosing Connect, approve this browser in DownloadPulse: in its window, or in the tab that opens.")).toBeVisible();
     const size = () => popup.evaluate(() => {
       const main = document.querySelector("main").getBoundingClientRect();
       const connect = document.querySelector("[data-action='connect-chosen']").getBoundingClientRect();
@@ -263,7 +263,7 @@ test("found on this computer, a different DownloadPulse can be chosen instead", 
     for (const example of await examples.all()) {
       expect(await example.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(217, 138, 0)");   // light: #d98a00
     }
-    await expect(popup.getByText("After choosing Connect, approve this browser in the DownloadPulse tab that opens.")).toBeHidden();
+    await expect(popup.getByText("After choosing Connect, approve this browser in DownloadPulse: in its window, or in the tab that opens.")).toBeHidden();
     // The panel not chosen takes no focus: Tab from the cards reaches the field only while Remote is chosen.
     await local_.click();
     expect(await size()).toEqual(asLocal);
