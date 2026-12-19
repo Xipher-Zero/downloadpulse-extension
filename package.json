@@ -25,6 +25,6 @@
     "@types/chrome": "0.3.7",
     "esbuild": "0.28.2",
     "typescript": "7.0.2",
-    "web-ext": "10.8.0"
+    "web-ext": "10.9.0"
   }
 }
