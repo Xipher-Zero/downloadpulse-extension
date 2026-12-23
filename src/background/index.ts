@@ -141,12 +141,14 @@ async function pageServers(): Promise<PageServer[]> {
   }));
 }
 
-async function frameState(sender: chrome.runtime.MessageSender):
-    Promise<{connected: boolean; hover: boolean; video: boolean; appearance: Appearance | null; servers: PageServer[]; zoom?: number}> {
+interface FrameState { connected: boolean; hover: boolean; video: boolean; appearance: Appearance | null; servers: PageServer[]; zoom?: number }
+const NOTHING_OFFERED: FrameState = {connected: false, hover: false, video: false, appearance: null, servers: []};
+
+async function frameState(sender: chrome.runtime.MessageSender): Promise<FrameState> {
   // A connection held by the gate (connection.ts connectionState) offers nothing on a page.
   // A page's buttons send to the default server, or one chosen from their ▾ list (WS-X1).
   const server = await defaultServer();
-  if (!server || !(await token(server))) return {connected: false, hover: false, video: false, appearance: null, servers: []};
+  if (!server || !(await token(server))) return NOTHING_OFFERED;
   const chosen = await settings();
   const off = isOffSite(sender.tab?.url ?? sender.url ?? "", chosen.offSites);
   // The person's theme, by palette ID (not a secret): what the page's surfaces are drawn in.
@@ -331,7 +333,8 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
       return true;
     case "dp-state":
       // A content script learns only whether it may offer anything: never a secret.
-      void frameState(sender).then(respond);
+      // Unable to say (its storage refused, say): nothing may be offered, answered rather than left open.
+      void frameState(sender).then(respond, () => respond(NOTHING_OFFERED));
       return true;
     case "dp-send":
       if (fromPage && typeof request.url === "string") void fromButton(sender, {kind: "link", url: request.url}, request.server, request.confirm === true);

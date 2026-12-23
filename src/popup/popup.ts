@@ -654,6 +654,8 @@ async function askLive(server: string): Promise<void> {
  * as wide as the widest it may show, "—" while it has none, and the estimate. Written into the one
  * element (the list's drawing and each live figure alike, B02): the text alone when the same parts
  * show, the parts anew when one appears or goes (a speed or an estimate becoming known or unknown).
+ * The estimate with the dot before it is one piece, which popup.css leaves out, whole, where the row
+ * has no room for it: nothing here measures the row.
  */
 function statusFigures(status: HTMLElement, job: Job, key: string, locale: string): void {
   const speed = unsettled(job) ? jobSpeedSlot(job, locale) : null;
@@ -666,17 +668,22 @@ function statusFigures(status: HTMLElement, job: Job, key: string, locale: strin
     if (eta && shown && shown.textContent !== eta) shown.textContent = eta;
     return;
   }
-  const parts: (Node | string)[] = [span("dp-job__status", message(key))];
+  const figures = span("dp-job__figures", "");
+  figures.append(span("dp-job__status", message(key)));
   if (speed) {
     const slot = document.createElement("span");
     slot.className = "dp-job__speed";
     slot.dataset["wide"] = speed.wide;
     slot.dataset["below"] = speed.below;
     slot.append(span("dp-job__speed-value", speed.text));
-    parts.push(" · ", slot);
+    figures.append(" · ", slot);
   }
-  if (eta) parts.push(" · ", span("dp-job__eta", eta));
-  status.replaceChildren(...parts);
+  status.replaceChildren(figures);
+  if (eta) {
+    const more = span("dp-job__more", " · ");
+    more.append(span("dp-job__eta", eta));
+    status.append(more);
+  }
   status.dataset["shape"] = shape;
 }
 

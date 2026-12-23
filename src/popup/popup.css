@@ -389,7 +389,13 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
 .dp-job--focus { border-color: var(--dp-accent-purple-bright); box-shadow: 0 0 0 1px var(--dp-accent-purple-bright); }
 .dp-job__name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .dp-job__line { display: flex; align-items: center; gap: 8px; min-height: 26px; min-width: 0; }
-.dp-job__state { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--dp-text-muted); }
+/* The state and the speed, then the estimate with its dot. Where they don't all fit beside the row's own
+   controls, the estimate goes to a second line of no height and is clipped there, dot and all: the row
+   keeps its state, its speed and its controls. Where even those have no room, they wrap: never cut. */
+.dp-job__state { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; overflow: clip;
+  font-size: 12px; color: var(--dp-text-muted); }
+.dp-job__state > * { min-width: 0; overflow-wrap: break-word; }
+.dp-job__more { block-size: 0; white-space: pre; }
 .dp-job__status { font-weight: 600; color: var(--dp-text-secondary); }
 .dp-job[data-tone="downloading"] .dp-job__status { color: var(--dp-state-success); }
 .dp-job[data-tone="queued"] .dp-job__status { color: var(--dp-state-active); }
@@ -401,8 +407,8 @@ body:not([data-standalone]) .dp-popup > [data-view="settings"] { flex: 0 1 auto;
    this language -- "99.99 MB/s" and "<1 KB/s" in its own words -- under the one it shows, at its
    end beside the estimate (as DownloadPulse's own row reserves its figure's width), so a changing
    figure, "—" or "<1 KB/s" never moves the estimate. */
-.dp-job__speed { display: inline-grid; font-variant-numeric: tabular-nums; }
-.dp-job__speed::before, .dp-job__speed::after, .dp-job__speed-value { grid-area: 1 / 1; white-space: nowrap; }
+.dp-job__speed { display: inline-grid; grid-template-columns: minmax(0, auto); max-inline-size: 100%; font-variant-numeric: tabular-nums; }
+.dp-job__speed::before, .dp-job__speed::after, .dp-job__speed-value { grid-area: 1 / 1; min-width: 0; }
 .dp-job__speed::before { content: attr(data-wide); visibility: hidden; }
 .dp-job__speed::after { content: attr(data-below); visibility: hidden; }
 .dp-job__speed-value { justify-self: end; }

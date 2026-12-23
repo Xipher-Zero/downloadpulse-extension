@@ -10,7 +10,7 @@ import {LOCAL_ARGS} from "../e2e/local.mjs";
 
 const EXT = resolve(process.env.DP_EXT_DIR || "dist/chromium");
 
-for (const [lang, folder, dir] of [["de", "de", "ltr"], ["ar", "ar", "rtl"], ["zh-CN", "zh_CN", "ltr"], ["pt-BR", "pt_BR", "ltr"]]) {
+for (const [lang, folder, dir] of [["de", "de", "ltr"], ["ar", "ar", "rtl"], ["zh-CN", "zh_CN", "ltr"], ["pt-BR", "pt_BR", "ltr"], ["bg", "bg", "ltr"]]) {
   test(`the popup in ${lang} @ci`, async () => {
     const profile = await mkdtemp(join(tmpdir(), "dp-ext-locale-"));
     const context = await chromium.launchPersistentContext(profile, {

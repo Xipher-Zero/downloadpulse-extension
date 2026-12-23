@@ -36,6 +36,10 @@ const TOAST_MS = 3500;
 const STILL_MS = 200;
 /** A selection made this soon after the person's own pointer or key input is theirs; later, the page's. */
 const INPUT_WINDOW_MS = 1000;
+/** How long the background has to say what may be offered: unanswered by then (a read of its
+ * storage that never ends, say; the browser itself ends the question of a worker it stops), nothing may be,
+ * and the question is over, so a later one can be asked. */
+const ANSWER_MS = 3_000;
 /** A server as the ▾ list shows it (WS-X1): an ID that means nothing outside the extension, never an address. */
 interface PageServer { id: string; name: string; reachable: boolean; isDefault: boolean }
 /** ``zoom``: the tab's zoom (1.0.15), to read the pointer's movement (screen pixels) in the page's pixels. */
@@ -46,7 +50,8 @@ let askedAt = 0;
 let asking: Promise<Offer> | null = null;
 
 /** What this frame may offer, as the background says (connected, and the person's settings for this site).
- * Kept for 5 s; once that has passed, every caller waits for the one fresh answer (never the expired one). */
+ * Kept for 5 s; once that has passed, every caller waits for the one fresh answer (never the expired one),
+ * and never longer than ``ANSWER_MS``: a refusal or no answer is kept for the 5 s too, as "nothing". */
 function mayOffer(): Promise<Offer> {
   if (offer !== null && Date.now() - askedAt < 5_000) return Promise.resolve(offer);
   asking ??= ask().finally(() => { asking = null; });
@@ -55,8 +60,11 @@ function mayOffer(): Promise<Offer> {
 
 async function ask(): Promise<Offer> {
   let fresh: Offer;
+  let deadline = 0;
   try {
-    const state = await chrome.runtime.sendMessage({type: "dp-state"}) as
+    // An answer after the deadline is nobody's: the race is over, and it changes nothing.
+    const state = await Promise.race([chrome.runtime.sendMessage({type: "dp-state"}),
+      new Promise<never>((_, over) => { deadline = window.setTimeout(() => over(new Error("unanswered")), ANSWER_MS); })]) as
       {hover?: boolean; video?: boolean; appearance?: unknown; servers?: unknown; zoom?: unknown} | undefined;
     const zoom = typeof state?.zoom === "number" && state.zoom >= 0.25 && state.zoom <= 5 ? state.zoom : 1;
     fresh = {hover: Boolean(state?.hover), video: Boolean(state?.video),
@@ -64,6 +72,8 @@ async function ask(): Promise<Offer> {
       servers: pageServers(state?.servers), zoom};
   } catch {
     fresh = {hover: false, video: false, colours: pageColours(null, prefersDark() ? "dark" : "light"), servers: [], zoom: 1};
+  } finally {
+    clearTimeout(deadline);
   }
   offer = fresh;
   askedAt = Date.now();
@@ -888,8 +898,10 @@ let hoverAt: DOMRect | null = null;               // ... and where it was when t
 let hideTimer = 0;
 
 /** A pointer position and the path it was dispatched along, captured during dispatch
- * (``composedPath()`` is empty once dispatch has finished). */
-interface Pointer { clientX: number; clientY: number; path: EventTarget[]; at: number }
+ * (``composedPath()`` is empty once dispatch has finished). ``page``: the page's address when the pointer
+ * was there (a single-page site changes it in place). */
+interface Pointer { clientX: number; clientY: number; path: EventTarget[]; at: number; page: string }
+const pageAddress = () => location.href.split("#")[0]!;
 
 function overHover(event: Pointer): boolean {
   return Boolean(hover && event.path.includes(hover.host));
@@ -1096,12 +1108,37 @@ function nearVideo(event: Pointer): boolean {
 
 // ── pointer tracking ───────────────────────────────────────────────────────
 
-let pending: Pointer | null = null;
+let pending: Pointer | null = null;   // where it is, for the next frame
+let waiting: Pointer | null = null;   // where it is, for the answer being waited for
+let tracking = false;
+/** How often the person has left the page (its window or tab): an answer asked for before then places nothing. */
+let departures = 0;
 
+/** Follows the pointer once it is known what may be offered: only its latest place, however many moves came
+ * while the answer was awaited, and only while the pointer is still there (``withdrawPointerSurfaces``). */
 async function track(event: Pointer): Promise<void> {
-  const may = await mayOffer();
-  if (!may.hover) withdraw(hover);
-  if (!may.video) withdraw(video);
+  waiting = event;
+  if (tracking) return;
+  tracking = true;
+  try {
+    const may = await mayOffer();
+    const latest = waiting;
+    waiting = null;
+    if (!may.hover) withdraw(hover);
+    if (!may.video) withdraw(video);
+    if (latest && current(latest)) follow(latest, may);
+  } finally {
+    tracking = false;
+  }
+}
+
+/** Whether what the pointer was on is still this page's: the same address, the element still in the page. */
+function current(event: Pointer): boolean {
+  const on = event.path[0];
+  return event.page === pageAddress() && (!(on instanceof Node) || on.isConnected);
+}
+
+function follow(event: Pointer, may: Offer): void {
   if (!may.hover && !may.video) return;
   if (overHover(event) || (video && event.path.includes(video.host))) return;
   // A selection's batch button is up: it is the one offer, no single link's beside it (operator, 2026-11-18).
@@ -1133,13 +1170,15 @@ document.addEventListener("pointermove", (event) => {
     pending = null;
     if (latest) void track(latest);
   });
-  pending = {clientX: event.clientX, clientY: event.clientY, path: event.composedPath(), at: performance.now()};
+  pending = {clientX: event.clientX, clientY: event.clientY, path: event.composedPath(), at: performance.now(),
+    page: pageAddress()};
 }, {passive: true, capture: true});
 
 // The icons follow the pointer; where it can no longer be followed -- the page
 // scrolls under them, the pointer leaves the page or enters a frame, the
 // window or tab goes away -- they go (operator, 2026-11-18).
 function withdrawPointerSurfaces(): void {
+  waiting = null;
   withdraw(hover);
   hoverRect = null;
   hoverAnchor = null;
@@ -1147,10 +1186,21 @@ function withdrawPointerSurfaces(): void {
   clearTimeout(hideTimer);
   hideTimer = 0;
 }
+/** The pointer is not on the page any more: not even its last place, not yet looked at, counts. */
+function pointerGone(): void {
+  pending = null;
+  withdrawPointerSurfaces();
+}
+/** The person left the page: everything goes, and what was still being asked places nothing. */
+function pageLeft(): void {
+  departures += 1;
+  pointerGone();
+  withdraw(batch);
+}
 addEventListener("scroll", withdrawPointerSurfaces, {passive: true, capture: true});
-document.addEventListener("pointerout", (event) => { if (!event.relatedTarget) withdrawPointerSurfaces(); }, {passive: true});
-addEventListener("blur", () => { withdrawPointerSurfaces(); withdraw(batch); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { withdrawPointerSurfaces(); withdraw(batch); } });
+document.addEventListener("pointerout", (event) => { if (!event.relatedTarget) pointerGone(); }, {passive: true});
+addEventListener("blur", pageLeft);
+document.addEventListener("visibilitychange", () => { if (document.hidden) pageLeft(); });
 
 // ── a selection of links (operator, 2026-11-18) ────────────────────────────
 // Selected text holding links gets a send button at its end, with their count:
@@ -1227,13 +1277,16 @@ function anySelection(): boolean {
  * page's script made on its own (1.0.8, WS-A3).
  */
 async function offerSelection(byPerson: boolean, cause: number | null = null): Promise<void> {
+  // Theirs is what is selected now, not what a page's script may have selected when the answer comes.
+  const theirs = byPerson ? selected()?.text ?? null : null;
+  const asked = departures;
   const may = await mayOffer();
   const found = may.hover ? selected() : null;
   const urls = found ? extractUrls(found.text) : [];
   const worth = urls.length >= 2 || urls.some((url) => /^magnet:\?/i.test(url) || isDownloadCandidate(url));
   if (!anySelection()) chosenText = "";
-  if (found && worth && byPerson) chosenText = found.text;
-  if (!found || !worth || found.text !== chosenText) {
+  if (found && worth && found.text === theirs) chosenText = found.text;
+  if (!found || !worth || found.text !== chosenText || asked !== departures) {
     withdraw(batch);
     return;
   }

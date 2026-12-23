@@ -1,0 +1,1328 @@
+{
+  "extName": {
+    "message": "DownloadPulse"
+  },
+  "extDescription": {
+    "message": "Изпращайте изтегляния от браузъра си към своя сървър DownloadPulse."
+  },
+  "actionTitle": {
+    "message": "DownloadPulse"
+  },
+  "popupNotConnected": {
+    "message": "Още не е свързан"
+  },
+  "optionsTitle": {
+    "message": "Настройки на разширението DownloadPulse"
+  },
+  "popupConnect": {
+    "message": "Свързване с DownloadPulse"
+  },
+  "popupProbing": {
+    "message": "Търсене на DownloadPulse…"
+  },
+  "popupNotFound": {
+    "message": "На този компютър не работи DownloadPulse. Стартирайте го и проверете отново или се свържете със сървър."
+  },
+  "popupLocalAlreadyConnected": {
+    "message": "DownloadPulse на този компютър вече е свързан ($NAME$). Вместо това се свържете със сървър.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "localhost"
+      }
+    }
+  },
+  "popupCheckAgain": {
+    "message": "Нова проверка"
+  },
+  "popupServerLabel": {
+    "message": "Адрес на сървъра"
+  },
+  "popupServerPlaceholder": {
+    "message": "downloadpulse.example.com"
+  },
+  "popupConnectServer": {
+    "message": "Свързване със сървъра"
+  },
+  "popupWaiting": {
+    "message": "В току-що отворения раздел на DownloadPulse изберете „Свързване“, за да добавите този браузър."
+  },
+  "popupCode": {
+    "message": "Код:"
+  },
+  "popupCodeHint": {
+    "message": "DownloadPulse показва същия код. Изберете „Свързване“ само ако кодовете съвпадат."
+  },
+  "popupCompareNumbers": {
+    "message": "Сравнете тези числа с числата в прозореца на DownloadPulse."
+  },
+  "popupNumbers": {
+    "message": "Числа:"
+  },
+  "popupNumbersHint": {
+    "message": "Изберете „Кодовете съвпадат“ само ако DownloadPulse показва същите тези числа. Ако се различават, изберете „Отказ“."
+  },
+  "popupCodesMatch": {
+    "message": "Кодовете съвпадат"
+  },
+  "popupApproveInWindow": {
+    "message": "Сега одобрете този браузър в прозореца на DownloadPulse."
+  },
+  "popupCancel": {
+    "message": "Отказ"
+  },
+  "popupConnected": {
+    "message": "Свързан"
+  },
+  "popupServer": {
+    "message": "Сървър"
+  },
+  "popupAccount": {
+    "message": "Акаунт"
+  },
+  "popupBrowser": {
+    "message": "Браузър"
+  },
+  "popupSecureOffer": {
+    "message": "Защитете тази връзка, за да се предават до DownloadPulse в шифрован вид данните за вход, бисквитките и връзките."
+  },
+  "popupSecureLost": {
+    "message": "DownloadPulse вече не разполага със защитата на тази връзка (например след възстановяване на резервно копие там), затова към него не се изпраща нищо, което би било шифровано: нито изтегляния, нито проверки на връзки, нито данни за вход. Защитете я отново."
+  },
+  "popupTrustInvalidHint": {
+    "message": "Този браузър не може да потвърди защитената си връзка с DownloadPulse, затова не изпраща нищо към него. Свържете се отново, за да създадете нова защитена връзка, след което премахнете старата в DownloadPulse от „Моят профил › Свързани браузъри“."
+  },
+  "popupSecureAction": {
+    "message": "Защитаване на връзката"
+  },
+  "popupSensitiveWithheld": {
+    "message": "Този браузър не изпраща данни за вход и бисквитки към този DownloadPulse. Актуализирайте DownloadPulse на този компютър или се свържете през HTTPS."
+  },
+  "failureUnreachable": {
+    "message": "Няма достъп до този сървър. Проверете адреса и дали DownloadPulse работи."
+  },
+  "failureCertificate": {
+    "message": "Не може да се осъществи защитена връзка с този сървър. Ако той използва собствен сертификат, отворете го в раздел, приемете сертификата и се свържете отново."
+  },
+  "failureNotDownloadPulse": {
+    "message": "На този адрес има отговор, но не от DownloadPulse."
+  },
+  "failureTooOld": {
+    "message": "Тази версия на DownloadPulse е твърде стара, за да свързва браузъри. Актуализирайте я, след което се свържете отново."
+  },
+  "failureDenied": {
+    "message": "Връзката е отхвърлена в DownloadPulse."
+  },
+  "failureExpired": {
+    "message": "Заявката за свързване изтече."
+  },
+  "failurePermission": {
+    "message": "Браузърът не разреши достъп до този сървър."
+  },
+  "failureUnauthorized": {
+    "message": "Връзката на този браузър е прекъсната в DownloadPulse."
+  },
+  "failureFailed": {
+    "message": "Възникна проблем при свързването."
+  },
+  "failureSetupIncomplete": {
+    "message": "Първо завършете настройката на DownloadPulse, след което се свържете отново."
+  },
+  "pairingClientName": {
+    "message": "$BROWSER$ на $SYSTEM$",
+    "placeholders": {
+      "browser": {
+        "content": "$1",
+        "example": "Firefox"
+      },
+      "system": {
+        "content": "$2",
+        "example": "Linux"
+      }
+    }
+  },
+  "menuSend": {
+    "message": "Изтегляне с DownloadPulse"
+  },
+  "hoverSend": {
+    "message": "Изтегляне с DownloadPulse"
+  },
+  "videoSend": {
+    "message": "Изтегляне на това видео с DownloadPulse"
+  },
+  "pageActionSend": {
+    "message": "Изтегляне на това видео с DownloadPulse"
+  },
+  "sendDone": {
+    "message": "Изпратено до DownloadPulse."
+  },
+  "sendDoneWithoutSignIn": {
+    "message": "Изпратено до DownloadPulse без данните ви за вход в този сайт."
+  },
+  "sendFailed": {
+    "message": "Изпращането до DownloadPulse не бе успешно."
+  },
+  "sendBlocked": {
+    "message": "Вместо DownloadPulse отговори нещо пред него, например страница за вход или прокси сървър."
+  },
+  "sendNotConnected": {
+    "message": "Този браузър не е свързан с DownloadPulse. Свържете го от бутона в лентата с инструменти."
+  },
+  "sendNothingFound": {
+    "message": "В избрания текст не е намерена връзка."
+  },
+  "sendLocalNetwork": {
+    "message": "Тази връзка е към локалната ви мрежа. Настройките „Връзки в локалната мрежа“ на DownloadPulse не я разрешават от браузър; вместо това я добавете чрез „Бързо добавяне“."
+  },
+  "sendCollectionItem": {
+    "message": "Тази връзка сочи към един елемент от колекция. Добавете я чрез „Бързо добавяне“ в DownloadPulse, за да изберете елемента или цялата колекция."
+  },
+  "sendTooMany": {
+    "message": "Този браузър има твърде много незавършени изтегляния в DownloadPulse. Опитайте отново, когато някои от тях завършат."
+  },
+  "sendTooLarge": {
+    "message": "Този файл е по-голям от допустимото за DownloadPulse."
+  },
+  "sendInvalid": {
+    "message": "DownloadPulse не може да изтегли тази връзка."
+  },
+  "sendNotSecured": {
+    "message": "Не е изпратено: тази връзка с DownloadPulse трябва да бъде защитена отново. Отворете менюто на разширението, за да я защитите."
+  },
+  "sendRefused": {
+    "message": "DownloadPulse отказа това изтегляне."
+  },
+  "sendUnavailable": {
+    "message": "В момента DownloadPulse не може да се свърже с този източник. Опитайте отново по-късно."
+  },
+  "sendNoSiteAccess": {
+    "message": "Браузърът вече не позволява на DownloadPulse да чете този сайт. Разрешете достъпа на DownloadPulse до сайта в настройките за разширения на браузъра."
+  },
+  "sendCaptureFailed": {
+    "message": "Този файл не можа да бъде получен от сайта."
+  },
+  "sendCaptureWebPage": {
+    "message": "Сайтът върна уеб страница вместо файла. Може да се наложи първо да влезете в него."
+  },
+  "listTitle": {
+    "message": "Изпратени изтегляния:"
+  },
+  "listEmpty": {
+    "message": "От този браузър още не е изпратено нищо."
+  },
+  "jobQueued": {
+    "message": "Изчаква"
+  },
+  "jobWorking": {
+    "message": "Подготовка"
+  },
+  "jobDownloading": {
+    "message": "Изтегляне"
+  },
+  "jobPausedHere": {
+    "message": "На пауза (от този браузър)"
+  },
+  "jobPausedServer": {
+    "message": "На пауза (в DownloadPulse)"
+  },
+  "jobPausedAdmin": {
+    "message": "На пауза (от администратор)"
+  },
+  "jobStoppedHere": {
+    "message": "Спряно (от този браузър)"
+  },
+  "jobStoppedServer": {
+    "message": "Спряно (в DownloadPulse)"
+  },
+  "jobStoppedAdmin": {
+    "message": "Спряно (от администратор)"
+  },
+  "jobNeedsAttention": {
+    "message": "Изисква внимание в DownloadPulse"
+  },
+  "jobDone": {
+    "message": "Готово"
+  },
+  "jobFailed": {
+    "message": "Неуспешно"
+  },
+  "jobRemoved": {
+    "message": "Премахнато"
+  },
+  "jobHistory": {
+    "message": "Изпратено преди повторното свързване; няма данни за състоянието"
+  },
+  "jobPause": {
+    "message": "Пауза"
+  },
+  "jobResume": {
+    "message": "Продължаване"
+  },
+  "jobRemove": {
+    "message": "Премахване"
+  },
+  "jobStop": {
+    "message": "Спиране"
+  },
+  "jobStopTooltip": {
+    "message": "Спиране на това изтегляне. То не може да бъде продължено, затова ще започне отначало"
+  },
+  "jobRestart": {
+    "message": "Рестартиране"
+  },
+  "jobRestartTooltip": {
+    "message": "Рестартиране на това изтегляне отначало; предишният му напредък е заличен"
+  },
+  "controlSharedInterest": {
+    "message": "Това изтегляне е нужно и за други заявки, затова не може да бъде поставено на пауза оттук."
+  },
+  "controlGloballyPaused": {
+    "message": "В момента всичко в DownloadPulse е на пауза."
+  },
+  "controlPausedElsewhere": {
+    "message": "Това изтегляне е поставено на пауза в DownloadPulse; продължете го оттам."
+  },
+  "controlSettled": {
+    "message": "Това изтегляне вече е приключило."
+  },
+  "controlFailed": {
+    "message": "Действието не бе успешно. Опитайте отново."
+  },
+  "notifyCompleted": {
+    "message": "Изтеглено: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "ubuntu.iso"
+      }
+    }
+  },
+  "notifyFailed": {
+    "message": "Неуспешно: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "ubuntu.iso"
+      }
+    }
+  },
+  "notifyAttention": {
+    "message": "Изисква внимание в DownloadPulse: $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "ubuntu.iso"
+      }
+    }
+  },
+  "popupOpenServer": {
+    "message": "Отваряне на DownloadPulse"
+  },
+  "optionsConnection": {
+    "message": "Връзка:"
+  },
+  "optionsNotConnected": {
+    "message": "Този браузър не е свързан с DownloadPulse. Свържете го от бутона в лентата с инструменти."
+  },
+  "optionsDisconnect": {
+    "message": "Прекъсване на връзката"
+  },
+  "optionsDisconnectHint": {
+    "message": "Прекъсването на връзката премахва този браузър от акаунта ви в DownloadPulse. Вече изпратените изтегляния се запазват."
+  },
+  "optionsDisconnected": {
+    "message": "Връзката е прекъсната. DownloadPulse вече не приема този браузър."
+  },
+  "optionsDisconnectedLocally": {
+    "message": "Връзката е прекъсната тук, но няма достъп до DownloadPulse. Използвайте „Прекъсване на връзката“ за този браузър в DownloadPulse от „Моят профил › Свързани браузъри“."
+  },
+  "optionsOnPages": {
+    "message": "На уеб страници"
+  },
+  "optionsHover": {
+    "message": "Показване на бутон за изтегляне до връзките за изтегляне"
+  },
+  "optionsVideo": {
+    "message": "Показване на бутон за изтегляне върху видеоплейърите"
+  },
+  "optionsOffSites": {
+    "message": "Сайтове без бутони за изтегляне"
+  },
+  "optionsOffSitesHint": {
+    "message": "На тези сайтове (и техните поддомейни) не се показват бутони за изтегляне. Щракването с десния бутон продължава да работи."
+  },
+  "optionsSiteLabel": {
+    "message": "Сайт за добавяне"
+  },
+  "optionsSitePlaceholder": {
+    "message": "example.com"
+  },
+  "optionsAddSite": {
+    "message": "Добавяне на сайт"
+  },
+  "optionsRemoveSite": {
+    "message": "Премахване"
+  },
+  "optionsNotifications": {
+    "message": "Известия"
+  },
+  "optionsNotifyEach": {
+    "message": "Изберете какви известия в браузъра да получавате от всеки DownloadPulse."
+  },
+  "optionsNotifyCompleted": {
+    "message": "Когато изтегляне завърши"
+  },
+  "optionsNotifyFailed": {
+    "message": "Когато изтегляне е неуспешно"
+  },
+  "optionsNotifyAttention": {
+    "message": "Когато изтегляне изисква внимание в DownloadPulse"
+  },
+  "popupSettings": {
+    "message": "Настройки"
+  },
+  "popupSiteOn": {
+    "message": "Бутони за изтегляне на $SITE$",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "popupFoundLocal": {
+    "message": "На този компютър е намерен DownloadPulse"
+  },
+  "popupChecking": {
+    "message": "Проверка на връзката…"
+  },
+  "popupUnreachable": {
+    "message": "Няма достъп до DownloadPulse"
+  },
+  "popupTrustInvalid": {
+    "message": "Защитената връзка не може да бъде потвърдена"
+  },
+  "popupConnectionDetails": {
+    "message": "Подробности за връзката"
+  },
+  "popupLocalInstance": {
+    "message": "Локално инсталиран екземпляр"
+  },
+  "popupBack": {
+    "message": "Назад"
+  },
+  "etaShort": {
+    "message": "Остава: $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1",
+        "example": "33:12"
+      }
+    }
+  },
+  "rateKb": {
+    "message": "$VALUE$ KB/s",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "12.34"
+      }
+    }
+  },
+  "rateMb": {
+    "message": "$VALUE$ MB/s",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "12.34"
+      }
+    }
+  },
+  "rateGb": {
+    "message": "$VALUE$ GB/s",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "0.15"
+      }
+    }
+  },
+  "rateTb": {
+    "message": "$VALUE$ TB/s",
+    "placeholders": {
+      "value": {
+        "content": "$1",
+        "example": "1.02"
+      }
+    }
+  },
+  "rateZero": {
+    "message": "0 KB/s"
+  },
+  "rateBelowOneKb": {
+    "message": "<1 KB/s"
+  },
+  "jobNamePendingSite": {
+    "message": "Изтегляне от $SITE$ (очаква се име)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNamePending": {
+    "message": "Изтегляне на медия (очаква се име)"
+  },
+  "jobNameUnavailableSite": {
+    "message": "Изтегляне от $SITE$ (няма налично име)",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "YouTube"
+      }
+    }
+  },
+  "jobNameUnavailable": {
+    "message": "Изтегляне на медия (няма налично име)"
+  },
+  "listClear": {
+    "message": "Изчистване на приключилите изтегляния"
+  },
+  "listRemove": {
+    "message": "Премахване от списъка"
+  },
+  "selectionSend": {
+    "message": "Изтегляне на избраните връзки с DownloadPulse"
+  },
+  "popupChooseInstance": {
+    "message": "С кой DownloadPulse да се осъществи връзка"
+  },
+  "choiceLocalTitle": {
+    "message": "Този компютър"
+  },
+  "choiceLocalHint": {
+    "message": "Свързване с DownloadPulse, който е инсталиран и работи тук."
+  },
+  "choiceRemoteTitle": {
+    "message": "Отдалечен сървър"
+  },
+  "choiceRemoteHint": {
+    "message": "Сървър DownloadPulse другаде във вашата мрежа или в интернет."
+  },
+  "popupConnectAction": {
+    "message": "Свързване"
+  },
+  "welcomeLead": {
+    "message": "Изпращайте изтегляния от браузъра си към DownloadPulse. DownloadPulse ги изтегля вместо вас – на този компютър или на сървър."
+  },
+  "welcomeHover": {
+    "message": "Когато посочите връзка за изтегляне, се появява бутон за изпращане."
+  },
+  "welcomeHighlight": {
+    "message": "Маркирайте няколко връзки и ги изпратете заедно."
+  },
+  "welcomeRightClick": {
+    "message": "Щракнете с десния бутон върху връзка, след което изберете „$MENU$“.",
+    "placeholders": {
+      "menu": {
+        "content": "$1",
+        "example": "Download with DownloadPulse"
+      }
+    }
+  },
+  "welcomeProgress": {
+    "message": "Следете напредъка тук и получавайте известие, когато изтеглянето е готово."
+  },
+  "welcomeConnectHint": {
+    "message": "Свържете този браузър с инсталация на DownloadPulse."
+  },
+  "connectTileTop": {
+    "message": "Свързване"
+  },
+  "connectTileBottom": {
+    "message": "с DownloadPulse"
+  },
+  "foundIntro": {
+    "message": "Изберете към кой DownloadPulse този браузър да изпраща изтеглянията си."
+  },
+  "localApproveHint": {
+    "message": "След като изберете „Свързване“, одобрете този браузър в DownloadPulse: в неговия прозорец или в раздела, който се отваря."
+  },
+  "remoteAddressHint": {
+    "message": "Въведете адреса на своя сървър DownloadPulse така, както го отваряте в браузъра, например $HOST$ или $LAN$.",
+    "placeholders": {
+      "host": {
+        "content": "$1",
+        "example": "downloadpulse.example.com"
+      },
+      "lan": {
+        "content": "$2",
+        "example": "192.168.1.20:8095"
+      }
+    }
+  },
+  "optionsInPage": {
+    "message": "Показване на бутон за изтегляне на уеб страниците"
+  },
+  "popupConnectAgain": {
+    "message": "Повторно свързване"
+  },
+  "discloseLead": {
+    "message": "Преди да се свържете, вижте какво получава DownloadPulse от този браузър."
+  },
+  "discloseLinks": {
+    "message": "Връзките, които изпращате. Когато връзка сочи към файл, който указва на DownloadPulse какво да изтегли (например .torrent, .nzb или Metalink файл), този браузър изтегля файла, като използва данните ви за вход в съответния сайт, и изпраща самия файл; бисквитките на сайта никога не се изпращат."
+  },
+  "discloseVideo": {
+    "message": "При видео – адресът на неговия плейър и, освен ако не изключите това в „Настройки“, данните ви за вход в този сайт (бисквитките му за този адрес), за да може DownloadPulse да изтегли това, което вие можете да гледате. DownloadPulse ги пази само в паметта, докато изтеглянето приключи."
+  },
+  "disclosePolling": {
+    "message": "Докато има активни изтегляния, този браузър проверява напредъка им във вашия DownloadPulse."
+  },
+  "discloseStays": {
+    "message": "DownloadPulse записва всяко изтегляне като изпратено от този браузър. Ключът за връзката и настройките ви остават в този браузър. Нищо не се изпраща другаде."
+  },
+  "discloseDeviceName": {
+    "message": "Именуване на тази връзка според браузъра и системата (напр. „Brave на Linux“)"
+  },
+  "privacyPolicy": {
+    "message": "Политика за поверителност"
+  },
+  "discloseAgree": {
+    "message": "Приемане и продължаване"
+  },
+  "pairingClientGeneric": {
+    "message": "Браузър"
+  },
+  "insecureTitle": {
+    "message": "Свързване без шифроване?"
+  },
+  "insecureText": {
+    "message": "$ADDRESS$ не използва HTTPS. Ключът за връзката на този браузър и изтеглянията, които изпращате, ще преминават през мрежата ви нешифровани. Продължете само в мрежа, на която имате доверие.",
+    "placeholders": {
+      "address": {
+        "content": "$1",
+        "example": "http://192.168.1.20:8095"
+      }
+    }
+  },
+  "insecureSharedRange": {
+    "message": "Tailscale използва адреси от 100.64 до 100.127, но някои интернет доставчици също ги използват за мрежи, споделени с други техни клиенти. Продължете само ако това е вашата собствена мрежа на Tailscale."
+  },
+  "insecureContinue": {
+    "message": "Свързване без шифроване"
+  },
+  "failureHttpsOnly": {
+    "message": "Няма достъп до този сървър през HTTPS. Ако той не използва HTTPS, въведете адреса му с http:// в началото, за да се свържете без шифроване."
+  },
+  "failureInsecureRefused": {
+    "message": "Този сървър трябва да използва HTTPS. Обикновен HTTP е разрешен само в собствената ви мрежа."
+  },
+  "sendCaptureRedirect": {
+    "message": "Този сайт пренасочва връзката си за изтегляне, затова файлът не може да бъде изтеглен безопасно оттук. Вместо това добавете връзката чрез „Бързо добавяне“ в DownloadPulse."
+  },
+  "sendCaptureInsecure": {
+    "message": "Тази връзка използва обикновен HTTP извън вашата мрежа, затова файлът не се изтегля с данните ви за вход. Вместо това добавете връзката чрез „Бързо добавяне“ в DownloadPulse."
+  },
+  "failureBlocked": {
+    "message": "Вместо DownloadPulse отговори нещо пред него, например страница за вход или прокси сървър. Осигурете на разширението пряк достъп до DownloadPulse, след което се свържете отново."
+  },
+  "sendSelectionCapped": {
+    "message": "Изпратени са първите 100 връзки. Добавете останалите чрез „Бързо добавяне“ в DownloadPulse."
+  },
+  "sendPageLimit": {
+    "message": "Твърде много изпращания от тази страница за кратко време. Изчакайте малко и опитайте отново."
+  },
+  "confirmTitle": {
+    "message": "Изпращане до DownloadPulse?"
+  },
+  "confirmHint": {
+    "message": "На страница е натиснат бутон на DownloadPulse. Проверете какво ще бъде изпратено, след което изберете „Изпращане“."
+  },
+  "confirmFrom": {
+    "message": "Сайт: $SITE$",
+    "placeholders": {
+      "site": {
+        "content": "$1",
+        "example": "example.com"
+      }
+    }
+  },
+  "confirmLinks": {
+    "message": "Връзки: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "confirmSend": {
+    "message": "Изпращане"
+  },
+  "quickAddTitle": {
+    "message": "Бързо добавяне"
+  },
+  "quickAddPlaceholder": {
+    "message": "Поставете връзка или magnet"
+  },
+  "quickAddButton": {
+    "message": "Добавяне"
+  },
+  "quickAddDone": {
+    "message": "Добавено в DownloadPulse"
+  },
+  "quickAddNothing": {
+    "message": "Няма намерена връзка или magnet"
+  },
+  "optionsVideoCookies": {
+    "message": "Изпращане на данните ми за вход в сайта (неговите бисквитки) с видеоклиповете и изтеглянията от браузъра, за да могат да се изтеглят видеоклипове само за членове или с възрастово ограничение, както и файлове, достъпни след вход"
+  },
+  "discloseDownloads": {
+    "message": "Ако включите изпращането на изтеглянията от браузъра: адресът на всяко изтегляне, страницата, от която е започнато, и данните ви за вход в този сайт (бисквитките му за този адрес), за да може DownloadPulse да го изтегли така, както би го изтеглил този браузър. DownloadPulse ги пази само в паметта, докато изтеглянето приключи."
+  },
+  "discloseSignIn": {
+    "message": "Ако изтегляне изисква да влезете, това, което въведете в прозореца за вход, отворен от този браузър, се изпраща до DownloadPulse само за това изтегляне. DownloadPulse го пази само в паметта и само докато изтеглянето приключи или бъде премахнато."
+  },
+  "discloseSecured": {
+    "message": "При DownloadPulse на този компютър защитавате връзката, като проверите дали и на двете места се показват едни и същи три числа. След това изтеглянията, връзките и данните за вход, които този браузър изпраща, се шифроват само за този DownloadPulse. Данни за вход и бисквитки на сайтове никога не се изпращат до DownloadPulse на този компютър, който не може да защити връзката."
+  },
+  "captureOfferTitle": {
+    "message": "Изпращане на изтеглянията до DownloadPulse?"
+  },
+  "captureOfferText": {
+    "message": "Файловете, които този браузър започва да изтегля, могат вместо това да се изпращат до DownloadPulse заедно със страницата, от която идват, и данните ви за вход в техния сайт. Браузърът поставя всяко изтегляне на пауза и го продължава, ако DownloadPulse не може да го поеме или да го завърши; изтегляне, което браузърът не може да постави на пауза, се отменя веднага щом DownloadPulse го поеме. Можете да промените това по всяко време в „Настройки“."
+  },
+  "captureOfferYes": {
+    "message": "Изпращане до DownloadPulse"
+  },
+  "captureOfferNo": {
+    "message": "Не сега"
+  },
+  "captureToggle": {
+    "message": "Изпращане на изтеглянията от браузъра до DownloadPulse"
+  },
+  "optionsDownloads": {
+    "message": "Изтегляния от браузъра"
+  },
+  "optionsDownloadsHint": {
+    "message": "Ако DownloadPulse не може да поеме изтегляне, браузърът продължава да го изтегля. И в двата случая можете сами да изпращате връзки."
+  },
+  "optionsDownloadsDenied": {
+    "message": "Браузърът не разреши това, затова изтеглянията остават в браузъра."
+  },
+  "optionsDownloadsUnavailable": {
+    "message": "Този браузър не позволява на разширенията да поемат изтеглянията му, затова те остават в браузъра. Все пак можете сами да изпращате връзки."
+  },
+  "optionsMinSize": {
+    "message": "Файловете, по-малки от този размер (MB), се оставят на браузъра"
+  },
+  "optionsSkipTypes": {
+    "message": "Тези типове файлове винаги се оставят на браузъра"
+  },
+  "optionsSkipTypesPlaceholder": {
+    "message": "pdf, jpg, png"
+  },
+  "captureDone": {
+    "message": "Изтеглянето е изпратено до DownloadPulse."
+  },
+  "captureDoneWithoutSignIn": {
+    "message": "Изтеглянето е изпратено до DownloadPulse без данните ви за вход в този сайт, затова браузърът ви също го изтегля."
+  },
+  "captureKeptInBrowser": {
+    "message": "DownloadPulse не можа да поеме това изтегляне, затова то остана в браузъра."
+  },
+  "captureResumedInBrowser": {
+    "message": "DownloadPulse не можа да завърши това изтегляне, затова браузърът го продължи."
+  },
+  "captureResumedNoProgress": {
+    "message": "Известно време DownloadPulse нямаше напредък по това изтегляне, затова браузърът го продължи."
+  },
+  "popupSomeConnected": {
+    "message": "Свързани: $CONNECTED$ от $TOTAL$",
+    "placeholders": {
+      "connected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "3"
+      }
+    }
+  },
+  "serverUnreachable": {
+    "message": "Няма достъп"
+  },
+  "serverTrustInvalid": {
+    "message": "Непотвърдено"
+  },
+  "addServer": {
+    "message": "Свързване с още един DownloadPulse"
+  },
+  "addServerLimit": {
+    "message": "До 3 сървъра"
+  },
+  "failureTooMany": {
+    "message": "Този браузър вече е свързан с 3 сървъра DownloadPulse, което е максимумът. Първо прекъснете връзката с един от тях в „Настройки“."
+  },
+  "failureTrustFailed": {
+    "message": "Защитената връзка не можа да бъде установена. Ако числата не са съвпадали, възможно е между двете страни да има друга програма. Свържете се отново."
+  },
+  "failureNotSecured": {
+    "message": "Тази връзка не можа да докаже, че е защитена. Защитете я отново в менюто на разширението."
+  },
+  "optionsConnections": {
+    "message": "Връзки:"
+  },
+  "disconnectServer": {
+    "message": "Прекъсване на връзката с $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    }
+  },
+  "dialogDisconnectTitle": {
+    "message": "Да се прекъсне ли връзката с $NAME$?",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    }
+  },
+  "dialogDisconnectAccount": {
+    "message": "Този браузър ще бъде премахнат от акаунта $ACCOUNT$ на $ADDRESS$.",
+    "placeholders": {
+      "account": {
+        "content": "$1",
+        "example": "xz"
+      },
+      "address": {
+        "content": "$2",
+        "example": "seed.example.net"
+      }
+    }
+  },
+  "dialogDisconnectAfter": {
+    "message": "Вече изпратените изтегляния продължават там. $NAME$ вече няма да се предлага на страниците и в контекстното меню. За да го използвате отново, ще трябва да го свържете отново.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    }
+  },
+  "dialogDefaultNote": {
+    "message": "$NAME$ е сървърът ви по подразбиране.\n$NEXT$ ще стане сървърът ви по подразбиране.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      },
+      "next": {
+        "content": "$2",
+        "example": "Home"
+      }
+    }
+  },
+  "dialogDisconnecting": {
+    "message": "Прекъсване на връзката…"
+  },
+  "dialogUnreachableTitle": {
+    "message": "Няма достъп до $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    }
+  },
+  "dialogUnreachableAccount": {
+    "message": "Този браузър не можа да бъде премахнат от акаунта $ACCOUNT$ на $ADDRESS$.",
+    "placeholders": {
+      "account": {
+        "content": "$1",
+        "example": "xz"
+      },
+      "address": {
+        "content": "$2",
+        "example": "seed.example.net"
+      }
+    }
+  },
+  "dialogUnreachableAnyway": {
+    "message": "Въпреки това можете да премахнете $NAME$ от този браузър. Браузърът ще остане в списъка на сървъра, докато не го премахнете там от „Моят профил › Свързани браузъри“.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    }
+  },
+  "dialogRemoveAnyway": {
+    "message": "Премахване въпреки това"
+  },
+  "dialogStopTitle": {
+    "message": "Спиране на това изтегляне?"
+  },
+  "dialogStopMessage": {
+    "message": "Това изтегляне не може да бъде продължено. Спирането му ще заличи текущия му напредък. Можете да го стартирате отново, но то ще започне отначало."
+  },
+  "dialogStopConfirm": {
+    "message": "Спиране на изтеглянето"
+  },
+  "noteDisconnectedFrom": {
+    "message": "Връзката с $NAME$ е прекъсната. Сървърът вече не приема този браузър.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    }
+  },
+  "noteRemovedLocally": {
+    "message": "Премахнато от този браузър. Браузърът все още е в списъка на $NAME$.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    }
+  },
+  "noteNewDefault": {
+    "message": "$NAME$ вече е сървърът ви по подразбиране.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Home"
+      }
+    }
+  },
+  "serverMakeDefault": {
+    "message": "Задаване по подразбиране"
+  },
+  "serverDefault": {
+    "message": "По подразбиране"
+  },
+  "serverRename": {
+    "message": "Преименуване на $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    }
+  },
+  "serverNameLabel": {
+    "message": "Име на сървъра"
+  },
+  "serverNameBlank": {
+    "message": "Въведете име."
+  },
+  "serverNameTaken": {
+    "message": "Друг сървър вече има това име."
+  },
+  "serverMoveLabel": {
+    "message": "Преместване на $NAME$. Плъзнете или натиснете Alt+стрелка нагоре или Alt+стрелка надолу.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    }
+  },
+  "serverMoved": {
+    "message": "Сървърът $NAME$ е преместен на позиция $POSITION$ от $TOTAL$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    }
+  },
+  "sendDoneTo": {
+    "message": "Изпратено до $NAME$.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    }
+  },
+  "quickAddDoneTo": {
+    "message": "Добавено в $NAME$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    }
+  },
+  "quickAddChoose": {
+    "message": "Добавяне в друг сървър"
+  },
+  "openChoose": {
+    "message": "Изберете кой DownloadPulse да се отвори"
+  },
+  "captureToggleNamed": {
+    "message": "Изпращане на изтеглянията от браузъра до DownloadPulse ($NAME$)",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Home"
+      }
+    }
+  },
+  "pageChooseServer": {
+    "message": "Изпращане до друг DownloadPulse"
+  },
+  "sendServerGone": {
+    "message": "Този DownloadPulse вече не е свързан с този браузър."
+  },
+  "confirmSentTo": {
+    "message": "Изпращане до:",
+    "description": "Confirmation windows (before anything is sent), with two or more servers: the label before the logo and short name of the server the links will be sent to, e.g. 'Send to: [logo] Seedbox'. An instruction/destination label, not a past 'sent'."
+  },
+  "menuServerDefault": {
+    "message": "$NAME$ (по подразбиране)",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Home"
+      }
+    }
+  },
+  "intentTitle": {
+    "message": "Изберете начин на добавяне"
+  },
+  "intentAdd": {
+    "message": "Добавяне на изтегляния"
+  },
+  "intentVideoInPlaylist": {
+    "message": "Тази връзка отваря видео, което е част от плейлист."
+  },
+  "intentPlaylist": {
+    "message": "Тази връзка е плейлист."
+  },
+  "intentScopeLabel": {
+    "message": "Какво да се изтегли"
+  },
+  "intentSingleVideo": {
+    "message": "Едно видео"
+  },
+  "intentSingleVideoHint": {
+    "message": "Изтегляне само на видеото, което тази връзка отваря."
+  },
+  "intentEntirePlaylist": {
+    "message": "Целият плейлист"
+  },
+  "intentEntirePlaylistHint": {
+    "message": "Изберете от видеоклиповете в плейлиста."
+  },
+  "intentGroupingPlaylist": {
+    "message": "Изберете как да се изтеглят видеоклиповете от плейлиста."
+  },
+  "intentGroupingLabel": {
+    "message": "Начин на групиране"
+  },
+  "intentGrouped": {
+    "message": "Групиран трансфер"
+  },
+  "intentGroupedHint": {
+    "message": "Изтегляне заедно като един трансфер."
+  },
+  "intentIndividual": {
+    "message": "Отделни трансфери"
+  },
+  "intentIndividualHint": {
+    "message": "Създаване на отделен трансфер за всеки елемент."
+  },
+  "intentIndividualHintVideo": {
+    "message": "Създаване на отделен трансфер за всяко видео."
+  },
+  "intentMembers": {
+    "message": "Елементи: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "sendCancelled": {
+    "message": "Нищо не е изпратено."
+  },
+  "sendSomeFailed": {
+    "message": "Някои изтегляния не можаха да бъдат изпратени до DownloadPulse."
+  },
+  "jobChoosing": {
+    "message": "Изчаква да изберете видеоклипове",
+    "description": "A download's state in the popup list: a playlist sent from this browser waits for the person to choose which of its videos to download (DownloadPulse holds it at its Select entries)."
+  },
+  "jobChoose": {
+    "message": "Избор на видеоклипове",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to choose the playlist's videos."
+  },
+  "chooseTitle": {
+    "message": "Избор на елементи",
+    "description": "The window for choosing a playlist's videos: its title (DownloadPulse's own Select entries dialog title)."
+  },
+  "chooseSelectAll": {
+    "message": "Избиране на всички",
+    "description": "That window: button that selects every video."
+  },
+  "chooseDeselectAll": {
+    "message": "Отмяна на избора на всички",
+    "description": "That window: button that deselects every video."
+  },
+  "chooseCount": {
+    "message": "Избрани елементи: $SELECTED$ от $TOTAL$",
+    "description": "That window: how many videos are selected, of how many.",
+    "placeholders": {
+      "selected": {
+        "content": "$1",
+        "example": "2"
+      },
+      "total": {
+        "content": "$2",
+        "example": "7"
+      }
+    }
+  },
+  "chooseHint": {
+    "message": "Изтеглят се само избраните видеоклипове. Нищо не се изтегля, докато не потвърдите.",
+    "description": "That window: note under the list of videos."
+  },
+  "chooseTruncated": {
+    "message": "Показани са само първите $COUNT$ видеоклипа от този плейлист.",
+    "description": "That window: the playlist is longer than the list; only this many of its first videos are shown and can be chosen.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "50"
+      }
+    }
+  },
+  "chooseElsewhere": {
+    "message": "Изберете видеоклиповете от този плейлист в DownloadPulse.",
+    "description": "That window, instead of its controls: this browser may not make this choice (someone else also needs the download, or the account may not choose files), so the person chooses in the DownloadPulse app."
+  },
+  "chooseGone": {
+    "message": "Този избор вече не се очаква.",
+    "description": "The choice was already made (here or in DownloadPulse), or the download was removed: nothing is waiting to be chosen."
+  },
+  "chooseLimit": {
+    "message": "Този браузър има твърде много незавършени изтегляния. Изберете по-малко видеоклипове или опитайте отново по-късно.",
+    "description": "Error in that window: DownloadPulse refused because this browser has too many unfinished downloads."
+  },
+  "chooseFailed": {
+    "message": "Изборът ви не можа да бъде изпратен. Опитайте отново.",
+    "description": "Error in that window: the choice could not be sent; try again."
+  },
+  "chooseCancelTransfer": {
+    "message": "Отмяна на трансфера",
+    "description": "That window's footer button: cancel (remove) the whole download."
+  },
+  "chooseClose": {
+    "message": "Затваряне",
+    "description": "That window's footer button: close the window without choosing (the download keeps waiting)."
+  },
+  "chooseConfirm": {
+    "message": "Потвърждаване",
+    "description": "That window's footer button: download the selected videos."
+  },
+  "signinTitle": {
+    "message": "Изисква се удостоверяване",
+    "description": "The sign-in window's title (DownloadPulse's own Authentication Required dialog title)."
+  },
+  "signinTitleIdentity": {
+    "message": "Проверка на самоличността на сървъра",
+    "description": "The sign-in window's title when DownloadPulse asks to confirm the server's identity (its dialog's own)."
+  },
+  "signinIdentityNote": {
+    "message": "Преди да продължите, сравнете този отпечатък с очакваната самоличност на сървъра.",
+    "description": "The sign-in window: note under the server's fingerprint."
+  },
+  "signinCredentialsHeld": {
+    "message": "Данните за вход в този сървър вече са предоставени.",
+    "description": "The sign-in window, when only the server's identity is asked: the credentials were already given."
+  },
+  "signinUsername": {
+    "message": "Потребителско име",
+    "description": "The sign-in window: label of the username field."
+  },
+  "signinPassword": {
+    "message": "Парола",
+    "description": "The sign-in window: label of the password field."
+  },
+  "signinPassphrase": {
+    "message": "Парола за ключа",
+    "description": "The sign-in window: label of the private key's passphrase field."
+  },
+  "signinKeySelect": {
+    "message": "Избор на файл с ключ",
+    "description": "The sign-in window's button: choose a private key file."
+  },
+  "signinKeyReplace": {
+    "message": "Ключът е предоставен · Замяна на ключа",
+    "description": "The sign-in window's button once a key file is chosen: choose another."
+  },
+  "signinContinue": {
+    "message": "Продължаване",
+    "description": "The sign-in window's button: send the sign-in."
+  },
+  "signinVerifyContinue": {
+    "message": "Потвърждаване и продължаване",
+    "description": "The sign-in window's button: confirm the server's identity and continue."
+  },
+  "signinAuthenticating": {
+    "message": "Удостоверяване…",
+    "description": "The sign-in window's button while DownloadPulse signs in."
+  },
+  "signinVerifying": {
+    "message": "Проверяване…",
+    "description": "The sign-in window's button while DownloadPulse confirms the server's identity."
+  },
+  "signinSignInTo": {
+    "message": "Вход в $AUTHORITY$",
+    "description": "The sign-in window: the server DownloadPulse signs in to with what is typed there (DownloadPulse receives it and uses it there), always named, e.g. 'Sign in to https://files.example.com'.",
+    "placeholders": {
+      "authority": {
+        "content": "$1",
+        "example": "files.example.com"
+      }
+    }
+  },
+  "signinDownload": {
+    "message": "Изтегляне: $NAME$",
+    "description": "The sign-in window: the download this sign-in is for, as its row names it.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "report.pdf"
+      }
+    }
+  },
+  "signinRecipientNote": {
+    "message": "DownloadPulse използва данните за вход, които въведете тук, за да се удостовери пред показания сървър. Въведете данните за вход в този сървър, а не тези за акаунта си в DownloadPulse.",
+    "description": "The sign-in window, under 'Sign in to <server>': DownloadPulse receives what is typed or selected there (username, password, private key, passphrase) and uses it to sign in to that server; the person should enter that server's credentials, not their DownloadPulse account's."
+  },
+  "signinRecipientUnknown": {
+    "message": "DownloadPulse не може да определи кой сървър би получил данните за вход за това изтегляне, затова тук не могат да бъдат въведени такива.",
+    "description": "The sign-in window, instead of its fields: DownloadPulse cannot name the server that would receive the answer, so nothing can be typed."
+  },
+  "signinFingerprintOf": {
+    "message": "Отпечатък $ALGORITHM$",
+    "description": "The sign-in window: label of the server's fingerprint, e.g. 'ED25519 fingerprint'.",
+    "placeholders": {
+      "algorithm": {
+        "content": "$1",
+        "example": "ED25519"
+      }
+    }
+  },
+  "signinFailed": {
+    "message": "Удостоверяването не бе успешно. Проверете данните си за вход и опитайте отново.",
+    "description": "The sign-in window: DownloadPulse's sign-in failed."
+  },
+  "signinChanged": {
+    "message": "Изискванията за удостоверяване са променени. Прегледайте наличния метод и опитайте отново.",
+    "description": "The sign-in window: DownloadPulse asks differently now (another method or question)."
+  },
+  "signinUsernameRequired": {
+    "message": "Изисква се потребителско име.",
+    "description": "The sign-in window: the username is missing."
+  },
+  "signinPasswordRequired": {
+    "message": "Изисква се парола.",
+    "description": "The sign-in window: the password is missing."
+  },
+  "signinKeyMissing": {
+    "message": "Изберете частен ключ, преди да продължите.",
+    "description": "The sign-in window: no key file was chosen."
+  },
+  "signinKeyEmpty": {
+    "message": "Избраният ключ е празен.",
+    "description": "The sign-in window: the key file is empty."
+  },
+  "signinKeyTooLarge": {
+    "message": "Избраният ключ е твърде голям.",
+    "description": "The sign-in window: the key file is too large."
+  },
+  "signinKeyInvalid": {
+    "message": "Избраният ключ не е валиден.",
+    "description": "The sign-in window: the file is not a private key."
+  },
+  "signinKeyUnreadable": {
+    "message": "Избраният ключ не можа да бъде прочетен.",
+    "description": "The sign-in window: the key file could not be read."
+  },
+  "jobMoveLabel": {
+    "message": "Преместване на $NAME$. Плъзнете или натиснете Alt+стрелка нагоре или Alt+стрелка надолу.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      }
+    },
+    "description": "Popup download list: tooltip and accessible label of the grab handle that reorders this browser's downloads in DownloadPulse's queue. Keep 'Alt+Up' and 'Alt+Down' as key names your language's keyboards use."
+  },
+  "jobMoved": {
+    "message": "Изтеглянето $NAME$ е преместено на позиция $POSITION$ от $TOTAL$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "Seedbox"
+      },
+      "position": {
+        "content": "$2",
+        "example": "1"
+      },
+      "total": {
+        "content": "$3",
+        "example": "3"
+      }
+    },
+    "description": "Popup download list: announced to screen readers after a download was moved in DownloadPulse's queue, e.g. 'movie.mkv moved to position 1 of 3'."
+  },
+  "jobSigningIn": {
+    "message": "Изчаква да влезете",
+    "description": "State of a download that DownloadPulse holds until the person signs in to the server it downloads from (its app's 'Authentication Required')."
+  },
+  "jobSignIn": {
+    "message": "Вход",
+    "description": "Button on such a download (tooltip and accessible name): opens the window to sign in."
+  },
+  "signinGone": {
+    "message": "Този вход вече не се очаква.",
+    "description": "Shown on a download's row when its sign-in window could not open because DownloadPulse no longer waits for a sign-in."
+  },
+  "jobMoveRefused": {
+    "message": "Редът се промени в DownloadPulse. Опитайте отново.",
+    "description": "Announced to screen readers when a download could not be moved because its order changed in DownloadPulse meanwhile."
+  },
+  "signinElsewhere": {
+    "message": "Влезте за това изтегляне в DownloadPulse.",
+    "description": "The sign-in window, instead of its fields: this browser may not answer this sign-in (someone else also needs the download, or the account may not), so the person signs in in the DownloadPulse app."
+  },
+  "signinInsecure": {
+    "message": "Тази връзка не може да пренесе безопасно данни за вход. Влезте за това изтегляне в DownloadPulse.",
+    "description": "The sign-in window, instead of its fields: the connection to DownloadPulse is not HTTPS (nor DownloadPulse on this computer proving itself), so no password is sent over it."
+  },
+  "signinNotSent": {
+    "message": "Данните ви за вход не можаха да бъдат изпратени. Опитайте отново.",
+    "description": "The sign-in window: the answer could not be sent (DownloadPulse unreachable or it failed)."
+  }
+}
