@@ -297,7 +297,8 @@ test("Settings' connection values: one line each, cut with an ellipsis, the whol
   await openSettings();
   const facts = popup.locator('[data-connection="connected"] .dp-facts dd');
   await expect(facts).toHaveCount(3);
-  for (const dd of await facts.all()) expect(await dd.getAttribute("title")).toBe(await dd.textContent());
+  // The rows are in the page before their values are: each value and its tooltip, written together, are read together.
+  await expect.poll(() => facts.evaluateAll((dds) => dds.map((dd) => dd.textContent !== "" && dd.title === dd.textContent))).toEqual([true, true, true]);
   await expect(popup.getByTestId("settings-server")).toHaveAttribute("title", "Locally installed instance");
   const rows = () => popup.locator('[data-connection="connected"] .dp-facts > div').evaluateAll((divs) => divs.map((div) => Math.round(div.getBoundingClientRect().height)));
   const heights = await rows();
