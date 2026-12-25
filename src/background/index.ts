@@ -404,7 +404,7 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
     // The order of this browser's own downloads in DownloadPulse's queue (1.0.16, WS2.2): read, and rearranged.
     case "dp-queue-get":
       if (fromPage || typeof request.server !== "string") return undefined;
-      void queueOrder(request.server).then((jobs) => respond({jobs}), () => respond({jobs: []}));
+      void queueOrder(request.server).then((jobs) => respond({jobs}), () => respond({jobs: null}));
       return true;
     case "dp-queue-move":
       if (fromPage || typeof request.server !== "string" || !Array.isArray(request.order) || !Array.isArray(request.expected)) {

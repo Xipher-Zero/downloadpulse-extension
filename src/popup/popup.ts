@@ -744,16 +744,18 @@ let drawnEntries = new WeakMap<HTMLElement, Listed>();
 let drawnList: readonly Listed[] = [];
 
 /**
- * Per server, what its DownloadPulse offers this popup beyond the list (its kept session capabilities):
- * a job's sign-in here (``input``), and the order of this browser's own downloads in its queue
- * (``order``: the movable ones, first first, as it last said; absent where it offers none).
+ * Per server, what its DownloadPulse offers this popup beyond the list, as the list is drawn (its kept
+ * session capabilities): a job's sign-in here (``input``), the order of this browser's own downloads in
+ * its queue (``order``: the movable ones, first first, as it last said; absent where it offers none, or
+ * has said none yet), and whether they can be moved (``move``; not while nothing says it offers that).
  */
-interface Offers { input: boolean; order?: string[] }
+interface Offers { input: boolean; move: boolean; order?: string[] }
 let offers: Record<string, Offers> = {};
 
-function renderJobs(entries: Listed[], names: Record<string, string> | null): void {
+/** ``known``: every server has given its listing, so a list with no entry is an empty one. */
+function renderJobs(entries: Listed[], names: Record<string, string> | null, known: boolean): void {
   const list = $<HTMLUListElement>('[data-testid="jobs"]');
-  $('[data-testid="list-empty"]').hidden = entries.length > 0;
+  $('[data-testid="list-empty"]').hidden = entries.length > 0 || !known;
   // A control keeps its focus across a refresh.
   const focused = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-job-action]");
   const keep = focused ? [focused.dataset["job"], focused.dataset["jobAction"], focused.dataset["server"]] : null;
@@ -777,7 +779,7 @@ function renderJobs(entries: Listed[], names: Record<string, string> | null): vo
     if (history) row.dataset["history"] = "true";
     // One of this browser's downloads its person may place in DownloadPulse's queue (WS2.2): its grab
     // handle beside the whole row, as a server's in the list of servers.
-    const movable = !history && unsettled(job) && Boolean(offers[server]?.order?.includes(job.id));
+    const movable = !history && unsettled(job) && Boolean(offers[server]?.move && offers[server]?.order?.includes(job.id));
     if (movable) {
       row.classList.add("dp-job--movable");
       const handle = glyphButton("gripVertical", "jobMoveLabel", "bare", {job: job.id, server, jobAction: "move"});
@@ -1000,26 +1002,35 @@ async function forget(id: string, server: string, drawn?: Listed): Promise<void>
 const inQueueOrder = (entries: Listed[]): Listed[] =>
   queuePlaced(entries, Object.fromEntries(Object.entries(offers).map(([server, offer]) => [server, offer.order])));
 
-/** What each server offers (kept capabilities), and the queue order of those that offer it, read now. */
-async function readOffers(): Promise<void> {
+/** What each server offers and the queue order it last gave, as this browser session holds them: nothing is asked. */
+async function heldOffers(order: readonly string[]): Promise<Record<string, Offers>> {
+  const keys = order.map((server) => stateKey(server, "queueShown"));
+  const shown = keys.length ? await chrome.storage.session.get(keys) : {};
   const next: Record<string, Offers> = {};
-  for (const server of await serverOrder()) {
+  for (const server of order) {
     const kept = await keptCapabilities(server);
-    next[server] = {input: kept?.input === true};
-    if (kept?.queueOrder) {
-      const answer = await chrome.runtime.sendMessage({type: "dp-queue-get", server}).catch(() => undefined) as
-        {jobs?: string[]} | undefined;
-      next[server]!.order = answer?.jobs ?? [];
-    }
+    const last = shown[stateKey(server, "queueShown")] as string[] | undefined;
+    next[server] = {input: kept?.input === true, move: kept?.queueOrder === true,
+      ...(last && kept?.queueOrder !== false ? {order: last} : {})};
   }
-  offers = next;
+  return next;
 }
 
-/** Read the offers again; redrawn only when something shown changed (and never mid-drag). */
-async function refreshOffers(): Promise<void> {
-  const before = JSON.stringify(offers);
-  await readOffers();
-  if (JSON.stringify(offers) !== before && !jobDragging) await renderList();
+/** The servers whose queue order is being asked for now: one request each at a time. */
+const asking = new Set<string>();
+
+/**
+ * Ask every server that offers it for its queue order now, each on its own, so one that is slow holds up
+ * no other. Never waited for by a drawing: an order that changed is kept by the background
+ * (queue.ts, ``queueShown``) and drawn from there; one that could not be read leaves the list as it is.
+ */
+async function askQueues(): Promise<void> {
+  for (const server of await serverOrder()) {
+    if (asking.has(server) || !(await keptCapabilities(server))?.queueOrder) continue;
+    asking.add(server);
+    void chrome.runtime.sendMessage({type: "dp-queue-get", server}).catch(() => undefined)
+      .finally(() => asking.delete(server));
+  }
 }
 
 /**
@@ -1030,10 +1041,11 @@ async function refreshOffers(): Promise<void> {
 async function moveJob(server: string, id: string, order: string[], expected: string[]): Promise<void> {
   const answer = await chrome.runtime.sendMessage({type: "dp-queue-move", server, order, expected})
     .catch(() => undefined) as {jobs?: string[] | null} | undefined;
+  // Taken: the order it answered with is kept already (queue.ts). Refused, or not answered: the list goes
+  // back to the order it had, and the one there is now is asked for.
   const now = answer?.jobs;
-  if (now && offers[server]) offers[server]!.order = now;
-  else await readOffers();
   await renderList();
+  if (!now) void chrome.runtime.sendMessage({type: "dp-queue-get", server}).catch(() => undefined);
   document.querySelector<HTMLElement>(`.dp-job__handle[data-job="${CSS.escape(id)}"][data-server="${CSS.escape(server)}"]`)?.focus();
   const shown = offers[server]?.order ?? [];
   const row = document.querySelector<HTMLElement>(`li.dp-job[data-job-id="${CSS.escape(id)}"][data-server="${CSS.escape(server)}"]`);
@@ -1041,10 +1053,27 @@ async function moveJob(server: string, id: string, order: string[], expected: st
   announce(now ? message("jobMoved", [name, String(shown.indexOf(id) + 1), String(shown.length)]) : message("jobMoveRefused"));
 }
 
-async function renderList(): Promise<void> {
-  const entries = inQueueOrder(await listed());
-  const list = await servers();
-  renderJobs(entries, list.length > 1 ? Object.fromEntries(list.map((item) => [item.server, item.name])) : null);
+let drawings = 0;
+let drawing: Promise<void> = Promise.resolve();
+/** The list changed while a row of it was held by its handle: drawn once that is let go. */
+let drawWhenDropped = false;
+
+/** Draw the list from what this browser session holds. Of drawings that overlap, only the last begun draws. */
+function renderList(): Promise<void> {
+  drawing = drawList(++drawings);
+  return drawing;
+}
+
+async function drawList(turn: number): Promise<void> {
+  const [found, list, order] = [await listed(), await servers(), await serverOrder()];
+  const [held, keys] = [await heldOffers(order), order.map((server) => stateKey(server, "jobs"))];
+  const listings = keys.length ? await chrome.storage.session.get(keys) : {};
+  if (turn !== drawings) return drawing;
+  if (jobDragging) { drawWhenDropped = true; return; }
+  offers = held;
+  const entries = inQueueOrder(found);
+  renderJobs(entries, list.length > 1 ? Object.fromEntries(list.map((item) => [item.server, item.name])) : null,
+    keys.every((key) => key in listings));
   followLive(entries);
   // Nothing finished to clear: the control stays in its place, disabled.
   $<HTMLButtonElement>('[data-testid="clear-list"]').disabled = !entries.some((entry) => finished(entry.job));
@@ -1466,6 +1495,8 @@ async function render(): Promise<void> {
     await forgetConnection(false, held.server);
   }
   const connected = await defaultConnection();
+  // Rows go with their connection, also from the list no screen shows now: the next one never opens on them.
+  if (!connected) await renderList();
   const list = await servers();
   const pending = await pairing();
   // Adding a server (WS-X1): the pairing screens offer a way back to the main view.
@@ -1520,8 +1551,8 @@ async function render(): Promise<void> {
     renderMany(list);
     await renderReach();
     renderServers(list, shownNow);
-    await readOffers();
     await renderList();
+    void askQueues();
     await focusNotified();
   } else {
     show("disconnected");
@@ -2001,9 +2032,14 @@ function endJobDrag(event: PointerEvent): void {
   const {server, id, moved: changed, expected} = jobDragging;
   jobDragging = null;
   document.querySelector(".dp-job--dragging")?.classList.remove("dp-job--dragging");
-  if (!changed) return;
+  const waiting = drawWhenDropped;
+  drawWhenDropped = false;
   const order = movableRows(server).map((item) => item.dataset["jobId"] ?? "");
-  if (order.join("\n") === expected.join("\n")) return;
+  // Dropped where it was: nothing to ask; what changed meanwhile is drawn now.
+  if (!changed || order.join("\n") === expected.join("\n")) {
+    if (waiting) void renderList();
+    return;
+  }
   void moveJob(server, id, order, expected);
 }
 document.addEventListener("pointerup", endJobDrag);
@@ -2054,8 +2090,12 @@ document.addEventListener("pointercancel", endDrag);
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && "appearance" in changes) void appearance().then((value) => applyAppearance(document.documentElement, value));
   // The status alone changes every look: redraw only it, so the list (and a focused control) stays put.
-  if (Object.keys(changes).every((key) => isStateKey(key, "reach"))) void renderReach();
-  else void render();
+  // A queue order alone moves rows of the list: nothing else is drawn, and nothing asked again for it.
+  const keys = Object.keys(changes);
+  const status = keys.filter((key) => isStateKey(key, "reach")), order = keys.filter((key) => isStateKey(key, "queueShown"));
+  if (status.length + order.length < keys.length) return void render();
+  if (status.length) void renderReach();
+  if (order.length && !$('section[data-state="connected"]').hidden) void renderList();
 });
 void render();
 if (!standalone) {
@@ -2063,6 +2103,6 @@ if (!standalone) {
   void chrome.runtime.sendMessage({type: "dp-popup-open"});
   setInterval(() => void chrome.runtime.sendMessage({type: "dp-popup-open"}), 4000);
   // DownloadPulse's queue order, read on the same cadence: a change made elsewhere is shown here too.
-  setInterval(() => void refreshOffers(), 4000);
+  setInterval(() => void askQueues(), 4000);
   setInterval(() => void renderReach(), 5000);
 }

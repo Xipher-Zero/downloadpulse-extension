@@ -2,32 +2,50 @@
 // The order of this browser's own downloads in DownloadPulse's queue (1.0.16, WS2.2). DownloadPulse's queue
 // is the one order: it says which of this browser's downloads its person may place, in that order, and
 // takes a new order of exactly those, within the places they already hold there -- every other download
-// keeps its place. The popup shows what DownloadPulse says, read again after a move and at each of its
-// refreshes, so a change made elsewhere is shown too. Each answer given the popup is noted
-// (``queueShown``, session state) only as what its list was shown -- the order a removed connection's
-// history keeps (history.ts) -- and is never read back as the order. Noted only while the connection
-// the request was made with is still the one connected (``whileConnectedWith``): an answer arriving
-// after that connection was removed, or replaced by another at the same address, writes nothing.
+// keeps its place. The popup asks for it again after a refused move and at each of its refreshes, so a
+// change made elsewhere is shown too. What DownloadPulse last said is kept (``queueShown``, session state):
+// it is what the popup's list is placed by, from its first drawing on, and the order a removed connection's
+// history keeps (history.ts). It only places rows: a move still names the order it was made from, and
+// DownloadPulse judges that. Only DownloadPulse's own answer replaces it -- a read that failed, or was not
+// asked because nothing says yet whether it offers one, leaves it -- and only the newest one: an answer
+// overtaken by a later read's or by an accepted move writes nothing. Kept only while the connection the
+// request was made with is still the one connected (``whileConnectedWith``): an answer arriving after that
+// connection was removed, or replaced by another at the same address, writes nothing.
 
 import {keptCapabilities, token, whileConnectedWith} from "../shared/connection";
 import {stateKey} from "../shared/server-state";
 import {readQueue, reorderQueue} from "../shared/server";
 
-/** The order the popup was last given for ``server`` (what its list showed; [] for none), read with ``browserToken``. */
-async function shown(server: string, browserToken: string, jobs: readonly string[]): Promise<void> {
-  await whileConnectedWith(server, browserToken, () => chrome.storage.session.set({[stateKey(server, "queueShown")]: jobs}));
+// Requests in the order they were made; per server, the newest whose answer was kept. In memory alone: a
+// background started again has no request on its way.
+let made = 0;
+const reads = new Map<string, number>(), moves = new Map<string, number>();
+
+/** ``jobs`` kept as ``server``'s order, asked for with ``browserToken`` and, by ``newest``, not overtaken since. */
+async function keep(server: string, browserToken: string, jobs: readonly string[], newest: () => boolean): Promise<void> {
+  const key = stateKey(server, "queueShown");
+  await whileConnectedWith(server, browserToken, async () => {
+    if (!newest()) return;
+    const kept = (await chrome.storage.session.get(key))[key];
+    if (JSON.stringify(kept) !== JSON.stringify(jobs)) await chrome.storage.session.set({[key]: jobs});
+  });
 }
 
 /**
- * ``server``'s movable downloads, first first ([] from a DownloadPulse that doesn't offer it). Only
- * DownloadPulse's own answer is noted: a read that failed (a revoked token, say) says no order, so the
- * order last given stays the one noted.
+ * ``server``'s movable downloads, first first, as it says now ([] from a DownloadPulse that doesn't offer
+ * it); ``null`` where nothing says yet whether it does. Rejects when it could not be read.
  */
-export async function queueOrder(server: string): Promise<string[]> {
+export async function queueOrder(server: string): Promise<string[] | null> {
   const browserToken = await token(server);
-  if (!browserToken) return [];
-  const jobs = (await keptCapabilities(server))?.queueOrder ? await readQueue(server, browserToken) : [];
-  await shown(server, browserToken, jobs);
+  const offered = (await keptCapabilities(server))?.queueOrder;
+  if (!browserToken || offered === undefined) return null;
+  const turn = ++made;
+  const jobs = offered ? await readQueue(server, browserToken) : [];
+  await keep(server, browserToken, jobs, () => {
+    if (turn < (reads.get(server) ?? 0)) return false;
+    reads.set(server, turn);
+    return true;
+  });
   return jobs;
 }
 
@@ -37,8 +55,17 @@ export async function rearrange(server: string, order: unknown[], expected: unkn
   if (!browserToken || !order.every((item) => typeof item === "string") || !expected.every((item) => typeof item === "string")) {
     return null;
   }
+  const turn = ++made;
   const now = await reorderQueue(server, browserToken, order as string[], expected as string[]);
-  // Refused (moved since): the popup reads the order again (``queueOrder``), and that is what it shows.
-  if (now) await shown(server, browserToken, now);
+  // Refused (moved since): the popup asks for the order again (``queueOrder``), and that is what it shows.
+  if (now) {
+    await keep(server, browserToken, now, () => {
+      if (turn < (moves.get(server) ?? 0)) return false;
+      moves.set(server, turn);
+      // Every read already on its way may have been answered before this move.
+      reads.set(server, ++made);
+      return true;
+    });
+  }
   return now;
 }

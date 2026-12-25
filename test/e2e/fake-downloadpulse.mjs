@@ -99,6 +99,10 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     // 1.0.16 (WS2.2): ``queueOrder`` -- it orders this browser's own downloads (capabilities.queue_order);
     // ``queue`` the movable ones, first first; ``moves`` each order it was asked for.
     queueOrder: false, queue: [], moves: [],
+    // ``held``: requests that wait for their answer until the test lets them go (``hold``), by name ("jobs" its
+    // listing, "queue" its order): what is so at that moment is answered. ``waiting`` how many wait now.
+    // ``queueReads`` each time the order was asked for; ``queueFail`` it cannot be read just now (a 500).
+    held: {}, waiting: {jobs: 0, queue: 0}, queueReads: 0, queueFail: false,
     // AC-01 (``secure``): ``trusts`` each connection's trust by token ID ({epoch, root}); ``exchanges``
     // each secure pairing (by device code) and upgrade (``upgrade:<token ID>``) in progress; ``nonces``
     // the issued single-use nonces; ``trustRefusals`` every sealed or trust request refused (its code).
@@ -106,6 +110,12 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     // ``lostTrust``: token IDs whose trust epoch is kept but whose key is unrecoverable here (``trustLost``).
     lostTrust: new Set(trust && trustLost ? [trust.tokenId] : []), forgeIdentity,
     exchanges: new Map(), nonces: new NonceStore(), trustRefusals: []};
+  const held = async (name) => {
+    if (!state.held[name]) return;
+    state.waiting[name] += 1;
+    await state.held[name];
+    state.waiting[name] -= 1;
+  };
   // A job's public view (DebridPulse BROWSER_CLIENT.md §2a), moved by ``setJob``.
   const touch = (view) => { view.cursor = ++state.seq; state.views.set(view.id, view); return view; };
   // DownloadPulse's ``binding`` of a question (input_required.challenge_binding): everything a decision is
@@ -491,6 +501,7 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
       if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
       const after = Number(url.searchParams.get("after") ?? 0);
       state.listPolls.push(Date.now());
+      await held("jobs");
       const jobs = [...state.views.values()].filter((view) => view.cursor > after && !state.hidden.has(view.id))
         .sort((a, b) => a.cursor - b.cursor);
       const answer = {jobs, next_cursor: jobs.length ? jobs.at(-1).cursor : after, more: false};
@@ -592,7 +603,11 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
     if (url.pathname === "/api/browser/v1/queue") {
       if (req.headers.authorization !== "Bearer dp_fake-token") return send(401, DP_UNAUTHORIZED);
       if (!state.queueOrder) return send(404, {detail: "Not Found"});
-      if (req.method === "GET") return send(200, {jobs: state.queue});
+      if (req.method === "GET") {
+        state.queueReads += 1;
+        await held("queue");
+        return state.queueFail ? send(500, {detail: "Internal Server Error"}) : send(200, {jobs: state.queue});
+      }
       if (req.method !== "POST") return send(405, {detail: "Method Not Allowed"});
       state.moves.push(body);
       const same = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, i) => item === b[i]);
@@ -658,6 +673,12 @@ export async function fakeDownloadPulse({port = 0, mode = "current", identity = 
         methods: [{method: "username_password", fields: [{name: "username", required: true}, {name: "password", required: true}]}],
         facts: [], ...challenge}});
       return touch({...state.views.get(id), phase: "processing", reason: "input_required", actionability: "operator"});
+    },
+    /** Its answers to ``name`` ("jobs", "queue") wait from now on; the returned call lets them all go. */
+    hold(name) {
+      let release;
+      state.held[name] = new Promise((done) => { release = done; });
+      return () => { state.held[name] = null; release(); };
     },
     setLive(id, figures) {
       state.live.set(id, figures);

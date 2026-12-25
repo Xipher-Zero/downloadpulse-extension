@@ -282,6 +282,88 @@ test("a queue answer that arrives after its connection was removed, or replaced,
   }
 });
 
+test("the kept queue order is DownloadPulse's newest answer: nothing else replaces it, and an empty one does", async () => {
+  const real = globalThis.fetch;
+  const KEY = `queueShown@${A}`;
+  // Each request to the queue, answered when the test says: by position, the method it was made with.
+  const asked: {method: string; answer: (response: Response) => void}[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (new URL(String(input)).pathname !== "/api/browser/v1/queue") return new Response(null, {status: 404});
+    return await new Promise<Response>((resolve) => asked.push({method: init?.method ?? "GET", answer: resolve}));
+  }) as typeof fetch;
+  const made = async (count: number) => { while (asked.length < count) await new Promise((done) => setTimeout(done, 1)); };
+  /** The popup's own request, on its way; ``say`` answers it and gives what the popup is told. */
+  const read = async () => {
+    const n = asked.length;
+    const reply = deliver({type: "dp-queue-get", server: A}, POPUP);
+    await made(n + 1);
+    return {say: (body: unknown, status = 200) => { asked[n]!.answer(Response.json(body, {status})); return reply; }};
+  };
+  const start = async () => {
+    await reset();
+    session.data[`capabilities@${A}`] = {queueOrder: true};
+    session.data[KEY] = ["a3", "a1"];
+  };
+  try {
+    // Not read (an error, an answer that names no order, or one with an entry that is no download's ID: never
+    // the rest of it): kept, and said to be unknown.
+    for (const [body, status] of [[{detail: "x"}, 500], [{}, 200], [{jobs: ["a1", 7]}, 200], [{jobs: [7, null]}, 200]] as const) {
+      await start();
+      assert.deepEqual(await (await read()).say(body, status), {jobs: null});
+      assert.deepEqual(session.data[KEY], ["a3", "a1"], `${status} ${JSON.stringify(body)}`);
+    }
+    // Nothing says yet whether it offers one: not asked, kept. Said not to: none.
+    await start();
+    delete session.data[`capabilities@${A}`];
+    const before = asked.length;
+    assert.deepEqual(await deliver({type: "dp-queue-get", server: A}, POPUP), {jobs: null});
+    assert.equal(asked.length, before);
+    assert.deepEqual(session.data[KEY], ["a3", "a1"]);
+    session.data[`capabilities@${A}`] = {queueOrder: false};
+    assert.deepEqual(await deliver({type: "dp-queue-get", server: A}, POPUP), {jobs: []});
+    assert.deepEqual(session.data[KEY], []);
+    // DownloadPulse's own empty order replaces the one kept.
+    await start();
+    assert.deepEqual(await (await read()).say({jobs: []}), {jobs: []});
+    assert.deepEqual(session.data[KEY], []);
+    // Two reads answered the other way round: the later one's stays.
+    await start();
+    const first = await read(), second = await read();
+    await second.say({jobs: ["a1", "a3"]});
+    await first.say({jobs: ["a3", "a1", "gone"]});
+    assert.deepEqual(session.data[KEY], ["a1", "a3"]);
+    // A read made before a move was taken, answered after it: the move's order stays; a read made after it counts.
+    await start();
+    const early = await read();
+    const n = asked.length;
+    const moved = deliver({type: "dp-queue-move", server: A, order: ["a1", "a3"], expected: ["a3", "a1"]}, POPUP);
+    await made(n + 1);
+    assert.equal(asked[n]!.method, "POST");
+    asked[n]!.answer(Response.json({jobs: ["a1", "a3"]}));
+    assert.deepEqual(await moved, {jobs: ["a1", "a3"]});
+    await early.say({jobs: ["a3", "a1"]});
+    assert.deepEqual(session.data[KEY], ["a1", "a3"]);
+    await (await read()).say({jobs: ["a3", "a1"]});
+    assert.deepEqual(session.data[KEY], ["a3", "a1"]);
+    // A move answered with such an order: none is taken from it (the popup asks for the order again).
+    await start();
+    const next = asked.length;
+    const unclear = deliver({type: "dp-queue-move", server: A, order: ["a1", "a3"], expected: ["a3", "a1"]}, POPUP);
+    await made(next + 1);
+    asked[next]!.answer(Response.json({jobs: ["a1", 7]}));
+    assert.deepEqual(await unclear, {jobs: null});
+    assert.deepEqual(session.data[KEY], ["a3", "a1"]);
+    // The same order again is not written again (a write redraws every open popup).
+    const set = session.set;
+    let writes = 0;
+    session.set = async (items) => { if (KEY in items) writes += 1; return set(items); };
+    try { await (await read()).say({jobs: ["a3", "a1"]}); } finally { session.set = set; }
+    assert.equal(writes, 0);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
 // ── AUDIT-1.0.17 R2-1 / R2-2: linked by correspondence, never by name ──────────────────
 
 const PAT1 = "pat1Correspondence0aaa", PAT2 = "pat2Correspondence0bbb";

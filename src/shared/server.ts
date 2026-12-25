@@ -1169,17 +1169,27 @@ export async function answerInput(origin: string, browserToken: string, id: stri
   return refused.code === "not_secured" ? "insecure" : refused.code;
 }
 
+/**
+ * The order an answer names, whole or not at all (``null``): with an entry that is no download's ID, what is
+ * left of it is not DownloadPulse's order, and least of all an empty one.
+ */
+function orderIn(answer: Record<string, unknown>): string[] | null {
+  const jobs = answer["jobs"];
+  return Array.isArray(jobs) && jobs.every((item) => typeof item === "string") ? jobs as string[] : null;
+}
+
 /** This browser's downloads its person may place, first first (1.0.16, WS2.2); none from an older DownloadPulse. */
 export async function readQueue(origin: string, browserToken: string): Promise<string[]> {
   const response = await request(origin, "/api/browser/v1/queue", {headers: authorized(browserToken)});
   if (response.status === 401) throw await tokenRefused(response);
   if (response.status === 404 || response.status === 405) return [];
   if (!response.ok) throw new ServerError("failed");
-  const jobs = (await json(response))["jobs"];
-  return Array.isArray(jobs) ? jobs.filter((item): item is string => typeof item === "string") : [];
+  const jobs = orderIn(await json(response));
+  if (!jobs) throw new ServerError("failed");
+  return jobs;
 }
 
-/** Place them in ``order`` (``expected``: the order shown): the order now, or ``null`` when it moved since. */
+/** Place them in ``order`` (``expected``: the order shown): the order now, or ``null`` when it moved since or the answer names none. */
 export async function reorderQueue(origin: string, browserToken: string, order: string[],
                                    expected: string[]): Promise<string[] | null> {
   const response = await request(origin, "/api/browser/v1/queue", {
@@ -1189,6 +1199,5 @@ export async function reorderQueue(origin: string, browserToken: string, order: 
   if (response.status === 401) throw await tokenRefused(response);
   if (response.status === 409) return null;
   if (!response.ok) throw new ServerError("failed");
-  const jobs = (await json(response))["jobs"];
-  return Array.isArray(jobs) ? jobs.filter((item): item is string => typeof item === "string") : null;
+  return orderIn(await json(response));
 }
