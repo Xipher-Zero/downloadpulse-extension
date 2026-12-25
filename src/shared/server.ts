@@ -1178,11 +1178,13 @@ function orderIn(answer: Record<string, unknown>): string[] | null {
   return Array.isArray(jobs) && jobs.every((item) => typeof item === "string") ? jobs as string[] : null;
 }
 
-/** This browser's downloads its person may place, first first (1.0.16, WS2.2); none from an older DownloadPulse. */
+/**
+ * This browser's downloads its person may place, first first (1.0.16, WS2.2). Asked only of a DownloadPulse
+ * whose session says it offers one (``queueOrder``), so a 404 or 405 is something else's answer: a failed read.
+ */
 export async function readQueue(origin: string, browserToken: string): Promise<string[]> {
   const response = await request(origin, "/api/browser/v1/queue", {headers: authorized(browserToken)});
   if (response.status === 401) throw await tokenRefused(response);
-  if (response.status === 404 || response.status === 405) return [];
   if (!response.ok) throw new ServerError("failed");
   const jobs = orderIn(await json(response));
   if (!jobs) throw new ServerError("failed");

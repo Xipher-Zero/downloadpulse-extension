@@ -305,9 +305,9 @@ test("the kept queue order is DownloadPulse's newest answer: nothing else replac
     session.data[KEY] = ["a3", "a1"];
   };
   try {
-    // Not read (an error, an answer that names no order, or one with an entry that is no download's ID: never
+    // Not read (an error, a proxy's own 404 or 405 -- whether an order is offered is the session's to say --, an answer that names no order, or one with an entry that is no download's ID: never
     // the rest of it): kept, and said to be unknown.
-    for (const [body, status] of [[{detail: "x"}, 500], [{}, 200], [{jobs: ["a1", 7]}, 200], [{jobs: [7, null]}, 200]] as const) {
+    for (const [body, status] of [[{detail: "x"}, 500], [{detail: "Not Found"}, 404], [{}, 405], [{jobs: []}, 502], [{}, 200], [{jobs: ["a1", 7]}, 200], [{jobs: [7, null]}, 200]] as const) {
       await start();
       assert.deepEqual(await (await read()).say(body, status), {jobs: null});
       assert.deepEqual(session.data[KEY], ["a3", "a1"], `${status} ${JSON.stringify(body)}`);
@@ -439,6 +439,23 @@ test("Add server signed in as another account replaces the connection: the outgo
     session.data[`jobs@${A}`] = {stale: job("stale", 9)};
   }), false);
   assert.equal(`jobs@${A}` in session.data, false);
+});
+
+test("no connection saved at the address: what is still kept there is no one's, and is shown to nobody", async () => {
+  for (const correspondence of [PAT1, PAT2, undefined]) {
+    await reset();
+    await forgetConnection(false, A);
+    // What a removal cut short leaves behind (the background script ended in the middle, or a popup before 1.0.22).
+    listing(A, [job("p1", 3, "processing")]);
+    for (const name of ["jobsCursor", "jobsNotified", "reach", "capabilities", "queueShown"]) session.data[`${name}@${A}`] = ["p1"];
+    local.data[`jobsCleared@${A}`] = {p0: 1};
+    listing(B, [job("b1", 1)]);
+    await saveConnection(pat(A, correspondence), "dp_token-next");
+    assert.deepEqual([...Object.keys(session.data), ...Object.keys(local.data)].filter((key) => key.endsWith(`@${A}`)), []);
+    assert.deepEqual(Object.keys(session.data[`jobs@${B}`] as object), ["b1"], "another server's own is untouched");
+    await forgetConnection(false, A);
+    assert.equal(Object.keys(local.data).some((key) => key.startsWith(`accountHistory@${A}`)), false, "nor kept as anyone's history");
+  }
 });
 
 test("renewed as the same account, the connection keeps its state; unverifiable, it is taken as another", async () => {

@@ -10,7 +10,8 @@
 // asked because nothing says yet whether it offers one, leaves it -- and only the newest one: an answer
 // overtaken by a later read's or by an accepted move writes nothing. Kept only while the connection the
 // request was made with is still the one connected (``whileConnectedWith``): an answer arriving after that
-// connection was removed, or replaced by another at the same address, writes nothing.
+// connection was removed, or replaced by another at the same address, writes nothing. "Newest" is the request made
+// last, which is not always DownloadPulse's latest state (docs/PLAN.md 3.5, known limit).
 
 import {keptCapabilities, token, whileConnectedWith} from "../shared/connection";
 import {stateKey} from "../shared/server-state";

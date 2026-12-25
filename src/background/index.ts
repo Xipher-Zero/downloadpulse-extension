@@ -31,6 +31,7 @@ import {intentAnswered, intentShown} from "./intent";
 import {choiceAnswered, choiceShown, openChoice} from "./choose";
 import {openSignIn, signInAnswered, signInShown} from "./signin";
 import {queueOrder, rearrange} from "./queue";
+import {changed} from "./connection-changes";
 import {listen as listenForDownloads, settleHeld} from "./capture";
 
 type Request =
@@ -51,6 +52,7 @@ type Request =
   | {type: "dp-signin-open"; server: string; id: string} | {type: "dp-signin-get"; id: string}
   | {type: "dp-signin-answer"; id: string; answer: unknown}
   | {type: "dp-queue-get"; server: string} | {type: "dp-queue-move"; server: string; order: unknown[]; expected: unknown[]}
+  | {type: "dp-connection"; change: unknown; [field: string]: unknown}
   | {type: "dp-mark-cleared"; entries: unknown} | {type: "dp-history-drop"; server: unknown; correspondence: unknown; ids: unknown};
 
 /** The server an extension page named (by origin, as the popup knows them), if it is a saved one; else the default. */
@@ -300,6 +302,11 @@ chrome.runtime.onMessage.addListener((request: Request, sender, respond) => {
     case "dp-disconnect":
       if (fromPage) return undefined;
       void disconnect(request.server, request.force === true).then(respond);
+      return true;
+    case "dp-connection":
+      // The popup's change to the saved connections: made here only, in turn (AUDIT-1.0.20 R2-D2).
+      if (fromPage) return undefined;
+      void changed(request).then(respond, () => respond({}));
       return true;
     case "dp-reconnect":
       if (!fromPage) void reconnect(request.server);

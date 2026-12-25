@@ -61,21 +61,34 @@ export async function connectionState(value: Connection): Promise<ConnectionStat
   return "ok";
 }
 
-// Every write of the connections (choosing plain HTTP, saving, forgetting) runs one after
-// another in this context, each reading what the one before it wrote: with more than one
-// server, two writes never lose one another's change (review, 2026-11-19).
+// The background alone changes the connections and what is kept for them (AUDIT-1.0.20 R2-D2). Every such
+// write runs there one after another, each reading what the one before it wrote: with more than one
+// server, two writes never lose one another's change (review, 2026-11-19). The turn is this one context's,
+// so an extension page takes no part in it: it asks (connection-change.ts), and here it can only read.
 let writing: Promise<unknown> = Promise.resolve();
+/** In an extension page: how it has the background finish what a read would otherwise write. */
+let settledByBackground: (() => Promise<void>) | null = null;
+
+/** This context is an extension page's: from now on it changes nothing itself. */
+export function changedByBackground(settle: () => Promise<void>): void {
+  settledByBackground = settle;
+}
+
 function serialized<T>(write: () => Promise<T>): Promise<T> {
+  if (settledByBackground) return Promise.reject(new Error("Only the background changes connections"));
   const next = writing.then(write);
   writing = next.catch(() => undefined);
   return next;
 }
 
-/** The person chose plain HTTP for ``server``'s saved private-network connection (the warning screen). */
-export function choosePlainHttp(server: string): Promise<void> {
+/**
+ * The person chose plain HTTP for ``server``'s saved private-network connection (the warning screen): for the
+ * one the popup named as they chose (``tokenId``), never for another connected there since.
+ */
+export function choosePlainHttp(server: string, tokenId: string): Promise<void> {
   return serialized(async () => {
     const value = await connection(server);
-    if (!value) return;
+    if (value?.tokenId !== tokenId) return;
     const all = await connections();
     await chrome.storage.local.set({[CONNECTIONS]: {...all, [value.server]: {...value, plainHttp: true}}});
   });
@@ -113,7 +126,7 @@ let migrating: Promise<void> | null = null;
 export async function connections(): Promise<Record<string, Connection>> {
   // An earlier build's connection is moved in once: concurrent readers share that one move.
   if ((await chrome.storage.local.get(LEGACY_CONNECTION))[LEGACY_CONNECTION]) {
-    migrating ??= migrateLegacy().finally(() => { migrating = null; });
+    migrating ??= (settledByBackground ?? migrateLegacy)().finally(() => { migrating = null; });
     await migrating;
   }
   return {...(((await chrome.storage.local.get(CONNECTIONS))[CONNECTIONS] as Record<string, Connection> | undefined) ?? {})};
@@ -162,6 +175,10 @@ export interface Server extends Connection { name: string; id: string; isDefault
 export async function servers(): Promise<Server[]> {
   const found = await readServers();
   if (found.every((item) => item.id)) return found;
+  if (settledByBackground) {
+    await settledByBackground();
+    return readServers();
+  }
   await serialized(async () => {
     const all = await connections();
     const ids = {...(((await chrome.storage.local.get(IDS))[IDS] as Record<string, string> | undefined) ?? {})};
@@ -283,7 +300,7 @@ export function upgradeConnections(): Promise<void> {
 
 /**
  * ``write`` -- what was read with ``browserToken`` -- only while ``server`` is still connected
- * with that very token, in turn with every connection change: a read that was in flight when
+ * with that very token, in turn with every connection change (all are the background's): a read that was in flight when
  * this browser disconnected (or reconnected as another identity) never writes the old
  * identity's state back (operator, 2026-11-22). Answers whether it was written.
  */
@@ -314,13 +331,19 @@ export async function mayConnect(server: string): Promise<boolean> {
  * (``whileConnectedWith``). The same account renewed keeps all of it. "The same account" is
  * only ever both correspondences equal: one DownloadPulse cannot vouch for (an older one names
  * none), never a display name, is taken as another account.
+ *
+ * With no connection saved there, nothing kept under that address is this connection's, whoever it
+ * was kept for: a removal that was cut short left it (the background script ended in the middle, or a popup before 1.0.22).
+ * It goes before the new token is kept, and into no history (AUDIT-1.0.20 R2-D2a). What is kept for a
+ * server is therefore always its saved connection's own account's, never merely its address's.
  */
 export function saveConnection(value: Connection, browserToken: string): Promise<void> {
   return serialized(async () => {
     const all = await connections();
     if (!(value.server in all) && Object.keys(all).length >= MAX_SERVERS) throw new ServerError("too_many");
     const outgoing = all[value.server];
-    if (outgoing && !sameAccount(outgoing, value)) await leave(outgoing, Object.keys(all).length);
+    if (!outgoing) await clearState(value.server);
+    else if (!sameAccount(outgoing, value)) await leave(outgoing, Object.keys(all).length);
     await setSecret(tokenSlot(value.server), browserToken);
     const stored = await chrome.storage.local.get([ORDER, NAMES, IDS, ACTIVE]);
     const order = displayOrder(Object.keys(all), stored[ORDER] as string[] | undefined);
@@ -386,8 +409,12 @@ function sameAccount(a: Connection, b: Connection): boolean {
  * list and what was cleared go), and the rest of this browser session's state of it goes.
  */
 async function leave(outgoing: Connection, servers: number): Promise<void> {
-  const target = outgoing.server;
-  await retainHistory(target, outgoing.correspondence, servers);
+  await retainHistory(outgoing.server, outgoing.correspondence, servers);
+  await clearState(outgoing.server);
+}
+
+/** Everything kept for the connection at ``target``, but its account's history. */
+async function clearState(target: string): Promise<void> {
   await chrome.storage.session.remove(SERVER_STATE.map((name) => stateKey(target, name)));
   await forgetCleared(target);
   const focus = (await chrome.storage.session.get("focusServer"))["focusServer"];
@@ -478,6 +505,24 @@ export async function deviceCode(): Promise<string | null> {
  */
 export function forgetConnection(revoked: boolean, server: string): Promise<void> {
   return serialized(() => forget(revoked, server));
+}
+
+/**
+ * ``server``'s connection is plain HTTP across the internet: never usable. Judged again here, in turn, then
+ * the refusal recorded (the popup says it) and the connection forgotten. The popup only asks for it, so one
+ * closed meanwhile interrupts nothing.
+ */
+export function forgetInsecure(server: string): Promise<void> {
+  return serialized(async () => {
+    const value = await connection(server);
+    if (!value || (await connectionState(value)) !== "insecure") return;
+    // Said once: a write redraws the popup, which asks again while the connection is there.
+    const said = await pairing();
+    if (!(said?.state === "failed" && said.failure === "insecure_refused")) {
+      await setPairing({state: "failed", failure: "insecure_refused"});
+    }
+    await forget(false, server);
+  });
 }
 
 /**

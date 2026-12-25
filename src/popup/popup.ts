@@ -9,11 +9,12 @@
 
 import {appearance, applyAppearance, serverAppearances, type Appearance} from "../shared/appearance";
 import {
-  choosePlainHttp, connection, connections, connectionState, defaultServer, everyNotify, forgetConnection, keptCapabilities,
+  connection, connections, connectionState, defaultServer, everyNotify, keptCapabilities,
   NOTIFY_KINDS, pairing,
-  renameServer, servers, serverOrder, setDefaultServer, setNotify, setPairing, setServerOrder, successor, type Notify, type NotifyKind,
+  servers, serverOrder, setPairing, successor, type Notify, type NotifyKind,
   type Server,
 } from "../shared/connection";
+import {asExtensionPage, changeConnection} from "../shared/connection-change";
 import {themedServerIcon} from "../shared/server-icon";
 import {MAX_SERVERS, moved, NAME_MAX} from "../shared/servers";
 import {isStateKey, stateKey} from "../shared/server-state";
@@ -29,6 +30,8 @@ import {consented, recordConsent} from "../shared/consent";
 import {active, effectiveAddress, isLocal, isSharedAddressRange, LOCAL_ORIGINS, unsettled, type Failure, type Job, type Live} from "../shared/server";
 import {fileTypes, isOffSite, saveSettings, settings, siteOf, type Settings} from "../shared/settings";
 import {replacesLive} from "./live-order";
+
+asExtensionPage();   // it reads the connections; every change to them is asked of the background
 
 const FAILURE_KEYS: Record<Failure, string> = {
   unreachable: "failureUnreachable", certificate: "failureCertificate", not_downloadpulse: "failureNotDownloadPulse",
@@ -388,7 +391,7 @@ async function moveServer(server: string, by: number): Promise<void> {
   if (at < 0 || at + by < 0 || at + by >= order.length) return;
   const next = moved(order, server, at + by);
   refocus = {server, what: "handle"};
-  await setServerOrder(next);
+  await changeConnection({change: "order", order: next});
   await movedSay(server, next);
 }
 
@@ -404,7 +407,7 @@ async function commitRename(field: HTMLInputElement): Promise<void> {
   committing = true;
   try {
     const typed = field.value;
-    const problem = await renameServer(server, typed);
+    const {problem} = await changeConnection({change: "rename", server, name: typed});
     if (problem) {
       renaming = {server, problem};
       refocus = {server, what: "rename"};
@@ -1485,14 +1488,9 @@ async function render(): Promise<void> {
   looks = await serverAppearances();
   for (const held of Object.values(await connections())) {
     if ((await connectionState(held)) !== "insecure") continue;
-    // Plain HTTP across the internet: never usable. Settled first on every redraw, each step
-    // safe to repeat, so a popup closed half-way (or reloaded) leaves nothing half done:
-    // the refusal recorded, then that server's connection forgotten by name.
-    const before = await pairing();
-    if (!(before?.state === "failed" && before.failure === "insecure_refused")) {
-      await setPairing({state: "failed", failure: "insecure_refused"});
-    }
-    await forgetConnection(false, held.server);
+    // Plain HTTP across the internet: never usable. Settled first on every redraw, by the background
+    // (``forgetInsecure``): it records the refusal and forgets the connection, also when this popup closes meanwhile.
+    await changeConnection({change: "forget-insecure", server: held.server}).catch(() => undefined);
   }
   const connected = await defaultConnection();
   // Rows go with their connection, also from the list no screen shows now: the next one never opens on them.
@@ -1784,7 +1782,7 @@ document.addEventListener("change", (event) => {
   if (input.dataset["setting"]) void saveSettings({[input.dataset["setting"]]: checked});
   if (input.dataset["notify"] && input.dataset["server"]) {
     // That server's own, by its origin (EC09); takes effect for its next notification.
-    void setNotify(input.dataset["server"], input.dataset["notify"] as NotifyKind, checked);
+    void changeConnection({change: "notify", server: input.dataset["server"], kind: input.dataset["notify"] as NotifyKind, on: checked});
   }
   if (input.dataset["testid"] === "site-on") {
     const site = input.closest<HTMLElement>("[data-site]")?.dataset["site"] ?? "";
@@ -1843,7 +1841,7 @@ document.addEventListener("click", (event) => {
   } else if (action === "server-default") {
     const server = button!.dataset["server"] ?? "";
     refocus = {server, what: "star"};
-    void setDefaultServer(server);
+    void changeConnection({change: "default", server});
   } else if (action === "server-rename") {
     const server = button!.dataset["server"] ?? "";
     renaming = {server, problem: null};
@@ -1894,7 +1892,8 @@ document.addEventListener("click", (event) => {
   } else if (action === "insecure-continue") {
     screen = null;
     // A saved connection held for its plain HTTP: the choice is recorded; else connect with it.
-    void defaultConnection().then((connected) => connected ? choosePlainHttp(connected.server).then(render)
+    void defaultConnection().then((connected) => connected
+      ? changeConnection({change: "plain-http", server: connected.server, tokenId: connected.tokenId}).then(render)
       : connectTo(insecureTarget, insecureTarget, true));
   } else if (action === "cancel") {
     void chrome.runtime.sendMessage({type: action});
@@ -2076,7 +2075,7 @@ function endDrag(event: PointerEvent): void {
   if (!changed) return;
   const order = [...container.querySelectorAll<HTMLElement>("li[data-server]")].map((item) => item.dataset["server"] ?? "");
   refocus = {server, what: "handle"};
-  void setServerOrder(order).then(() => movedSay(server, order));
+  void changeConnection({change: "order", order}).then(() => movedSay(server, order));
 }
 document.addEventListener("pointerup", endDrag);
 document.addEventListener("pointercancel", endDrag);
