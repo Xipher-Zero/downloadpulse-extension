@@ -1,6 +1,6 @@
 # DownloadPulse browser extension: privacy policy
 
-_Last updated: 2026-12-16. Applies to the DownloadPulse extension for Firefox and Chromium-based browsers._
+_Last updated: 2026-12-24. Applies to the DownloadPulse extension for Firefox and Chromium-based browsers._
 
 The extension sends downloads you choose from your browser to **your own DownloadPulse**, a server or desktop application that you, or whoever runs it for you, operate. It has no servers of its own, no analytics and no telemetry, and sends nothing to its authors.
 
@@ -22,7 +22,7 @@ Nothing is sent before you agree to the disclosure shown when you first connect.
 - **When you send something:**
   - **A link:** its address.
   - **A `.torrent`, `.nzb` or `.meta4` link, or an indexer's download link:** the extension fetches the file in your browser, using the session you already have with that website (your sign-in there), and sends **the file and its name**, not the link. The website's cookies and the link itself (which may carry a key of yours for that site) are **never** sent to DownloadPulse.
-    - The fetch is made only over HTTPS, or over plain HTTP to a site on this computer or your private network.
+    - The fetch is made only over HTTPS, or over plain HTTP to a site on this computer or your private network (in Firefox, plain HTTP reaches only this computer: see Transport below).
     - It never follows a redirect: a redirecting link is refused before anything else is requested.
   - **A video:** the address of its player (for a video embedded in another page, the player's own address) and, **unless you turn it off** in Settings ("Send my sign-in on the site with videos and browser downloads"), **your sign-in on that site**: the cookies your browser would send to that address, from that tab's own cookie store (a Firefox container's), including the player's partitioned cookies under the page you are on.
     - **Why:** so DownloadPulse's video downloader can fetch what you can watch (members-only or age-restricted videos).
@@ -84,6 +84,7 @@ Your DownloadPulse records each download you send as yours, sent from this brows
   - Your private network: private addresses (10.x, 172.16–31.x, 192.168.x, link-local), Tailscale addresses (100.64.0.0/10) and names such as `.lan`, `.local`, `.home.arpa`, `.ts.net` or a name with no dot.
     - 100.64.0.0/10 is also used for carrier-grade NAT: a network your internet provider shares with its other customers, not a private one. When you enter a server by an address in that range, the plain-HTTP screen says so; a name that resolves to one (split DNS, below) gets no such note, as names are not looked up for it. Choose plain HTTP there only for your own Tailscale network.
   - In Firefox, also a name that resolves only to such addresses (split DNS). The lookup is your system's own name resolution; nothing extra is sent anywhere.
+- **In Firefox, a server on another computer needs HTTPS.** Firefox, with its default settings, turns the extension's plain-HTTP requests to another computer into HTTPS, by name or by address, so a server there that answers only plain HTTP can't be connected, even after you choose plain HTTP (measured in Firefox 153 on a desktop computer). DownloadPulse on this computer (`127.0.0.1`) is not affected.
 - Plain HTTP across the internet is refused.
 - Nothing falls back from HTTPS to HTTP silently.
 
